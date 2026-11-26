@@ -213,6 +213,11 @@ class ExplicitModule : public SolverModule
   /// @brief Rebuild the rotational DOF mask from rdofs_
   void updRotMask_();
 
+  /// @brief Log the highest element frequency of the rods and the critical LeapFrog step 2 / omega
+  /// @details Rods only: contact, springs and added masses are not included.
+  /// @param[in] globdat  Global data container
+  void logMaxFrequency_(const Properties &globdat);
+
   /// @brief Adams-Bashforth 2-step update
   /// @param[out] delta_y  Displacement increment
   /// @param[in] f_cur  Current force vector

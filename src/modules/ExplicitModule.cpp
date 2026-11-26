@@ -228,6 +228,7 @@ Module::Status ExplicitModule::init
   Globdat::initStep(globdat);
   model_->takeAction(Actions::INIT, params, globdat);
   updateMass_(globdat);
+  logMaxFrequency_(globdat);
 
   return OK;
 }
@@ -832,6 +833,27 @@ void ExplicitModule::updBlocks_()
       }
     }
   }
+}
+
+//-----------------------------------------------------------------------
+//   logMaxFrequency_
+//-----------------------------------------------------------------------
+
+void ExplicitModule::logMaxFrequency_(const Properties &globdat)
+{
+  Properties params;
+  double omega = 0.;
+
+  if (!model_->takeAction(SolverNames::GET_MAX_FREQUENCY, params, globdat))
+    return; // no rods
+
+  params.get(omega, SolverNames::MAX_FREQUENCY);
+
+  if (omega <= 0.)
+    return;
+
+  jem::System::info(myName_) << " ...highest element frequency of the rods " << omega
+                             << " rad/s, critical LeapFrog step 2/omega = " << 2. / omega << " s\n";
 }
 
 //-----------------------------------------------------------------------

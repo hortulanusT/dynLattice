@@ -1,6 +1,6 @@
 /**
  * @file SolverNames.h
- * @author Frans van der Meer
+ * @author Frans van der Meer, Til Gärtner
  * @brief file containing the names of the solver parameters and actions
  *
  */
@@ -18,10 +18,12 @@ struct SolverNames
   static const char *ROT_DOFS; ///< names of the rotation dofs (rotation vectors), see GET_ROT_DOFS
   static const char *ROT_SHIFT; ///< static runs: shift of the rotation dofs, total minus reduced rotation vector
   static const char *LUMPED_MASS; ///< globdat (bool, set by ExplicitModule): rods assemble the translational mass lumped
+  static const char *MAX_FREQUENCY; ///< highest element frequency [rad/s], see GET_MAX_FREQUENCY
 
   // actions
   static const char *CHECK_COMMIT;
   static const char *SET_STEP_SIZE;
   static const char *CONTINUE;
-  static const char *GET_ROT_DOFS; ///< models with rotation dofs (rods) report their names in ROT_DOFS
+  static const char *GET_ROT_DOFS;      ///< models with rotation dofs (rods) report their names in ROT_DOFS
+  static const char *GET_MAX_FREQUENCY; ///< rods raise MAX_FREQUENCY to their highest element frequency
 };
