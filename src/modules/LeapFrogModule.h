@@ -31,7 +31,6 @@ class LeapFrogModule : public ExplicitModule
   /// @name Property identifiers
   /// @{
   static const char *TYPE_NAME; ///< Module type name
-  static const char *CFL_FACTOR; ///< Step as a multiple of the critical step 2/omega (0: off)
   /// @}
 
   /// @brief Constructor
@@ -86,7 +85,6 @@ class LeapFrogModule : public ExplicitModule
   void setCflStep_(const Properties &conf, const Properties &globdat);
 
   bool accValid_;      ///< The acceleration in the third state vector is a_n of the committed state
-  double critDtime_;   ///< Critical step 2/omega of the rods, 0 if there is no frequency
   double cflMinDtime_; ///< minDTime of the input with cflFactor (default 0)
   double cflMaxDtime_; ///< maxDTime of the input with cflFactor (default: none)
 };

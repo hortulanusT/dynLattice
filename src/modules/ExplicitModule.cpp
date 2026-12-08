@@ -35,6 +35,7 @@ const char *ExplicitModule::LEN_SCALE = "lengthScale";
 const char *ExplicitModule::ROT_SCALE = "rotationScale";
 const char *ExplicitModule::MASS_MATRIX = "explicitMass";
 const char *ExplicitModule::MASS_TYPE = "mass";
+const char *ExplicitModule::CFL_FACTOR = "cflFactor";
 
 //-----------------------------------------------------------------------
 //   constructor & destructor
@@ -49,6 +50,7 @@ ExplicitModule::ExplicitModule
   dtime_ = 1.0;
   cflFactor_ = 0.;
   omegaMax_ = 0.;
+  critDtime_ = 0.;
   valid_ = false;
   updMassStep_ = false;
   massAtState_ = false;
@@ -270,7 +272,7 @@ void ExplicitModule::configure
   myProps.find(prec_, PropNames::PRECISION);
   myProps.find(dtime_, PropNames::DELTA_TIME, 0., NAN);
 
-  // with cflFactor the step comes from the limit: minDTime and maxDTime are not tied to deltaTime
+  // LeapFrog with cflFactor takes its step from the limit: minDTime and maxDTime are not tied to deltaTime
   const double dtimeBound = cflFactor_ > 0. ? static_cast<double>(NAN) : dtime_;
 
   minDtime_ = dtime_ / 100.;
@@ -838,6 +840,67 @@ void ExplicitModule::updBlocks_()
       }
     }
   }
+}
+
+//-----------------------------------------------------------------------
+//   initStepCap_
+//-----------------------------------------------------------------------
+
+void ExplicitModule::initStepCap_(const Properties &conf, const Properties &props, const Properties &globdat,
+                                  const double limit)
+{
+  using jive::implict::PropNames;
+
+  Properties myProps = props.findProps(myName_);
+  Properties myConf = conf.makeProps(myName_);
+
+  critDtime_ = omegaMax_ > 0. ? limit / omegaMax_ : 0.;
+  cflFactor_ = 0.;
+  myProps.find(cflFactor_, CFL_FACTOR, 0., NAN);
+  myConf.set(CFL_FACTOR, cflFactor_);
+
+  if (cflFactor_ <= 0.)
+    return;
+  if (critDtime_ <= 0.)
+    throw jem::IllegalInputException(getContext(), String(CFL_FACTOR) + ": the model has no rod frequency");
+  if (minDtime_ >= maxDtime_)
+  {
+    jem::System::info(myName_) << " ...fixed time step (minDTime = maxDTime): " << CFL_FACTOR << " has no effect\n";
+    return;
+  }
+
+  const bool givenMin = myProps.contains(PropNames::MIN_DTIME);
+  const char *setBy = maxDtime_ < cflFactor_ * critDtime_ ? PropNames::MAX_DTIME : CFL_FACTOR;
+
+  maxDtime_ = jem::min(maxDtime_, cflFactor_ * critDtime_);
+  if (givenMin && minDtime_ > maxDtime_)
+  {
+    maxDtime_ = minDtime_;
+    setBy = PropNames::MIN_DTIME;
+  }
+  dtime_ = jem::min(dtime_, maxDtime_);
+  // the default follows the starting step, so that the error control keeps its range below the limit
+  if (!givenMin)
+    minDtime_ = dtime_ / 100.;
+
+  myConf.set(PropNames::DELTA_TIME, dtime_);
+  myConf.set(PropNames::MIN_DTIME, minDtime_);
+  myConf.set(PropNames::MAX_DTIME, maxDtime_);
+  Globdat::getVariables(globdat).set(PropNames::DELTA_TIME, dtime_);
+
+  jem::System::info(myName_) << " ...largest time step " << maxDtime_ << " s = " << maxDtime_ / critDtime_
+                             << " x critical step, set by " << setBy << "\n";
+}
+
+//-----------------------------------------------------------------------
+//   warnAboveCrit_
+//-----------------------------------------------------------------------
+
+void ExplicitModule::warnAboveCrit_(const String &scheme) const
+{
+  if (critDtime_ > 0. && dtime_ > critDtime_ && (cflFactor_ > 0. || minDtime_ >= maxDtime_))
+    jem::System::warn() << myName_ << " : time step " << dtime_ << " is above the critical " << scheme << " step "
+                        << critDtime_ << " (from the frequency of the rods): unstable\n";
 }
 
 //-----------------------------------------------------------------------

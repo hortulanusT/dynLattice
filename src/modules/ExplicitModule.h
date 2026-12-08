@@ -115,6 +115,7 @@ class ExplicitModule : public SolverModule
   static const char *ROT_SCALE;  ///< Rotation scale property (length; default: the length scale)
   static const char *MASS_MATRIX; ///< globdat key of the published mass matrix
   static const char *MASS_TYPE;   ///< Mass of the rods: "consistent" (default) or "lumped" translational mass
+  static const char *CFL_FACTOR;  ///< Step as a multiple of the critical step, stability limit / omega (0: off)
   /// @}
 
   /// @brief Initialize the module
@@ -217,6 +218,19 @@ class ExplicitModule : public SolverModule
   /// @details Rods only: contact, springs and added masses are not included.
   /// @param[in] globdat  Global data container
   void logMaxFrequency_(const Properties &globdat);
+
+  /// @brief Adaptive schemes: keep the step at or below cflFactor x critical step (cflFactor > 0)
+  /// @details To be called after init. A fixed step (minDTime = maxDTime) is not changed. A minDTime given in
+  /// the input wins over the limit; otherwise minDTime is 1/100 of the starting step.
+  /// @param[out] conf  Actually used configuration properties
+  /// @param[in] props  User-specified module properties
+  /// @param[in] globdat  Global data container
+  /// @param[in] limit  Stability limit of the scheme, omega dt
+  void initStepCap_(const Properties &conf, const Properties &props, const Properties &globdat, const double limit);
+
+  /// @brief Warn if a step that is fixed or set with cflFactor is above the critical step
+  /// @param[in] scheme  Name of the scheme
+  void warnAboveCrit_(const String &scheme) const;
 
   /// @brief Adams-Bashforth 2-step update
   /// @param[out] delta_y  Displacement increment
@@ -325,7 +339,8 @@ class ExplicitModule : public SolverModule
   double incrFact_; ///< Step size increase factor
   double decrFact_; ///< Step size decrease factor
   idx_t minStepCount_; ///< Steps accepted at minDtime_ with an error above the precision (warned)
-  double cflFactor_;   ///< Step = cflFactor_ x critical step if > 0 (a scheme that uses it sets it before configure)
+  double cflFactor_;   ///< If > 0: step (LeapFrog) or largest step (adaptive schemes) = cflFactor_ x critDtime_
+  double critDtime_;   ///< Critical step of the scheme, its stability limit / omegaMax_ (0 if unknown)
   double omegaMax_;    ///< Highest element frequency of the rods (logMaxFrequency_), 0 if there is none
   /// @}
 

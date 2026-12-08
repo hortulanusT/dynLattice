@@ -194,24 +194,29 @@ $(eval $(call integrator_run,test2,Milne_lumped,$(milne),2.5e-4,12.,$(lumped)))
 $(eval $(call integrator_run,test2,ode23_lumped,$(ode23),1e-3,12.,$(lumped)))
 $(eval $(call integrator_run,test2,ode45_lumped,$(ode45),2e-3,12.,$(lumped)))
 
-# test 2, LeapFrog with the step from the stability limit, 2 / omega times cflFactor (deltaTime is ignored). The input pins
-# minDTime and maxDTime, which would bound that step: they are set wide. Ends at the first step after t = 11.99.
-# $(call cfl_run,<run>,<cflFactor>,<further -p settings>,<|| true for a run that is meant to blow up>)
+# test 2 with cflFactor: LeapFrog takes the step cflFactor x critical step (stability limit / omega; deltaTime is
+# ignored), the adaptive schemes stay at or below it (cap_*: with a precision so loose that the limit sets the step).
+# The input pins minDTime and maxDTime, which would bound that step: they are set wide. Ends at the first step after t = 11.99.
+# $(call cfl_run,<run>,<integrator>,<cflFactor>,<further -p settings>,<|| true for a run that is meant to blow up>)
 # Above the limit the run may stop with an error (see its .log): make does not report it, the script judges the output
 define cfl_run
 tests/integrator/test2/result.pdf: tests/integrator/test2/$(1).csv
 tests/integrator/test2/$(1).csv: $(program) tests/integrator/test2.pro $(integrator_inputs)
 	@$(MKDIR_P) $$(@D)
-	-@$(program) tests/integrator/test2.pro $(leapfrog) -p Solver.integrator.cflFactor=$(2) -p Solver.integrator.minDTime=0. \
-		-p Solver.integrator.maxDTime=1. -p "control.runWhile='t < 11.99'" -p "Output.sampling.file='$$@'" $(3) \
-		$(if $(PARAVIEW),$(integrator_paraview)) > $$(@:.csv=.log) $(4)
+	-@$(program) tests/integrator/test2.pro $(2) -p Solver.integrator.cflFactor=$(3) -p Solver.integrator.minDTime=0. \
+		-p Solver.integrator.maxDTime=1. -p "control.runWhile='t < 11.99'" -p "Output.sampling.file='$$@'" $(4) \
+		$(if $(PARAVIEW),$(integrator_paraview)) > $$(@:.csv=.log) $(5)
 endef
 
-$(eval $(call cfl_run,cfl_099,0.99))
-$(eval $(call cfl_run,cfl_101,1.01,,|| true))
-$(eval $(call cfl_run,cfl_099_lumped,0.99,$(lumped)))
-$(eval $(call cfl_run,cfl_100_lumped,1.0,$(lumped)))
-$(eval $(call cfl_run,cfl_101_lumped,1.01,$(lumped),|| true))
+$(eval $(call cfl_run,cfl_099,$(leapfrog),0.99))
+$(eval $(call cfl_run,cfl_101,$(leapfrog),1.01,,|| true))
+$(eval $(call cfl_run,cfl_099_lumped,$(leapfrog),0.99,$(lumped)))
+$(eval $(call cfl_run,cfl_100_lumped,$(leapfrog),1.0,$(lumped)))
+$(eval $(call cfl_run,cfl_101_lumped,$(leapfrog),1.01,$(lumped),|| true))
+loose = -p Solver.integrator.precision=1e6
+$(eval $(call cfl_run,cap_Milne,$(milne),0.99,$(loose)))
+$(eval $(call cfl_run,cap_ode23,$(ode23),0.99,$(loose)))
+$(eval $(call cfl_run,cap_ode45,$(ode45),0.99,$(loose)))
 
 # test 3, eigenfrequencies over ten periods of the first Timoshenko mode, 2 pi 10 / w_1: each integrator on 16 elements,
 # and LeapFrog on 32 and 64 elements for the convergence with the mesh; consistent and (_lumped) lumped mass; output every 2e-3

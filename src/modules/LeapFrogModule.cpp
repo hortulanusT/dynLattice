@@ -25,14 +25,13 @@ JEM_DEFINE_CLASS(LeapFrogModule);
 //-----------------------------------------------------------------------
 
 const char *LeapFrogModule::TYPE_NAME = "LeapFrog";
-const char *LeapFrogModule::CFL_FACTOR = "cflFactor";
 
 //-----------------------------------------------------------------------
 //   constructor & destructor
 //-----------------------------------------------------------------------
 
 LeapFrogModule::LeapFrogModule(const String &name)
-    : Super(name), accValid_(false), critDtime_(0.), cflMinDtime_(0.), cflMaxDtime_(std::numeric_limits<double>::infinity())
+    : Super(name), accValid_(false), cflMinDtime_(0.), cflMaxDtime_(std::numeric_limits<double>::infinity())
 {
 }
 
@@ -50,9 +49,7 @@ void LeapFrogModule::solve(const Properties &info, const Properties &globdat)
   using jive::model::STATE;
   const idx_t dofCount = dofs_->dofCount();
 
-  if (dtime_ > critDtime_ && critDtime_ > 0.)
-    jem::System::warn() << myName_ << " : time step " << dtime_ << " is above the critical LeapFrog step " << critDtime_
-                        << " (2/omega of the rods): unstable\n";
+  warnAboveCrit_("LeapFrog");
 
   Vector fint(dofCount);
   Vector fext(dofCount);

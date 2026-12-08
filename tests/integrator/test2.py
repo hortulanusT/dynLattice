@@ -34,6 +34,9 @@ CRITICAL_STEP = {"consistent": ELEMENT / SPEED / np.sqrt(3.), "lumped": ELEMENT 
 STEP_TOL = 1e-6    # the step of a run against cflFactor x critical step (relative)
 DIVERGED = 10.     # beyond this multiple of the exact tip amplitude 2 * STRAIN a run is unstable
 EXACT_TOL = 1e-8   # lumped mass at the critical step: d'Alembert's solution is exact at the nodes (Krieg and Key 1973)
+# the adaptive schemes with cflFactor (cap_* runs, consistent mass): stability limit omega dt of each, and the factor
+LIMIT = {"Milne": 1., "ode23": np.sqrt(3.), "ode45": 0.997}
+CAP_FACTOR = 0.99
 
 
 def exact_tip(t):
@@ -136,6 +139,29 @@ try:
     cfl_axes.set_ylabel("tip displacement / (L F / (E A))")
     cfl_axes.set_title(f"LeapFrog at the stability limit, {mass} mass")
     cfl_axes.legend(fontsize=7)
+
+  # the adaptive schemes: the limit sets the step, and the run stays bounded
+  fig, cap_axes = plt.subplots(figsize=(16 / 3, 6))
+  figures.append(fig)
+  for name, limit in LIMIT.items():
+    rows = np.loadtxt(f"{OUT}/cap_{name}.csv", delimiter=",", skiprows=1, ndmin=2)
+    t, tip = rows[:, 0], rows[:, 2]
+    # LeapFrog's critical step is 2 / omega
+    expected = CAP_FACTOR * limit * CRITICAL_STEP["consistent"] / 2.
+    steps = np.diff(t)
+    step_ok = steps.max() <= expected * (1. + STEP_TOL) and abs(steps[-1] / expected - 1.) <= STEP_TOL
+    finished = t[-1] >= END - 0.01   # the runs end at the first step after t = 11.99
+    peak = np.max(np.abs(tip)) if np.all(np.isfinite(tip)) else np.inf
+    ok = step_ok and finished and peak <= DIVERGED * 2. * STRAIN
+    test_passed = test_passed and ok
+    print(f"  {name} with cflFactor {CAP_FACTOR}: step {steps[-1]:.6g} = {steps[-1] / expected:.6f} x expected, largest tip "
+          f"displacement {peak / (2. * STRAIN):.3g} x the exact amplitude, run to t = {t[-1]:.4g}  {'ok' if ok else 'off'}", file=LOG)
+    cap_axes.plot(t, tip / STRAIN, color=COLOURS[name], label=SCHEMES[name])
+  cap_axes.plot(np.linspace(0., END, 1000), exact_tip(np.linspace(0., END, 1000)) / STRAIN, "k--", label="reference: exact (d'Alembert)")
+  cap_axes.set_xlabel("t c / L")
+  cap_axes.set_ylabel("tip displacement / (L F / (E A))")
+  cap_axes.set_title(f"adaptive schemes, step limited by cflFactor {CAP_FACTOR}")
+  cap_axes.legend(fontsize=7)
 except Exception as e:
   print(e)
   test_passed = False
