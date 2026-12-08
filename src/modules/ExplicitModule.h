@@ -213,7 +213,7 @@ class ExplicitModule : public SolverModule
   /// @brief Rebuild the rotational DOF mask from rdofs_
   void updRotMask_();
 
-  /// @brief Log the highest element frequency of the rods and the critical LeapFrog step 2 / omega
+  /// @brief Log the highest element frequency of the rods and the critical LeapFrog step 2 / omega; sets omegaMax_
   /// @details Rods only: contact, springs and added masses are not included.
   /// @param[in] globdat  Global data container
   void logMaxFrequency_(const Properties &globdat);
@@ -325,6 +325,8 @@ class ExplicitModule : public SolverModule
   double incrFact_; ///< Step size increase factor
   double decrFact_; ///< Step size decrease factor
   idx_t minStepCount_; ///< Steps accepted at minDtime_ with an error above the precision (warned)
+  double cflFactor_;   ///< Step = cflFactor_ x critical step if > 0 (a scheme that uses it sets it before configure)
+  double omegaMax_;    ///< Highest element frequency of the rods (logMaxFrequency_), 0 if there is none
   /// @}
 
   /// @name Integration parameters

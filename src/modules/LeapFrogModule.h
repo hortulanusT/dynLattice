@@ -3,7 +3,7 @@
  * @author Til Gärtner
  * @brief Leap-frog time integration algorithm for explicit dynamics
  *
- * Leap-frog in its velocity-Verlet form, with fixed time steps.
+ * Leap-frog in its velocity-Verlet form, with a fixed time step.
  */
 #pragma once
 
@@ -18,7 +18,10 @@
 /// - kick: v_{n+1} = v_{n+1/2} + dt/2 a_{n+1}
 ///
 /// Second order, also for the rotations and with time-dependent loads; one force evaluation per step.
-/// a_n is kept in the third state vector. It has no error estimate and runs with the fixed step deltaTime.
+/// a_n is kept in the third state vector. It has no error estimate and runs with a fixed step: deltaTime, or with
+/// `cflFactor` > 0 the constant cflFactor x 2/omega (omega: highest element frequency of the rods, deltaTime
+/// ignored). A `minDTime` or `maxDTime` given in the input then bounds that step (minDTime wins). A step above
+/// 2/omega is warned about in every step; it is never changed.
 /// @see [Leap-frog integration](https://en.wikipedia.org/wiki/Leapfrog_integration)
 class LeapFrogModule : public ExplicitModule
 {
@@ -28,6 +31,7 @@ class LeapFrogModule : public ExplicitModule
   /// @name Property identifiers
   /// @{
   static const char *TYPE_NAME; ///< Module type name
+  static const char *CFL_FACTOR; ///< Step as a multiple of the critical step 2/omega (0: off)
   /// @}
 
   /// @brief Constructor
@@ -40,14 +44,14 @@ class LeapFrogModule : public ExplicitModule
   /// @details One step kick-drift-kick, see the class description.
   virtual void solve(const Properties &info, const Properties &globdat) override;
 
-  /// @brief Initialise as ExplicitModule (which fixes the step through configure)
+  /// @brief Initialise as ExplicitModule, then set the step from cflFactor
   /// @param[out] conf  Actually used configuration properties (output)
   /// @param[in] props  User-specified module properties
   /// @param[in] globdat  Global data container
   /// @return Module status
   virtual Status init(const Properties &conf, const Properties &props, const Properties &globdat) override;
 
-  /// @brief Configure as ExplicitModule, then fix the step size to deltaTime
+  /// @brief Configure as ExplicitModule, then fix the step size to deltaTime (cflFactor: in init)
   /// @param[in] props  User-specified module properties
   /// @param[in] globdat  Global data container
   virtual void configure(const Properties &props, const Properties &globdat) override;
@@ -76,5 +80,13 @@ class LeapFrogModule : public ExplicitModule
   /// @brief The stored acceleration no longer belongs to the state (dof space changed)
   void invalidateAcce_();
 
-  bool accValid_; ///< The acceleration in the third state vector is a_n of the committed state
+  /// @brief cflFactor > 0: step = cflFactor x critical step, within the minDTime and maxDTime of the input
+  /// @param[out] conf  Actually used configuration properties
+  /// @param[in] globdat  Global data container
+  void setCflStep_(const Properties &conf, const Properties &globdat);
+
+  bool accValid_;      ///< The acceleration in the third state vector is a_n of the committed state
+  double critDtime_;   ///< Critical step 2/omega of the rods, 0 if there is no frequency
+  double cflMinDtime_; ///< minDTime of the input with cflFactor (default 0)
+  double cflMaxDtime_; ///< maxDTime of the input with cflFactor (default: none)
 };

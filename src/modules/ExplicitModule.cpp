@@ -47,6 +47,8 @@ ExplicitModule::ExplicitModule
 
 {
   dtime_ = 1.0;
+  cflFactor_ = 0.;
+  omegaMax_ = 0.;
   valid_ = false;
   updMassStep_ = false;
   massAtState_ = false;
@@ -268,11 +270,14 @@ void ExplicitModule::configure
   myProps.find(prec_, PropNames::PRECISION);
   myProps.find(dtime_, PropNames::DELTA_TIME, 0., NAN);
 
+  // with cflFactor the step comes from the limit: minDTime and maxDTime are not tied to deltaTime
+  const double dtimeBound = cflFactor_ > 0. ? static_cast<double>(NAN) : dtime_;
+
   minDtime_ = dtime_ / 100.;
-  myProps.find(minDtime_, PropNames::MIN_DTIME, 0., dtime_);
+  myProps.find(minDtime_, PropNames::MIN_DTIME, 0., dtimeBound);
 
   maxDtime_ = dtime_ * 100.;
-  myProps.find(maxDtime_, PropNames::MAX_DTIME, dtime_, NAN);
+  myProps.find(maxDtime_, PropNames::MAX_DTIME, dtimeBound, NAN);
 
   myProps.find(saftey_, "stepSaftey", 0.5, 1.);
   myProps.find(incrFact_, "increaseFactor", 1., 2.);
@@ -851,6 +856,8 @@ void ExplicitModule::logMaxFrequency_(const Properties &globdat)
 
   if (omega <= 0.)
     return;
+
+  omegaMax_ = omega;
 
   jem::System::info(myName_) << " ...highest element frequency of the rods " << omega
                              << " rad/s, critical LeapFrog step 2/omega = " << 2. / omega << " s\n";
