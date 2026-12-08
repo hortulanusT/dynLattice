@@ -114,7 +114,6 @@ class EmbeddedRKModule : public ExplicitModule
   /// @name Runge-Kutta parameters
   /// @{
   String kind_;     ///< RK method type (ODE23 or ODE45)
-  idx_t order_;     ///< Integration order
   idx_t butchSize_; ///< Butcher tableau size
   Matrix a_;        ///< Butcher tableau A matrix
   Vector b_;        ///< Butcher tableau b vector
