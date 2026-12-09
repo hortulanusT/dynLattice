@@ -346,10 +346,11 @@ class ExplicitModule : public SolverModule
 
   /// @name Integration parameters
   /// @{
-  MassMode mode_;   ///< Mass matrix mode
-  idx_t order_;     ///< Integration order
-  double lenScale_; ///< Characteristic length scale
-  double rotScale_; ///< A rotation error dtheta counts like a displacement error dtheta * rotScale_
+  MassMode mode_;    ///< Mass matrix mode
+  idx_t order_;      ///< Integration order
+  idx_t errorPower_; ///< The error estimate scales like dtime^errorPower_ (step control exponent 1 / errorPower_)
+  double lenScale_;  ///< Characteristic length scale
+  double rotScale_;  ///< A rotation error dtheta counts like a displacement error dtheta * rotScale_
   /// @}
 
   /// @name DOF management

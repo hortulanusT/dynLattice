@@ -70,6 +70,7 @@ ExplicitModule::ExplicitModule
   decrFact_ = 0.8;
   incrFact_ = 1.2;
   order_ = 0;
+  errorPower_ = 1;
 }
 
 ExplicitModule::~ExplicitModule()
@@ -363,7 +364,8 @@ bool ExplicitModule::commit(const Properties &globdat)
 
   SolverInfo::get(globdat).get(error, SolverInfo::RESIDUAL);
 
-  double dtime_opt = dtime_ * pow(prec_ / error, 1. / (static_cast<double>(order_) + 1.));
+  // Hairer, Norsett, Wanner (1993), Eq. (4.12)
+  double dtime_opt = dtime_ * pow(prec_ / error, 1. / static_cast<double>(errorPower_));
 
   accept = true;
   if (model_->takeAction(Actions::CHECK_COMMIT, params, globdat))

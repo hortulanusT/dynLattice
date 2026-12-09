@@ -28,6 +28,7 @@ const char *MilneDeviceModule::TYPE_NAME = "MilneDevice";
 MilneDeviceModule::MilneDeviceModule(const String &name) : Super(name)
 {
   order_ = 1;
+  errorPower_ = 2;
 }
 
 MilneDeviceModule::~MilneDeviceModule()

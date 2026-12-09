@@ -73,6 +73,7 @@ void EmbeddedRKModule::initODE45_()
 {
   butchSize_ = 7;
   order_ = 5;
+  errorPower_ = 5; // difference to the 4th order result
   stabLimit_ = 0.997;
 
   a_.resize(butchSize_, butchSize_);
@@ -123,6 +124,7 @@ void EmbeddedRKModule::initODE23_()
 {
   butchSize_ = 4;
   order_ = 3;
+  errorPower_ = 3; // difference to the 2nd order result
   stabLimit_ = sqrt(3.);
 
   a_.resize(butchSize_, butchSize_);
