@@ -241,10 +241,10 @@ class SpecialCosseratRodModel : public Model
   /// @brief Highest element frequency of this rod, an upper bound for that of the assembled rod
   /// @details Undeformed geometry, elastic section stiffness. (Flanagan, Belytschko 1984, J. Appl. Mech. 51)
   /// @param[in] lumped  Translational mass lumped
-  /// @return Frequency [rad/s]
+  /// @return Frequency [rad/s], infinite if an element has no mass
   double getMaxFrequency_(const bool lumped) const;
 
-  /// @brief Check for getClosedFrequencySquared_: 2 nodes, 1 integration point, diagonal stiffness, director 3 along the element
+  /// @brief Check for getClosedFrequencySquared_: 2 nodes, 1 integration point, diagonal stiffness, nodal frames and director 3 along the element
   /// @param[in] materialC  Section stiffness of the element
   /// @param[in] ie  Element index
   bool hasClosedFrequency_(const Matrix &materialC,

@@ -11,6 +11,7 @@
 #include "utils/SolverNames.h"
 
 #include <jem/base/ClassTemplate.h>
+#include <limits>
 #include <math.h>
 
 #include <jive/algebra/SparseMatrixObject.h>
@@ -1392,12 +1393,25 @@ bool SpecialCosseratRodModel::hasClosedFrequency_(const Matrix &materialC, const
         return false;
 
   // the reference strain Gamma_0 is a unit vector: its component along director 3 is the cosine of the angle
-  return matStrain0_(2, 0, ie) > 1. - 1e-8;
+  if (matStrain0_(2, 0, ie) <= 1. - 1e-8)
+    return false;
+
+  // no reference curvature: the nodal frames are aligned with the element, not only the midpoint frame
+  // (rotation across the element below 1e-4, the same size as the cosine above)
+  double turn = 0.;
+  for (idx_t i = TRANS_DOF_COUNT; i < TRANS_DOF_COUNT + ROT_DOF_COUNT; i++)
+    turn += matStrain0_(i, 0, ie) * matStrain0_(i, 0, ie);
+
+  return sqrt(turn) * elemWeights_(0, ie) < 1e-4;
 }
 
 double SpecialCosseratRodModel::getClosedFrequencySquared_(const Matrix &materialC, const idx_t ie, const bool lumped) const
 {
   const Matrix unitMass = material_->getLumpedMass(1., ie); // inertia per length
+  for (idx_t i = 0; i < unitMass.size(0); i++)
+    if (unitMass(i, i) <= 0.)
+      return std::numeric_limits<double>::infinity(); // massless: no bound
+
   const double l = elemWeights_(0, ie);
   const double m = unitMass(0, 0);
   const double kTrans = (lumped ? 4. : 12.) / (l * l);
@@ -1468,7 +1482,7 @@ double SpecialCosseratRodModel::getEigenFrequencySquared_(const Matrix &material
 
   // K v = omega^2 M v with M = L L^T: omega^2 are the eigenvalues of L^-1 K L^-T
   if (!jem::numeric::Cholesky::factor(mass))
-    throw jem::IllegalInputException(JEM_FUNC, "element mass matrix is not positive definite");
+    return std::numeric_limits<double>::infinity(); // singular mass (a rod without density): no bound
   jem::numeric::Cholesky::fsub(stiff, mass);
   jem::numeric::Cholesky::fsubt(stiff, mass);
 

@@ -15,6 +15,8 @@
 #include <jem/util/StringUtils.h>
 #include <jive/algebra/SparseMatrixObject.h>
 
+#include <cmath>
+
 typedef jem::Tuple<double, 3> Vec3;
 typedef jem::Tuple<double, 3, 3> Mat3;
 
@@ -919,6 +921,12 @@ void ExplicitModule::logMaxFrequency_(const Properties &globdat)
 
   if (omega <= 0.)
     return;
+
+  if (std::isinf(omega))
+  {
+    jem::System::warn() << myName_ << " : an element of the rods has no mass: no bound for the time step from the rods\n";
+    return;
+  }
 
   omegaMax_ = omega;
 
