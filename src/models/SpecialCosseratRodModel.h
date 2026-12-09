@@ -22,6 +22,8 @@
 #include <jem/base/Float.h>
 #include <jem/numeric/Quaternion.h>
 #include <jem/numeric/algebra.h>
+#include <jem/numeric/algebra/Cholesky.h>
+#include <jem/numeric/algebra/EigenUtils.h>
 #include <jem/numeric/algebra/matmul.h>
 #include <jem/util/Event.h>
 #include <jem/util/Properties.h>
@@ -223,6 +225,48 @@ class SpecialCosseratRodModel : public Model
   void assembleM_(MatrixBuilder &mbld,
                   Vector &disp,
                   bool lumped) const;
+
+  /// @brief Mass of one element, used by assembleM_ and getEigenFrequencySquared_
+  /// @param[out] elemMass  Blocks of the node pairs, elemMass[jnode][inode], 6 x 6
+  /// @param[in] nodePhi_0  Reference node positions
+  /// @param[in] nodeLambda  Node rotations
+  /// @param[in] ie  Element index
+  /// @param[in] lumped  Translational mass lumped, blocks of different nodes are zero
+  void getElemMass_(const Quadix &elemMass,
+                    const Matrix &nodePhi_0,
+                    const Cubix &nodeLambda,
+                    const idx_t ie,
+                    const bool lumped) const;
+
+  /// @brief Highest element frequency of this rod, an upper bound for that of the assembled rod
+  /// @details Undeformed geometry, elastic section stiffness. (Flanagan, Belytschko 1984, J. Appl. Mech. 51)
+  /// With curved 3D reference frames the element tangent is not symmetric; the bound uses its symmetric form
+  /// (Xi C Xi^T), which can lie about 1 % below the spectral radius of the tangent (helix, 45 degrees per element).
+  /// @param[in] lumped  Translational mass lumped
+  /// @return Frequency [rad/s], infinite if an element has no mass
+  double getMaxFrequency_(const bool lumped) const;
+
+  /// @brief Check for getClosedFrequencySquared_: 2 nodes, 1 integration point, diagonal stiffness, nodal frames and director 3 along the element
+  /// @param[in] materialC  Section stiffness of the element
+  /// @param[in] ie  Element index
+  bool hasClosedFrequency_(const Matrix &materialC,
+                           const idx_t ie) const;
+
+  /// @brief Squared highest element frequency in closed form (shear-rotation, axial, bending or torsion mode)
+  /// @param[in] materialC  Section stiffness of the element
+  /// @param[in] ie  Element index
+  /// @param[in] lumped  Translational mass lumped
+  double getClosedFrequencySquared_(const Matrix &materialC,
+                                    const idx_t ie,
+                                    const bool lumped) const;
+
+  /// @brief Squared highest element frequency from the eigenvalue problem of the element
+  /// @param[in] materialC  Section stiffness of the element
+  /// @param[in] ie  Element index
+  /// @param[in] lumped  Translational mass lumped
+  double getEigenFrequencySquared_(const Matrix &materialC,
+                                   const idx_t ie,
+                                   const bool lumped) const;
 
   /// @brief Fill table with strain values per element
   /// @param[out] strain_table  Output strain table
@@ -444,4 +488,11 @@ class SpecialCosseratRodModel : public Model
   mutable Matrix strainWork_; ///< Material strains, dofCount x ipCount
   mutable Matrix skewPhiP_;   ///< [phi' x] in getXi_ and getXiTilde_, 3 x 3
   mutable MatmulChain<double, 2> matmul_; ///< Matrix products without allocations
+
+  // Work arrays of getElemMass_
+  mutable Vector massWeights_; ///< Integration weights of the mass
+  mutable Cubix ipMass_;       ///< Translational mass per length at the integration points
+  mutable Matrix materialM_;   ///< Material mass matrix, dofCount x dofCount
+  mutable Matrix massLambdaT_; ///< J Lambda^T, 3 x 3
+  mutable Matrix nodeRotMass_; ///< Lambda J Lambda^T, 3 x 3
 };

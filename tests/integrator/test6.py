@@ -41,11 +41,11 @@ CHECK_REFERENCES = ("LeapFrog", "Milne", "ode23", "ode45")
 CHECK_ENERGY = ("LeapFrog", "ode23", "ode45")
 CHECK_MOMENTUM = ("LeapFrog", "ode23", "ode45")
 CHECK_ANGULAR = ("LeapFrog", "ode23", "ode45")
-# LeapFrog at five steps to t = 5, each half the previous one: the relative error of Eq. (76) against the finest run,
-# order 2 expected (Fig. 8 shows order 2 for their scheme). Checked for the position; the velocity is run through (its
-# coarsest step is not yet in the asymptotic range)
+# LeapFrog at five steps to t = 5, each half the previous one: the relative difference of position and velocity to the
+# run at half the step, after Eq. (76), order 2 expected (Fig. 8 shows order 2 for their scheme). The coarsest step is
+# not yet in the asymptotic range and left out of the order
 ORDER_TOL = 0.1
-ORDER_RUNS, ORDER = 5, 2.
+ORDER_RUNS, ORDER, ORDER_SKIP = 5, 2., 1
 ORDER_STEPS = [1e-3 / 2**i for i in range(ORDER_RUNS)]    # tests/testing.mk; the output spacing is 1e-3 for all
 
 
@@ -169,8 +169,8 @@ try:
   momentum_axes.set_ylabel("linear momentum p_1, angular momentum l_2, l_3")
   momentum_axes.set_title("momenta; dashed: Kinon et al.")
 
-  # convergence of LeapFrog at t = 5, Eq. (76): position and velocity of the loaded end against the finest run;
-  # the position is the displacement plus START
+  # convergence of LeapFrog at t = 5, Eq. (76): position and velocity of the loaded end against the run at half the
+  # step; the position is the displacement plus START
   runs = [read(f"LeapFrog_{i}", ORDER_END) for i in range(ORDER_RUNS)]
   steps = np.array(ORDER_STEPS)
   rows_at = [np.argmin(np.abs(r[:, 0] - ORDER_END)) for r in runs]
@@ -178,16 +178,16 @@ try:
   velocities = [r[i, 12:15] for r, i in zip(runs, rows_at)]
   fig_c, order_axes = plt.subplots(figsize=(16 / 3, 6))
   for what, ends, marker in [("position", positions, "o"), ("velocity", velocities, "s")]:
-    diffs = np.array([relative_L2(ends[i], ends[-1]) for i in range(ORDER_RUNS - 1)])
-    measured, local = convergence_order(steps[:-1], diffs)
+    diffs = np.array([relative_L2(ends[i], ends[i + 1]) for i in range(ORDER_RUNS - 1)])
+    measured, local = convergence_order(steps[ORDER_SKIP:-1], diffs[ORDER_SKIP:])
     ok = abs(measured - ORDER) <= ORDER_TOL
-    test_passed = test_passed and (ok or what != "position")
+    test_passed = test_passed and ok
     print(f"  LeapFrog, {what} of the loaded end at t = {ORDER_END:g}: order {measured:.2f} (expected {ORDER} +- "
-          f"{ORDER_TOL}; local {np.round(local, 2)})  {status(ok, what == 'position')}", file=LOG)
+          f"{ORDER_TOL}; local {np.round(local, 2)})  {status(ok, True)}", file=LOG)
     order_axes.loglog(steps[:-1], diffs, marker=marker, markerfacecolor="none", ls="", color=COLOURS["LeapFrog"])
     order_axes.loglog(steps[:-1], diffs[-1] * (steps[:-1] / steps[-2])**ORDER, "--", color=COLOURS["LeapFrog"])
   handles = [Line2D([], [], color="k", marker=m, markerfacecolor="none", ls="",
-                    label=f"{w}, relative error against the finest run, Eq. (76)")
+                    label=f"{w}, relative difference to the run at half the step")
              for w, m in [("position", "o"), ("velocity", "s")]]
   handles += [Line2D([], [], color="k", ls="--", label="reference: order 2")]
   order_axes.legend(handles=handles, fontsize=7)
@@ -200,7 +200,7 @@ except Exception as e:
 
 if test_passed:
   print(colored("INTEGRATOR TEST 6 PASSED", "green")
-        + colored(" (RUN THROUGH: Milne in the free flight, velocity order)", "yellow"))
+        + colored(" (RUN THROUGH: Milne in the free flight)", "yellow"))
 
   with PdfPages(f"{OUT}/result.pdf") as pdf:
     for fig, tag in [(fig_a, "a"), (fig_b, "b"), (fig_c, "c")]:

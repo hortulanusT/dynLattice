@@ -25,6 +25,9 @@
 /// The module supports both first-order (Euler implicit) and second-order
 /// (trapezoidal rule) Adams-Moulton correctors.
 ///
+/// As used here it is stable up to omega dt = 1; with `cflFactor` > 0 the step stays at or below cflFactor / omega
+/// (omega: highest element frequency of the rods).
+///
 /// @see [Milne (1926)](https://doi.org/10.1080/00029890.1926.11986619)
 class MilneDeviceModule : public ExplicitModule
 {
@@ -39,6 +42,13 @@ class MilneDeviceModule : public ExplicitModule
   /// @brief Constructor
   /// @param[in] name  Module name (default: "MilneDevice")
   explicit MilneDeviceModule(const String &name = "MilneDevice");
+
+  /// @brief Initialise as ExplicitModule, then limit the step with cflFactor
+  /// @param[out] conf  Actually used configuration properties (output)
+  /// @param[in] props  User-specified module properties
+  /// @param[in] globdat  Global data container
+  /// @return Module status
+  virtual Status init(const Properties &conf, const Properties &props, const Properties &globdat) override;
 
   /// @brief Solve using Milne's device predictor-corrector method
   /// @param[out] info  Solver information (output)

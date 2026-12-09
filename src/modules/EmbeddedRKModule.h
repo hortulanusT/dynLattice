@@ -18,6 +18,8 @@
 /// @details Implements embedded Runge-Kutta schemes including Bogacki-Shampine (ODE23)
 /// and Dormand-Prince (ODE45) methods with adaptive step size control. Features
 /// special handling for rotational DOFs using Runge-Kutta-Munthe-Kaas (RKMK) methods.
+/// Stable on an undamped oscillator up to omega dt = 1.732 (ode23) and 0.997 (ode45); with `cflFactor` > 0 the
+/// step stays at or below cflFactor times this value / omega (omega: highest element frequency of the rods).
 /// @see [ODE23](https://en.wikipedia.org/wiki/Bogacki%E2%80%93Shampine_method)
 /// @see [ODE45](https://en.wikipedia.org/wiki/Dormand%E2%80%93Prince_method)
 /// @see [RKMK 1998] (https://doi.org/10.1007/BF02510919)
@@ -112,11 +114,11 @@ class EmbeddedRKModule : public ExplicitModule
   /// @name Runge-Kutta parameters
   /// @{
   String kind_;     ///< RK method type (ODE23 or ODE45)
-  idx_t order_;     ///< Integration order
   idx_t butchSize_; ///< Butcher tableau size
   Matrix a_;        ///< Butcher tableau A matrix
   Vector b_;        ///< Butcher tableau b vector
   bool fsal_;       ///< First Same As Last property
+  double stabLimit_; ///< Stability limit of the method, omega dt
   Vector c_;        ///< Butcher tableau c vector
   /// @}
 };

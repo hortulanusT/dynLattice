@@ -10,6 +10,9 @@
 #include "utils/testing.h"
 
 #include <jem/base/ClassTemplate.h>
+#include <jem/base/IllegalInputException.h>
+
+#include <limits>
 
 JEM_DEFINE_CLASS(LeapFrogModule);
 
@@ -27,7 +30,8 @@ const char *LeapFrogModule::TYPE_NAME = "LeapFrog";
 //   constructor & destructor
 //-----------------------------------------------------------------------
 
-LeapFrogModule::LeapFrogModule(const String &name) : Super(name), accValid_(false)
+LeapFrogModule::LeapFrogModule(const String &name)
+    : Super(name), accValid_(false), cflMinDtime_(0.), cflMaxDtime_(std::numeric_limits<double>::infinity())
 {
 }
 
@@ -44,6 +48,8 @@ void LeapFrogModule::solve(const Properties &info, const Properties &globdat)
 {
   using jive::model::STATE;
   const idx_t dofCount = dofs_->dofCount();
+
+  warnAboveCrit_("LeapFrog");
 
   Vector fint(dofCount);
   Vector fext(dofCount);
@@ -113,6 +119,10 @@ void LeapFrogModule::solve(const Properties &info, const Properties &globdat)
 Module::Status LeapFrogModule::init(const Properties &conf, const Properties &props, const Properties &globdat)
 {
   Status status = Super::init(conf, props, globdat);
+  critDtime_ = omegaMax_ > 0. ? 2. / omegaMax_ : 0.;
+  conf.makeProps(myName_).set(CFL_FACTOR, cflFactor_);
+  if (cflFactor_ > 0.)
+    setCflStep_(conf, globdat);
   accValid_ = false;
   jem::util::connect(dofs_->newSizeEvent, this, &Self::invalidateAcce_);
   jem::util::connect(dofs_->newOrderEvent, this, &Self::invalidateAcce_);
@@ -123,10 +133,62 @@ Module::Status LeapFrogModule::init(const Properties &conf, const Properties &pr
 void LeapFrogModule::configure(const Properties &props, const Properties &globdat)
 {
   // also called by init. Without an error estimate the adaptive control would grow the step every step:
-  // keep deltaTime
+  // keep deltaTime (with cflFactor: the step of init)
+  Properties myProps = props.findProps(myName_);
+
+  cflFactor_ = 0.;
+  myProps.find(cflFactor_, CFL_FACTOR, 0., NAN);
+
   Super::configure(props, globdat);
   minDtime_ = dtime_;
   maxDtime_ = dtime_;
+
+  if (cflFactor_ > 0.)
+  {
+    cflMinDtime_ = 0.;
+    cflMaxDtime_ = std::numeric_limits<double>::infinity();
+    myProps.find(cflMinDtime_, jive::implict::PropNames::MIN_DTIME, 0., NAN);
+    myProps.find(cflMaxDtime_, jive::implict::PropNames::MAX_DTIME, 0., NAN);
+    if (cflMinDtime_ > cflMaxDtime_)
+      throw jem::IllegalInputException(getContext(), "minDTime is larger than maxDTime");
+  }
+}
+
+//-----------------------------------------------------------------------
+//   setCflStep_
+//-----------------------------------------------------------------------
+
+void LeapFrogModule::setCflStep_(const Properties &conf, const Properties &globdat)
+{
+  using jive::implict::PropNames;
+
+  if (critDtime_ <= 0.)
+    throw jem::IllegalInputException(getContext(), String(CFL_FACTOR) + ": the model has no rod frequency, give deltaTime");
+
+  const char *setBy = CFL_FACTOR;
+
+  dtime_ = cflFactor_ * critDtime_;
+  if (dtime_ > cflMaxDtime_)
+  {
+    dtime_ = cflMaxDtime_;
+    setBy = PropNames::MAX_DTIME;
+  }
+  if (dtime_ < cflMinDtime_)
+  {
+    dtime_ = cflMinDtime_;
+    setBy = PropNames::MIN_DTIME;
+  }
+  minDtime_ = dtime_;
+  maxDtime_ = dtime_;
+
+  Properties myConf = conf.makeProps(myName_);
+  myConf.set(PropNames::DELTA_TIME, dtime_);
+  myConf.set(PropNames::MIN_DTIME, minDtime_);
+  myConf.set(PropNames::MAX_DTIME, maxDtime_);
+  Globdat::getVariables(globdat).set(PropNames::DELTA_TIME, dtime_);
+
+  jem::System::info(myName_) << " ...time step " << dtime_ << " s = " << dtime_ / critDtime_
+                             << " x critical step, set by " << setBy << "\n";
 }
 
 //-----------------------------------------------------------------------

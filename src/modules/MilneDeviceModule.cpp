@@ -28,10 +28,24 @@ const char *MilneDeviceModule::TYPE_NAME = "MilneDevice";
 MilneDeviceModule::MilneDeviceModule(const String &name) : Super(name)
 {
   order_ = 1;
+  errorPower_ = 2;
 }
 
 MilneDeviceModule::~MilneDeviceModule()
 {
+}
+
+//-----------------------------------------------------------------------
+//   init
+//-----------------------------------------------------------------------
+
+Module::Status MilneDeviceModule::init(const Properties &conf, const Properties &props, const Properties &globdat)
+{
+  Status status = Super::init(conf, props, globdat);
+  // Euler predictor, backward Euler corrector: stable up to omega dt = 1
+  initStepCap_(conf, props, globdat, 1.);
+
+  return status;
 }
 
 //-----------------------------------------------------------------------
@@ -41,6 +55,8 @@ MilneDeviceModule::~MilneDeviceModule()
 void MilneDeviceModule::solve(const Properties &info, const Properties &globdat)
 
 {
+  warnAboveCrit_("Milne");
+
   const idx_t dofCount = dofs_->dofCount();
   idx_t step;
   double correction;
