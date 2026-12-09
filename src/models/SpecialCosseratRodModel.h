@@ -240,6 +240,8 @@ class SpecialCosseratRodModel : public Model
 
   /// @brief Highest element frequency of this rod, an upper bound for that of the assembled rod
   /// @details Undeformed geometry, elastic section stiffness. (Flanagan, Belytschko 1984, J. Appl. Mech. 51)
+  /// With curved 3D reference frames the element tangent is not symmetric; the bound uses its symmetric form
+  /// (Xi C Xi^T), which can lie about 1 % below the spectral radius of the tangent (helix, 45 degrees per element).
   /// @param[in] lumped  Translational mass lumped
   /// @return Frequency [rad/s], infinite if an element has no mass
   double getMaxFrequency_(const bool lumped) const;
