@@ -114,8 +114,9 @@ class ExplicitModule : public SolverModule
   static const char *LEN_SCALE;  ///< Length scale property
   static const char *ROT_SCALE;  ///< Rotation scale property (length; default: the length scale)
   static const char *MASS_MATRIX; ///< globdat key of the published mass matrix
-  static const char *MASS_TYPE;   ///< Mass of the rods: "consistent" (default) or "lumped" translational mass
+  static const char *MASS_TYPE;   ///< Mass of the rods: "lumped" (default) or "consistent" translational mass
   static const char *CFL_FACTOR;  ///< Step as a multiple of the critical step, stability limit / omega (0: off)
+  static const double CFL_DEFAULT; ///< Default of CFL_FACTOR: 0.8, the margin for what the limit leaves out (contact)
   /// @}
 
   /// @brief Initialize the module
@@ -219,9 +220,10 @@ class ExplicitModule : public SolverModule
   /// @param[in] globdat  Global data container
   void logMaxFrequency_(const Properties &globdat);
 
-  /// @brief Adaptive schemes: keep the step at or below cflFactor x critical step (cflFactor > 0)
-  /// @details To be called after init. A fixed step (minDTime = maxDTime) is not changed. A minDTime given in
-  /// the input wins over the limit; otherwise minDTime is 1/100 of the starting step.
+  /// @brief Adaptive schemes: keep the step at or below cflFactor x critical step (default CFL_DEFAULT; 0: off)
+  /// @details To be called after init. Without rod frequency the default is off, a given cflFactor is an error.
+  /// A fixed step (minDTime = maxDTime) is not changed. A minDTime given in the input wins over the limit;
+  /// otherwise minDTime is 1/100 of the starting step.
   /// @param[out] conf  Actually used configuration properties
   /// @param[in] props  User-specified module properties
   /// @param[in] globdat  Global data container

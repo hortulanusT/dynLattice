@@ -46,7 +46,7 @@ ElastoPlasticRodMaterial::ElastoPlasticRodMaterial(const String &name,
 {
   maxIter_ = 20;
   precision_ = 1e-5;
-  substepYield_ = 0.;
+  substepYield_ = 0.02;
   maxSubsteps_ = 250;
   yieldType_ = EXPRESSION;
   materialH_.resize(0);

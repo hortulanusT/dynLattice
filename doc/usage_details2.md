@@ -6,18 +6,15 @@
 | `control.runWhile="ymax.disp.dy/SIZE.Y>-0.5 && ymax.velo.dy <= 0.";` | terminate once the impactor ("ymax") has moved down by more than half the lattice's height (50% nominal compaction) or has stopped moving downward (i.e. it has started to rebound) |
 | **Solver Configuration** | |
 | `Solver.modules = [ "integrator" ];` | defines the modules that make up the solver; again only one, called `integrator` |
-| `Solver.integrator.type = "MilneDevice";` | use the same adaptive MilneDeviceModule integrator as in \ref prop1 |
-| `Solver.integrator.deltaTime = 2e-9;` | start with a much smaller time step \f$2\times10^{-9}\f$s than Test 1, since the impact loading and thin rods involve much higher characteristic frequencies |
+| `Solver.integrator.type = "LeapFrog";` | use the same LeapFrogModule integrator as in \ref prop1, with a time step of 0.8 times the critical step. The thin, short rods have much higher frequencies than those of Test 1, so the step is much smaller. Contact stiffness is not part of this estimate; reduce `cflFactor` if a run with contact becomes unstable |
 | `Solver.integrator.dofs_SO3 = ["rx", "ry", "rz"];` | rotation dofs, updated with the exponential map (on SO(3)). Default: the rotation dofs of the rod model; a different list is an error |
 | `Solver.integrator.updateWhen = false;` | keep the mass matrix of the first step (default: rebuilt every step, so that the rotational inertia follows the rotations); same results here, faster |
-| `Solver.integrator.lengthScale = 3.7500000000000003e-05;` | length that scales the displacement errors of the adaptive step-size control (default \f$10^{-3}\f$); rotation errors are multiplied by `rotationScale`/`lengthScale` (default 1) |
-| `Solver.integrator.precision = .3e-4;` | set the target relative error used by the adaptive step-size control |
 | **File Includes** | |
 | `include "input.pro";` | include the \ref input2 file defining input modules, the parameterized geometry and periodic node groups |
 | `include "model.pro";` | include the \ref model2 file defining the lattice, contact, impact and support models |
 | `include "output.pro";` | include the \ref output2 file defining output modules and data collection |
 
-\note Optional: `Solver.integrator.mass = "lumped";` (default `"consistent"`) lumps the translational mass of the rods to the row sum \f$\rho A\int N_i\,\mathrm{d}s\f$; the rotational inertia stays the nodal block \f$\Lambda J \Lambda^T\f$. The mass matrix is block diagonal and inverted per node (the sparse solver is used when constraints link dofs, as with the `SpringMass` plate here). Short waves then travel slower than the wave speed (consistent mass: faster).
+\note Optional: `Solver.integrator.mass = "consistent";` (default `"lumped"`). The default lumps the translational mass of the rods to the row sum \f$\rho A\int N_i\,\mathrm{d}s\f$; the rotational inertia stays the nodal block \f$\Lambda J \Lambda^T\f$. The mass matrix is block diagonal and inverted per node (the sparse solver is used when constraints link dofs, as with the `SpringMass` plate here). Short waves then travel slower than the wave speed (consistent mass: faster). A node that belongs to no rod element (e.g. the centre point of a gmsh `Circle`) has no mass: constrain all its dofs.
 
 \section input2 input.pro
 The `input.pro` file defines the input modules that read the parameterized geometry and set up the periodic node groups.
@@ -124,7 +121,7 @@ model.model.lattice.child.material.yieldExponent = [2.68, 2.68, 1.75, 1.93, 1.93
 ```
 `yieldStrength` holds the strengths \f$c_i\f$ and `yieldExponent` the exponents \f$p_i\f$ (one per DOF, written as floats); \f$h_i\f$ are the kinematic hardening stresses. With isotropic hardening the constant becomes \f$1+h_0\f$.
 
-\note The plastic update is a convex cutting-plane return mapping, which is first order in the strain increment of a step. With `model.model.lattice.child.material.substepYield = 0.005;` (default 0, off) the increment is split into \f$n=\lceil f_\mathrm{trial}/\mathrm{substepYield}\rceil\f$ equal sub-increments, each a full return mapping from the previous sub-state, so that the result no longer depends on the load or time step (\f$f_\mathrm{trial}\f$: the yield function value of the elastic trial state; 0.02 corresponds to about 0.01 yield strains per sub-increment, and the error of the update is proportional to the value). `maxSubsteps` (default 250) caps \f$n\f$ and warns once when it is reached; `maxIter` still limits the iterations of one sub-increment.
+\note The plastic update is a convex cutting-plane return mapping, which is first order in the strain increment of a step. Therefore the increment is split into \f$n=\lceil f_\mathrm{trial}/\mathrm{substepYield}\rceil\f$ equal sub-increments, each a full return mapping from the previous sub-state, so that the result no longer depends on the load or time step (\f$f_\mathrm{trial}\f$: the yield function value of the elastic trial state). The default `model.model.lattice.child.material.substepYield = 0.02;` corresponds to about 0.01 yield strains per sub-increment; the error of the update is proportional to the value, and `substepYield = 0.;` switches the splitting off. `maxSubsteps` (default 250) caps \f$n\f$ and warns once when it is reached; `maxIter` still limits the iterations of one sub-increment.
 
 \section output2 output.pro
 The `output.pro` file defines the output modules used to record the impact response and produce the ParaView visualization.

@@ -18,10 +18,10 @@
 /// - kick: v_{n+1} = v_{n+1/2} + dt/2 a_{n+1}
 ///
 /// Second order, also for the rotations and with time-dependent loads; one force evaluation per step.
-/// a_n is kept in the third state vector. It has no error estimate and runs with a fixed step: deltaTime, or with
-/// `cflFactor` > 0 the constant cflFactor x 2/omega (omega: highest element frequency of the rods, deltaTime
-/// ignored). A `minDTime` or `maxDTime` given in the input then bounds that step (minDTime wins). A step above
-/// 2/omega is warned about in every step; it is never changed.
+/// a_n is kept in the third state vector. It has no error estimate and runs with a fixed step: deltaTime if given,
+/// otherwise the constant cflFactor x 2/omega (cflFactor default 0.8; omega: highest element frequency of the rods).
+/// With a given `cflFactor` > 0 deltaTime is ignored. A `minDTime` or `maxDTime` given in the input then bounds that
+/// step (minDTime wins). A step above 2/omega is warned about in every step; it is never changed.
 /// @see [Leap-frog integration](https://en.wikipedia.org/wiki/Leapfrog_integration)
 class LeapFrogModule : public ExplicitModule
 {
