@@ -136,7 +136,8 @@ void LeapFrogModule::configure(const Properties &props, const Properties &globda
   // keep deltaTime (with cflFactor: the step of init)
   Properties myProps = props.findProps(myName_);
 
-  cflFactor_ = 0.;
+  // without deltaTime the step is CFL_DEFAULT x the critical step; a given deltaTime is a fixed step as before
+  cflFactor_ = myProps.contains(jive::implict::PropNames::DELTA_TIME) ? 0. : CFL_DEFAULT;
   myProps.find(cflFactor_, CFL_FACTOR, 0., NAN);
 
   Super::configure(props, globdat);

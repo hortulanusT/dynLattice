@@ -15,6 +15,7 @@ Solver.integrator.deltaTime = 1e-3;
 Solver.integrator.minDTime = 1e-3;
 Solver.integrator.maxDTime = 1e-3;
 Solver.integrator.dofs_SO3 = [ "rx", "ry", "rz" ];
+Solver.integrator.mass = "consistent";
 
 // SETTINGS
 params.rod_details.material.type = "ElasticRod";

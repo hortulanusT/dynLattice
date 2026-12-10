@@ -17,7 +17,7 @@
 | `include "model.pro";` | include the \ref model2 file defining the lattice, contact, impact and support models |
 | `include "output.pro";` | include the \ref output2 file defining output modules and data collection |
 
-\note Optional: `Solver.integrator.mass = "lumped";` (default `"consistent"`) lumps the translational mass of the rods to the row sum \f$\rho A\int N_i\,\mathrm{d}s\f$; the rotational inertia stays the nodal block \f$\Lambda J \Lambda^T\f$. The mass matrix is block diagonal and inverted per node (the sparse solver is used when constraints link dofs, as with the `SpringMass` plate here). Short waves then travel slower than the wave speed (consistent mass: faster).
+\note Optional: `Solver.integrator.mass = "consistent";` (default `"lumped"`). The default lumps the translational mass of the rods to the row sum \f$\rho A\int N_i\,\mathrm{d}s\f$; the rotational inertia stays the nodal block \f$\Lambda J \Lambda^T\f$. The mass matrix is block diagonal and inverted per node (the sparse solver is used when constraints link dofs, as with the `SpringMass` plate here). Short waves then travel slower than the wave speed (consistent mass: faster). A node that belongs to no rod element (e.g. the centre point of a gmsh `Circle`) has no mass: constrain all its dofs.
 
 \section input2 input.pro
 The `input.pro` file defines the input modules that read the parameterized geometry and set up the periodic node groups.

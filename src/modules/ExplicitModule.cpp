@@ -38,6 +38,7 @@ const char *ExplicitModule::ROT_SCALE = "rotationScale";
 const char *ExplicitModule::MASS_MATRIX = "explicitMass";
 const char *ExplicitModule::MASS_TYPE = "mass";
 const char *ExplicitModule::CFL_FACTOR = "cflFactor";
+const double ExplicitModule::CFL_DEFAULT = 0.8;
 
 //-----------------------------------------------------------------------
 //   constructor & destructor
@@ -107,7 +108,7 @@ Module::Status ExplicitModule::init
   myConf.set(ROT_SCALE, rotScale_);
 
   // mass type of the rods, read by the rod model from globdat
-  String massType = "consistent";
+  String massType = "lumped";
   myProps.find(massType, MASS_TYPE);
   if (massType != "consistent" && massType != "lumped")
     throw jem::IllegalInputException(getContext(), String(MASS_TYPE) + " = \"" + massType +
@@ -208,7 +209,7 @@ Module::Status ExplicitModule::init
 
     myConf.set("mode", "diagonal");
 
-    if (massType == "lumped")
+    if (massType == "lumped" && myProps.contains(MASS_TYPE))
       jem::System::info(myName_) << " ...diagonal mass matrix (no rotation dofs): " << MASS_TYPE << " = \"lumped\" has no further effect\n";
   }
   else
@@ -859,17 +860,25 @@ void ExplicitModule::initStepCap_(const Properties &conf, const Properties &prop
   Properties myConf = conf.makeProps(myName_);
 
   critDtime_ = omegaMax_ > 0. ? limit / omegaMax_ : 0.;
-  cflFactor_ = 0.;
+  const bool givenFactor = myProps.contains(CFL_FACTOR);
+  cflFactor_ = CFL_DEFAULT;
   myProps.find(cflFactor_, CFL_FACTOR, 0., NAN);
+
+  if (cflFactor_ > 0. && critDtime_ <= 0.)
+  {
+    // no rod gives a frequency: the default has nothing to bound, a given factor is an error
+    if (givenFactor)
+      throw jem::IllegalInputException(getContext(), String(CFL_FACTOR) + ": the model has no rod frequency");
+    cflFactor_ = 0.;
+  }
   myConf.set(CFL_FACTOR, cflFactor_);
 
   if (cflFactor_ <= 0.)
     return;
-  if (critDtime_ <= 0.)
-    throw jem::IllegalInputException(getContext(), String(CFL_FACTOR) + ": the model has no rod frequency");
   if (minDtime_ >= maxDtime_)
   {
-    jem::System::info(myName_) << " ...fixed time step (minDTime = maxDTime): " << CFL_FACTOR << " has no effect\n";
+    if (givenFactor)
+      jem::System::info(myName_) << " ...fixed time step (minDTime = maxDTime): " << CFL_FACTOR << " has no effect\n";
     return;
   }
 
