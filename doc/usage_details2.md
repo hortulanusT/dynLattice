@@ -6,12 +6,9 @@
 | `control.runWhile="ymax.disp.dy/SIZE.Y>-0.5 && ymax.velo.dy <= 0.";` | terminate once the impactor ("ymax") has moved down by more than half the lattice's height (50% nominal compaction) or has stopped moving downward (i.e. it has started to rebound) |
 | **Solver Configuration** | |
 | `Solver.modules = [ "integrator" ];` | defines the modules that make up the solver; again only one, called `integrator` |
-| `Solver.integrator.type = "MilneDevice";` | use the same adaptive MilneDeviceModule integrator as in \ref prop1 |
-| `Solver.integrator.deltaTime = 2e-9;` | start with a much smaller time step \f$2\times10^{-9}\f$s than Test 1, since the impact loading and thin rods involve much higher characteristic frequencies |
+| `Solver.integrator.type = "LeapFrog";` | use the same LeapFrogModule integrator as in \ref prop1, with a time step of 0.8 times the critical step. The thin, short rods have much higher frequencies than those of Test 1, so the step is much smaller. Contact stiffness is not part of this estimate; reduce `cflFactor` if a run with contact becomes unstable |
 | `Solver.integrator.dofs_SO3 = ["rx", "ry", "rz"];` | rotation dofs, updated with the exponential map (on SO(3)). Default: the rotation dofs of the rod model; a different list is an error |
 | `Solver.integrator.updateWhen = false;` | keep the mass matrix of the first step (default: rebuilt every step, so that the rotational inertia follows the rotations); same results here, faster |
-| `Solver.integrator.lengthScale = 3.7500000000000003e-05;` | length that scales the displacement errors of the adaptive step-size control (default \f$10^{-3}\f$); rotation errors are multiplied by `rotationScale`/`lengthScale` (default 1) |
-| `Solver.integrator.precision = .3e-4;` | set the target relative error used by the adaptive step-size control |
 | **File Includes** | |
 | `include "input.pro";` | include the \ref input2 file defining input modules, the parameterized geometry and periodic node groups |
 | `include "model.pro";` | include the \ref model2 file defining the lattice, contact, impact and support models |
