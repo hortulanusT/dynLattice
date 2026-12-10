@@ -33,7 +33,7 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   static const char *YIELD_EXPONENT_PROP; ///< Exponents p_i of the super-ellipse yield condition
   static const char *ISO_HARD_PROP;    ///< Isotropic hardening parameters
   static const char *KIN_HARD_PROP;    ///< Kinematic hardening parameters
-  static const char *SUBSTEP_PROP;     ///< Largest trial yield value of a sub-increment (default 0.02, 0: no sub-increments)
+  static const char *SUBSTEP_PROP;     ///< Size of a sub-increment in yield value (default 0.02, 0: off)
   static const char *MAX_SUBSTEP_PROP; ///< Largest number of sub-increments of one strain increment
   /// @}
 
@@ -86,12 +86,9 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   /// @throws jem::Exception as this method should not be called directly for elasto-plastic materials
   virtual void getStress(const Vector &stress, const Vector &strain) override;
 
-  /// @brief Plastic stress computation using convex cutting plane algorithm
-  /// @details Implements iterative return mapping with yield condition evaluation. The cutting plane is first order in
-  /// the strain increment, with an error that grows with the overshoot of the elastic trial state (yield function value
-  /// of the trial). With `substepYield` > 0 (default 0.02, 0: off) an increment whose trial exceeds that value is split
-  /// into n = ceil(trial / substepYield) equal sub-increments of strain, each with its own elastic predictor and cutting
-  /// plane iterations from the state of the previous one (sub-incrementation, Sloan 1987).
+  /// @brief Plastic stress update (convex cutting plane)
+  /// @details The cutting plane is inaccurate for large strain increments, so these are split into
+  /// n = ceil(f_trial / substepYield) equal parts (Sloan 1987).
   /// @param[out] stress  Calculated stress vector
   /// @param[in] strain  Input strain vector
   /// @param[in] ielem  Element index
@@ -125,8 +122,8 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   /// @param[in] args  Stresses, [isotropic hardening stress], [kinematic hardening stresses]
   void getYieldGrad_(const Vector &grad, const Vector &args) const;
 
-  /// @brief Cutting plane iterations (Simo, Hughes 1998, Box 3.6) from the current plastic state to the strain
-  /// @details Starts from plastStrain_ and hardParams_ and updates them; adds the plastic multiplier to deltaFlow
+  /// @brief Cutting plane iterations to `strain` (Simo, Hughes 1998, Box 3.6)
+  /// @details Updates plastStrain_ and hardParams_
   /// @param[out] stress  Stress at the end
   /// @param[in] strain  Total strain
   /// @param[in] ielem  Element index
@@ -135,8 +132,8 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   /// @param[in] elastic  Only the elastic stress, no plastic correction
   void returnMap_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, double &deltaFlow, const bool elastic);
 
-  /// @brief Number of sub-increments of the strain increment to `strain` from the plastic state in plastStrain_
-  /// @details 1 if the trial is elastic, or its yield function value is below `substepYield`
+  /// @brief Number of sub-increments needed to reach `strain`
+  /// @details 0: the step is elastic, `stress` already holds the result
   idx_t countSubsteps_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip);
 
   /// @brief Super-ellipse yield condition f = sum_i |s_i/(c_i-h_i)|^p_i - (1+h_0)

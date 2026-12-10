@@ -109,7 +109,7 @@ Module::Status ExplicitModule::init
 
   // mass type of the rods, read by the rod model from globdat
   String massType = "lumped";
-  myProps.find(massType, MASS_TYPE);
+  const bool givenMass = myProps.find(massType, MASS_TYPE);
   if (massType != "consistent" && massType != "lumped")
     throw jem::IllegalInputException(getContext(), String(MASS_TYPE) + " = \"" + massType +
                                                        "\": use \"consistent\" or \"lumped\"");
@@ -209,7 +209,7 @@ Module::Status ExplicitModule::init
 
     myConf.set("mode", "diagonal");
 
-    if (massType == "lumped" && myProps.contains(MASS_TYPE))
+    if (givenMass && massType == "lumped")
       jem::System::info(myName_) << " ...diagonal mass matrix (no rotation dofs): " << MASS_TYPE << " = \"lumped\" has no further effect\n";
   }
   else
@@ -860,13 +860,12 @@ void ExplicitModule::initStepCap_(const Properties &conf, const Properties &prop
   Properties myConf = conf.makeProps(myName_);
 
   critDtime_ = omegaMax_ > 0. ? limit / omegaMax_ : 0.;
-  const bool givenFactor = myProps.contains(CFL_FACTOR);
   cflFactor_ = CFL_DEFAULT;
-  myProps.find(cflFactor_, CFL_FACTOR, 0., NAN);
+  const bool givenFactor = myProps.find(cflFactor_, CFL_FACTOR, 0., NAN);
 
   if (cflFactor_ > 0. && critDtime_ <= 0.)
   {
-    // no rod gives a frequency: the default has nothing to bound, a given factor is an error
+    // no rods, no limit; but a cflFactor set by the user is an error
     if (givenFactor)
       throw jem::IllegalInputException(getContext(), String(CFL_FACTOR) + ": the model has no rod frequency");
     cflFactor_ = 0.;
@@ -892,7 +891,7 @@ void ExplicitModule::initStepCap_(const Properties &conf, const Properties &prop
     setBy = PropNames::MIN_DTIME;
   }
   dtime_ = jem::min(dtime_, maxDtime_);
-  // the default follows the starting step, so that the error control keeps its range below the limit
+  // leave the error control room to go below the limit
   if (!givenMin)
     minDtime_ = dtime_ / 100.;
 

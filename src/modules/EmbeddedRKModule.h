@@ -15,11 +15,11 @@
 #include <jem/base/Class.h>
 
 /// @brief Module for embedded Runge-Kutta time integration methods
-/// @details Implements embedded Runge-Kutta schemes including Bogacki-Shampine (ODE23)
-/// and Dormand-Prince (ODE45) methods with adaptive step size control. Features
-/// special handling for rotational DOFs using Runge-Kutta-Munthe-Kaas (RKMK) methods.
-/// Stable on an undamped oscillator up to omega dt = 1.732 (ode23) and 0.997 (ode45); the step stays at or below
-/// cflFactor times this value / omega (cflFactor default 0.8, 0: off; omega: highest element frequency of the rods).
+/// @details Bogacki-Shampine (ode23) and Dormand-Prince (ode45) with adaptive step size,
+/// rotations by Runge-Kutta-Munthe-Kaas (RKMK).
+///
+/// Stable up to omega dt = 1.732 (ode23) and 0.997 (ode45). The step is limited to cflFactor times that / omega
+/// (default 0.8, 0: no limit).
 /// @see [ODE23](https://en.wikipedia.org/wiki/Bogacki%E2%80%93Shampine_method)
 /// @see [ODE45](https://en.wikipedia.org/wiki/Dormand%E2%80%93Prince_method)
 /// @see [RKMK 1998] (https://doi.org/10.1007/BF02510919)

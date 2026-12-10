@@ -6,7 +6,7 @@
 | `control.runWhile = "t <= 30";` | lets the control module (cf. main.cpp) terminate the simulation once the variable `t` (defaults to the current simulation time in seconds) has become greater than `30`. |
 | **Solver Configuration** | |
 | `Solver.modules = [ "integrator" ];` | defines the modules, that make up the solver. In our case it is only one, called `integrator`. |
-| `Solver.integrator.type = "LeapFrog";` | defines the type of the `integrator` module, in our case it's a LeapFrogModule, the explicit central difference (velocity Verlet) scheme (this type needs to agree with the name it is declared under in the [ModuleFactory](https://jive-manual.dynaflow.com/classjive_1_1app_1_1ModuleFactory.html)). The time step is constant, `cflFactor` (default 0.8) times the critical step \f$2/\omega\f$ of the highest element frequency \f$\omega\f$ of the rods, which the log reports. A `deltaTime` without a `cflFactor` sets the step by hand instead |
+| `Solver.integrator.type = "LeapFrog";` | use the explicit central difference (velocity Verlet) integrator, LeapFrogModule (the name must match the one declared in the [ModuleFactory](https://jive-manual.dynaflow.com/classjive_1_1app_1_1ModuleFactory.html)). It chooses a stable time step itself, see \ref integratordefaults |
 | `Solver.integrator.dofs_SO3 = [ "rx", "ry", "rz" ];` | rotation dofs, updated with the exponential map (on SO(3)). Default: the rotation dofs of the rod model; a different list is an error |
 | `Solver.integrator.updateWhen = false;` | keep the mass matrix of the first step (default: rebuilt every step, so that the rotational inertia follows the rotations); same results here, faster |
 | **Material Properties** | |
@@ -50,6 +50,20 @@
 | `Output.paraview.beams.el_data = ["strain", "stress", "mat_stress", "mat_strain"];` | specify element data to output: strain, stress, material stress, and material strain |
 | `Output.paraview.sampleWhen = "t % 0.1 < deltaTime";` | set the sampling condition: output when time modulo 0.1 is less than the time step size (every 0.1 seconds) |
 
+
+\section integratordefaults Time step and mass matrix
+The input above relies on the defaults of the explicit integrators. This section explains them and how to change them.
+
+**Time step.** `LeapFrog` uses a constant time step of 0.8 times the critical time step \f$\Delta t_\mathrm{crit} = 2/\omega_\mathrm{max}\f$, where \f$\omega_\mathrm{max}\f$ is the highest natural frequency of any single rod element. Contact is not included in this estimate. Both time steps are written to the log if it records info messages (`log.pattern = "*.info";`).
+
+- For another fraction of the critical step, set e.g. `Solver.integrator.cflFactor = 0.5;`.
+- To give the time step in seconds, set e.g. `Solver.integrator.deltaTime = 1e-5;` and no `cflFactor`. A step above the critical one is unstable and causes a warning.
+
+**Adaptive integrators.** `"MilneDevice"` and `"EmbeddedRK"` (with `kind = "ode23"` or `"ode45"`) adjust the time step during the run, starting from `deltaTime`, so that the estimated error stays below `precision`. Displacement errors are measured relative to `lengthScale` (default \f$10^{-3}\f$ m); rotation errors are first converted into displacements with the length `rotationScale` (default: equal to `lengthScale`). The time step also stays at or below `cflFactor` times the stability limit of the scheme.
+
+**Mass matrix.** By default the translational mass is *lumped*: each node gets its share of the mass of the adjacent elements, so that the accelerations can be computed node by node, which is fast. `Solver.integrator.mass = "consistent";` uses the consistent mass matrix instead. Short waves travel slower than the exact wave speed with the lumped mass, and faster with the consistent mass; the difference vanishes as the mesh is refined.
+
+\note With the lumped mass every node needs mass. A node that belongs to no rod element (e.g. the centre point of a gmsh `Circle`) must have all its degrees of freedom constrained, otherwise the run stops with an error.
 
 \section input input.pro
 The `input.pro` file defines the input modules responsible for reading geometry and defining node groups. Here are the line-by-line explanations:

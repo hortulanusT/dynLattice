@@ -381,10 +381,9 @@ void ElastoPlasticRodMaterial::getStress(const Vector &stress, const Vector &str
     if (!elastic && jem::numeric::abs(deltaFlow) > jem::Float::EPSILON)
       dissipation = dotProduct((oldStresses_(ALL, ip, ielem) + stress) / 2., plastStrain_ - oldPlastStrains_(ALL, ip, ielem));
   }
-  else
+  else if (subCount > 1)
   {
-    // sub-incrementation: the strain is interpolated linearly from the committed strain, every sub-increment is a
-    // complete update (elastic predictor, cutting plane iterations) from the state of the previous one
+    // apply the strain in equal parts, each a full update starting from the one before
     subStrainOld_ = oldStrains_(ALL, ip, ielem);
     subStress_ = oldStresses_(ALL, ip, ielem);
 
@@ -464,7 +463,7 @@ void ElastoPlasticRodMaterial::returnMap_(const Vector &stress, const Vector &st
   }
 }
 
-// number of sub-increments: the yield function of the elastic trial of the whole increment over substepYield_
+// from the yield value of the elastic trial: n = ceil(trial / substepYield_)
 
 idx_t ElastoPlasticRodMaterial::countSubsteps_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip)
 {
@@ -477,13 +476,13 @@ idx_t ElastoPlasticRodMaterial::countSubsteps_(const Vector &stress, const Vecto
   const double trial = getYield_(yieldArgs_);
 
   if (trial < substepYield_)
-    return 1;
+    return trial < precision_ ? 0 : 1; // 0: elastic, `stress` is already final
 
   const double count = ceil(trial / substepYield_);
 
   if (count > maxSubsteps_)
   {
-    static bool warned = false; // reported once for all materials (not thread safe, like the work arrays)
+    static bool warned = false; // warn only once
     if (!warned)
     {
       WARN(myName_ << ": the strain increment needs " << count << " sub-increments, limited to " << maxSubsteps_ << " (maxSubsteps); the plastic update is less accurate there (reported once)");

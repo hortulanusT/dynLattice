@@ -1,5 +1,7 @@
 \page integratorbenchmarks Integrator Benchmarks
-The integrator tests check the explicit time integrators at fixed time steps against exact solutions and published results. `tests/testing.mk` lists the runs; the scripts evaluate them. The default of the integrators is the lumped mass; Tests 1, 2, 3 and 6 set the consistent mass (`Solver.integrator.mass = "consistent"`), except in their runs with the lumped mass.
+The integrator tests check the explicit time integrators at fixed time steps against exact solutions and published results. `tests/testing.mk` lists the runs; the scripts evaluate them. 
+
+The integrators use the lumped mass by default. Tests 1 and 6 use the consistent mass (`Solver.integrator.mass = "consistent"`), Tests 2 and 3 are run with both, and Tests 4 and 5 use the default.
 
 # Test Cases
 ## Test 1
@@ -10,10 +12,22 @@ Convergence order of the motion (first figure) and of the energy error (second) 
 ![Test 1c Results](integrator1c_result.png)
 
 ## Test 2
-Axial wave in a bar (100 elements) under a constant end force, from rest, over three wave cycles, against the exact d'Alembert solution: displacement of the loaded end (left) and reaction at the fixed end (right), where every front has to arrive within three elements. The oscillations ahead of the wave fronts are the dispersion of the mesh, not of the integrators: with the consistent mass, short waves travel faster than c, see [Gabriel et al. (2010)](https://doi.org/10.1016/j.cam.2009.08.043). `MilneDevice` damps them. The same runs with the lumped mass, the default (figures c and d): the short waves travel slower than c, so the fronts arrive late and the oscillations trail them. LeapFrog with the step from its stability limit (`Solver.integrator.cflFactor`, step = factor x 2/omega, omega the highest element frequency, 2 c / h lumped and 2 sqrt(3) c / h consistent) is stable at 0.99 and unstable at 1.01 for both masses; with the lumped mass at exactly 1.0 the nodal solution is exact (Krieg, Key 1973). The adaptive schemes keep their step at or below `cflFactor` times their own stability limit (omega dt = 1 for `MilneDevice`, 1.732 for ode23, 0.997 for ode45); at 0.99 with a loose precision the step sits at that limit and the runs stay bounded. The default `cflFactor` is 0.8 for all four schemes; LeapFrog uses it when no `deltaTime` is given. Figures in `result.pdf`.
+Axial wave in a bar (100 elements) under a constant end force, from rest, over three wave cycles, against the exact d'Alembert solution: displacement of the loaded end and reaction at the fixed end, where every wave front has to arrive within three elements.
+
+The oscillations near the wave fronts come from the dispersion of the mesh, not from the integrators; `MilneDevice` damps them.
+
+- Consistent mass (first two figures): short waves travel faster than the wave speed c, so the oscillations run ahead of the fronts, see [Gabriel et al. (2010)](https://doi.org/10.1016/j.cam.2009.08.043).
+- Lumped mass (last two figures): short waves travel slower than c, so the fronts arrive late and the oscillations trail them.
+
+The test also checks the stability limit of the time step. The critical step of `LeapFrog` is 2/omega, where omega is the highest element frequency: 2 c / h with the lumped and 2 sqrt(3) c / h with the consistent mass (h: element length). `Solver.integrator.cflFactor` sets the time step as a multiple of the critical step. The figures of these runs are in `result.pdf`.
+
+- `LeapFrog` is stable at a factor of 0.99 and unstable at 1.01, for both masses. With the lumped mass at exactly 1.0 the nodal solution is exact (Krieg, Key 1973).
+- The adaptive integrators keep their step at or below the factor times their own stability limit (omega dt = 1 for `MilneDevice`, 1.732 for ode23, 0.997 for ode45). With a factor of 0.99 and a loose `precision` they run at this limit and stay stable.
 
 ![Test 2a Results](integrator2a_result.png)
 ![Test 2b Results](integrator2b_result.png)
+![Test 2c Results](integrator2c_result.png)
+![Test 2d Results](integrator2d_result.png)
 
 ## Test 3
 First two bending frequencies of a slender (L / r = 50) and a stubby (L / r = 10) cantilever after a small tip velocity, from the spectrum of the tip displacement over ten periods, against the clamped-free frequency equation of the Timoshenko beam (Table 9 and Eqs. 109, 110 of [Han, Benaroya, Wei (1999)](https://doi.org/10.1006/jsvi.1999.2257), checked against their example of Sect. 3.5) with the shear coefficient of [Cowper (1966)](https://doi.org/10.1115/1.3625046). All integrators on 16 elements (left, middle); LeapFrog on 16, 32 and 64 elements, where the frequencies converge with the mesh at second order (right). The same with the lumped mass (figures d to f): both modes are underestimated by about 0.1 % on 16 elements (limit 0.2 %), where the consistent mass overestimates mode 2 by up to 1 %.
@@ -21,6 +35,9 @@ First two bending frequencies of a slender (L / r = 50) and a stubby (L / r = 10
 ![Test 3a Results](integrator3a_result.png)
 ![Test 3b Results](integrator3b_result.png)
 ![Test 3c Results](integrator3c_result.png)
+![Test 3d Results](integrator3d_result.png)
+![Test 3e Results](integrator3e_result.png)
+![Test 3f Results](integrator3f_result.png)
 
 ## Test 4
 Freely spinning rigid body of [Krysl, Endres (2005)](https://doi.org/10.1002/nme.1272), Sect. 4.1, close to its intermediate axis (Dzhanibekov effect), as a stiff rod of one element: the angular velocity in the body frame against their Fig. 3 (read from the vector graphics of the figure, `ref_data/test4_ref_omega.csv`), left, and the convergence of LeapFrog, right. LeapFrog converges at second order.
