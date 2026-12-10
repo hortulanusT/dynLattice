@@ -6,15 +6,13 @@
 | `control.runWhile="ymax.disp.dy/SIZE.Y>-0.5 && ymax.velo.dy <= 0.";` | terminate once the impactor ("ymax") has moved down by more than half the lattice's height (50% nominal compaction) or has stopped moving downward (i.e. it has started to rebound) |
 | **Solver Configuration** | |
 | `Solver.modules = [ "integrator" ];` | defines the modules that make up the solver; again only one, called `integrator` |
-| `Solver.integrator.type = "LeapFrog";` | use the same LeapFrogModule integrator as in \ref prop1, with a time step of 0.8 times the critical step. The thin, short rods have much higher frequencies than those of Test 1, so the step is much smaller. Contact stiffness is not part of this estimate; reduce `cflFactor` if a run with contact becomes unstable |
+| `Solver.integrator.type = "LeapFrog";` | the same integrator as in \ref prop1, with the same defaults for time step and mass matrix (\ref integratordefaults). The thin, short rods have much higher frequencies than the beam of Example 1, so the time step is much smaller. The time step estimate ignores contact: if a run with contact becomes unstable, reduce the step, e.g. with `Solver.integrator.cflFactor = 0.5;` |
 | `Solver.integrator.dofs_SO3 = ["rx", "ry", "rz"];` | rotation dofs, updated with the exponential map (on SO(3)). Default: the rotation dofs of the rod model; a different list is an error |
 | `Solver.integrator.updateWhen = false;` | keep the mass matrix of the first step (default: rebuilt every step, so that the rotational inertia follows the rotations); same results here, faster |
 | **File Includes** | |
 | `include "input.pro";` | include the \ref input2 file defining input modules, the parameterized geometry and periodic node groups |
 | `include "model.pro";` | include the \ref model2 file defining the lattice, contact, impact and support models |
 | `include "output.pro";` | include the \ref output2 file defining output modules and data collection |
-
-\note Optional: `Solver.integrator.mass = "consistent";` (default `"lumped"`). The default lumps the translational mass of the rods to the row sum \f$\rho A\int N_i\,\mathrm{d}s\f$; the rotational inertia stays the nodal block \f$\Lambda J \Lambda^T\f$. The mass matrix is block diagonal and inverted per node (the sparse solver is used when constraints link dofs, as with the `SpringMass` plate here). Short waves then travel slower than the wave speed (consistent mass: faster). A node that belongs to no rod element (e.g. the centre point of a gmsh `Circle`) has no mass: constrain all its dofs.
 
 \section input2 input.pro
 The `input.pro` file defines the input modules that read the parameterized geometry and set up the periodic node groups.
@@ -121,7 +119,10 @@ model.model.lattice.child.material.yieldExponent = [2.68, 2.68, 1.75, 1.93, 1.93
 ```
 `yieldStrength` holds the strengths \f$c_i\f$ and `yieldExponent` the exponents \f$p_i\f$ (one per DOF, written as floats); \f$h_i\f$ are the kinematic hardening stresses. With isotropic hardening the constant becomes \f$1+h_0\f$.
 
-\note The plastic update is a convex cutting-plane return mapping, which is first order in the strain increment of a step. Therefore the increment is split into \f$n=\lceil f_\mathrm{trial}/\mathrm{substepYield}\rceil\f$ equal sub-increments, each a full return mapping from the previous sub-state, so that the result no longer depends on the load or time step (\f$f_\mathrm{trial}\f$: the yield function value of the elastic trial state). The default `model.model.lattice.child.material.substepYield = 0.02;` corresponds to about 0.01 yield strains per sub-increment; the error of the update is proportional to the value, and `substepYield = 0.;` switches the splitting off. `maxSubsteps` (default 250) caps \f$n\f$ and warns once when it is reached; `maxIter` still limits the iterations of one sub-increment.
+\note **Sub-increments of the plastic update.** The return mapping (convex cutting plane) is only first order accurate: a large strain increment in one step gives a large error. The material therefore splits a large increment into \f$n=\lceil f_\mathrm{trial}/\mathrm{substepYield}\rceil\f$ equal sub-increments. Here \f$f_\mathrm{trial}\f$ is the value of the yield function if the whole increment were elastic, i.e. a measure of how far it overshoots the yield surface. The result then hardly depends on the size of the load or time step.
+- `model.model.lattice.child.material.substepYield = 0.02;` is the default (about 0.01 yield strains per sub-increment). The error is proportional to this value: a smaller value is more accurate, but slower.
+- `substepYield = 0.;` switches the splitting off.
+- `maxSubsteps` (default 250) limits \f$n\f$. A warning is printed once if this limit is reached.
 
 \section output2 output.pro
 The `output.pro` file defines the output modules used to record the impact response and produce the ParaView visualization.

@@ -10,18 +10,16 @@
 #include "modules/ExplicitModule.h"
 
 /// @brief Module for leap-frog time integration
-/// @details Leap-frog in its velocity-Verlet form: the positions are those of leap-frog, but displacements,
-/// velocities and accelerations are all stored at the full step, t_n:
+/// @details Velocity-Verlet form (u, v, a all at t_n), second order, one force evaluation per step:
 /// - kick: v_{n+1/2} = v_n + dt/2 a_n
 /// - drift: u_{n+1} = u_n + dt v_{n+1/2} (rotations: exp(dt w_{n+1/2}) exp(u_n))
-/// - a_{n+1} at u_{n+1} and t_{n+1}; the gyroscopic force in it uses v_{n+1/2} + dt/2 a_n for v_{n+1}
+/// - force: a_{n+1} at u_{n+1}, t_{n+1}
 /// - kick: v_{n+1} = v_{n+1/2} + dt/2 a_{n+1}
 ///
-/// Second order, also for the rotations and with time-dependent loads; one force evaluation per step.
-/// a_n is kept in the third state vector. It has no error estimate and runs with a fixed step: deltaTime if given,
-/// otherwise the constant cflFactor x 2/omega (cflFactor default 0.8; omega: highest element frequency of the rods).
-/// With a given `cflFactor` > 0 deltaTime is ignored. A `minDTime` or `maxDTime` given in the input then bounds that
-/// step (minDTime wins). A step above 2/omega is warned about in every step; it is never changed.
+/// The time step is constant:
+/// - `cflFactor` set: cflFactor x critical step
+/// - only `deltaTime` set: deltaTime
+/// - neither: 0.8 x critical step
 /// @see [Leap-frog integration](https://en.wikipedia.org/wiki/Leapfrog_integration)
 class LeapFrogModule : public ExplicitModule
 {
@@ -50,7 +48,7 @@ class LeapFrogModule : public ExplicitModule
   /// @return Module status
   virtual Status init(const Properties &conf, const Properties &props, const Properties &globdat) override;
 
-  /// @brief Configure as ExplicitModule, then fix the step size to deltaTime (cflFactor: in init)
+  /// @brief Configure as ExplicitModule and keep the step constant
   /// @param[in] props  User-specified module properties
   /// @param[in] globdat  Global data container
   virtual void configure(const Properties &props, const Properties &globdat) override;
@@ -79,12 +77,12 @@ class LeapFrogModule : public ExplicitModule
   /// @brief The stored acceleration no longer belongs to the state (dof space changed)
   void invalidateAcce_();
 
-  /// @brief cflFactor > 0: step = cflFactor x critical step, within the minDTime and maxDTime of the input
+  /// @brief Set the step to cflFactor x critical step, within minDTime and maxDTime
   /// @param[out] conf  Actually used configuration properties
   /// @param[in] globdat  Global data container
   void setCflStep_(const Properties &conf, const Properties &globdat);
 
-  bool accValid_;      ///< The acceleration in the third state vector is a_n of the committed state
-  double cflMinDtime_; ///< minDTime of the input with cflFactor (default 0)
-  double cflMaxDtime_; ///< maxDTime of the input with cflFactor (default: none)
+  bool accValid_;      ///< The stored acceleration is a_n of the current state
+  double cflMinDtime_; ///< Lower bound of the cflFactor step (minDTime)
+  double cflMaxDtime_; ///< Upper bound of the cflFactor step (maxDTime)
 };

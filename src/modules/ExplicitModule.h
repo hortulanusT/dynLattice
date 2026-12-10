@@ -114,9 +114,9 @@ class ExplicitModule : public SolverModule
   static const char *LEN_SCALE;  ///< Length scale property
   static const char *ROT_SCALE;  ///< Rotation scale property (length; default: the length scale)
   static const char *MASS_MATRIX; ///< globdat key of the published mass matrix
-  static const char *MASS_TYPE;   ///< Mass of the rods: "lumped" (default) or "consistent" translational mass
-  static const char *CFL_FACTOR;  ///< Step as a multiple of the critical step, stability limit / omega (0: off)
-  static const double CFL_DEFAULT; ///< Default of CFL_FACTOR: 0.8, the margin for what the limit leaves out (contact)
+  static const char *MASS_TYPE;   ///< Mass of the rods: "lumped" (default) or "consistent"
+  static const char *CFL_FACTOR;  ///< Time step as a fraction of the stability limit (0: off)
+  static const double CFL_DEFAULT; ///< 0.8, leaves room for contact
   /// @}
 
   /// @brief Initialize the module
@@ -215,15 +215,13 @@ class ExplicitModule : public SolverModule
   /// @brief Rebuild the rotational DOF mask from rdofs_
   void updRotMask_();
 
-  /// @brief Log the highest element frequency of the rods and the critical LeapFrog step 2 / omega; sets omegaMax_
-  /// @details Rods only: contact, springs and added masses are not included.
+  /// @brief Compute and log the highest element frequency of the rods (omegaMax_)
+  /// @details Once at the start, from the undeformed rods. Contact, springs and added masses are ignored.
   /// @param[in] globdat  Global data container
   void logMaxFrequency_(const Properties &globdat);
 
-  /// @brief Adaptive schemes: keep the step at or below cflFactor x critical step (default CFL_DEFAULT; 0: off)
-  /// @details To be called after init. Without rod frequency the default is off, a given cflFactor is an error.
-  /// A fixed step (minDTime = maxDTime) is not changed. A minDTime given in the input wins over the limit;
-  /// otherwise minDTime is 1/100 of the starting step.
+  /// @brief Adaptive schemes: limit the step to cflFactor x stability limit
+  /// @details Call after init. A fixed step and a minDTime from the input take precedence.
   /// @param[out] conf  Actually used configuration properties
   /// @param[in] props  User-specified module properties
   /// @param[in] globdat  Global data container

@@ -67,7 +67,7 @@ void LeapFrogModule::solve(const Properties &info, const Properties &globdat)
   StateVector::get(u_old, STATE[0], dofs_, globdat);
   StateVector::get(v_old, STATE[1], dofs_, globdat);
 
-  // a_n from the end of the last step; on the first step and after a cancel or a dof change from u_n at t_n
+  // reuse a_n from the last step if still valid
   if (accValid_)
     StateVector::get(a_old, STATE[2], dofs_, globdat);
   else
@@ -84,12 +84,12 @@ void LeapFrogModule::solve(const Properties &info, const Properties &globdat)
   du = dtime_ * v_half;
   updateVec(u_new, u_old, du, true);
 
-  // the gyroscopic force at the end needs v_{n+1}, which needs a_{n+1}: predicted with a_n (second order)
+  // predict v_{n+1} with a_n, for the gyroscopic force
   updateVec(v_new, v_half, dv);
   StateVector::store(u_new, STATE[0], dofs_, globdat);
   StateVector::store(v_new, STATE[1], dofs_, globdat);
 
-  // the rotational inertia at u_{n+1}; it serves the next step too
+  // rotational inertia at u_{n+1}
   if (updMassStep_)
   {
     updateMass_(globdat);
@@ -108,7 +108,7 @@ void LeapFrogModule::solve(const Properties &info, const Properties &globdat)
   StateVector::store(a_new, STATE[2], dofs_, globdat);
   accValid_ = true;
 
-  // no error estimate: the step is fixed (see configure)
+  // no error estimate
   info.set(SolverInfo::RESIDUAL, 0.);
 }
 
@@ -132,15 +132,18 @@ Module::Status LeapFrogModule::init(const Properties &conf, const Properties &pr
 
 void LeapFrogModule::configure(const Properties &props, const Properties &globdat)
 {
-  // also called by init. Without an error estimate the adaptive control would grow the step every step:
-  // keep deltaTime (with cflFactor: the step of init)
+  // also called by init
   Properties myProps = props.findProps(myName_);
 
-  // without deltaTime the step is CFL_DEFAULT x the critical step; a given deltaTime is a fixed step as before
-  cflFactor_ = myProps.contains(jive::implict::PropNames::DELTA_TIME) ? 0. : CFL_DEFAULT;
+  // a deltaTime switches the default cflFactor off
+  const bool givenDtime = myProps.contains(jive::implict::PropNames::DELTA_TIME);
+  cflFactor_ = givenDtime ? 0. : CFL_DEFAULT;
   myProps.find(cflFactor_, CFL_FACTOR, 0., NAN);
+  if (!givenDtime && cflFactor_ <= 0.)
+    throw jem::IllegalInputException(getContext(), "no time step: set deltaTime, or a cflFactor above 0");
 
   Super::configure(props, globdat);
+  // no error estimate: keep the step constant
   minDtime_ = dtime_;
   maxDtime_ = dtime_;
 
@@ -164,7 +167,8 @@ void LeapFrogModule::setCflStep_(const Properties &conf, const Properties &globd
   using jive::implict::PropNames;
 
   if (critDtime_ <= 0.)
-    throw jem::IllegalInputException(getContext(), String(CFL_FACTOR) + ": the model has no rod frequency, give deltaTime");
+    throw jem::IllegalInputException(getContext(), "the model has no rod frequency to compute the time step from: "
+                                                   "set deltaTime and no cflFactor");
 
   const char *setBy = CFL_FACTOR;
 
@@ -198,7 +202,7 @@ void LeapFrogModule::setCflStep_(const Properties &conf, const Properties &globd
 
 void LeapFrogModule::cancel(const Properties &globdat)
 {
-  // the restored acceleration may not belong to the restored state (first step): evaluate it again
+  // evaluate a_n again: it may not match the restored state
   Super::cancel(globdat);
   accValid_ = false;
 }
