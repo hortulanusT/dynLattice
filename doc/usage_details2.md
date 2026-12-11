@@ -6,7 +6,7 @@
 | `control.runWhile="ymax.disp.dy/SIZE.Y>-0.5 && ymax.velo.dy <= 0.";` | terminate once the impactor ("ymax") has moved down by more than half the lattice's height (50% nominal compaction) or has stopped moving downward (i.e. it has started to rebound) |
 | **Solver Configuration** | |
 | `Solver.modules = [ "integrator" ];` | defines the modules that make up the solver; again only one, called `integrator` |
-| `Solver.integrator.type = "LeapFrog";` | the same integrator as in \ref prop1, with the same defaults for time step and mass matrix (\ref integratordefaults). The thin, short rods have much higher frequencies than the beam of Example 1, so the time step is much smaller. The time step estimate ignores contact: if a run with contact becomes unstable, reduce the step, e.g. with `Solver.integrator.cflFactor = 0.5;` |
+| `Solver.integrator.type = "LeapFrog";` | the same integrator as in \ref prop1, with the same defaults for time step and mass matrix (\ref integratordefaults). The thin, short rods have much higher frequencies than the beam of Example 1, so the time step is much smaller. While rods are in contact, the step is shortened automatically |
 | `Solver.integrator.dofs_SO3 = ["rx", "ry", "rz"];` | rotation dofs, updated with the exponential map (on SO(3)). Default: the rotation dofs of the rod model; a different list is an error |
 | `Solver.integrator.updateWhen = false;` | keep the mass matrix of the first step (default: rebuilt every step, so that the rotational inertia follows the rotations); same results here, faster |
 | **File Includes** | |
@@ -68,11 +68,7 @@ The `model.pro` file defines the lattice, its material and contact behavior, and
 | **Self-Contact** | |
 | `model.model.lattice.contact.type = "RodContact";` | enable rod-on-rod self-contact, since the re-entrant cells touch each other once sufficiently compacted |
 | `model.model.lattice.contact.radius=0.000375;` | contact radius, matching the rod's half cross-section side length |
-| `model.model.lattice.contact.penaltySTS=56250.0;` | segment-to-segment contact penalty stiffness |
-| `model.model.lattice.contact.penaltyNTS=562500.0;` | node-to-segment contact penalty stiffness |
-| `model.model.lattice.jointContact.type = "JointContact";` | additionally enable contact between the rod joints themselves |
-| `model.model.lattice.jointContact.radius=0.000375;` | joint contact radius |
-| `model.model.lattice.jointContact.penalty=5625000.0;` | joint contact penalty stiffness |
+| `model.model.lattice.contact.penalty=281250.0;` | contact penalty stiffness |
 | **Loading and Support** | |
 | `model.model.load.type = "Multi";` | bundle the impact and support related sub-models together |
 | `model.model.load.models=["fix_dynamic","impact","init","top_bottom_mass"];` | define the four loading sub-models |

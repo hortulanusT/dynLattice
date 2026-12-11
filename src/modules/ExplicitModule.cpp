@@ -16,6 +16,7 @@
 #include <jive/algebra/SparseMatrixObject.h>
 
 #include <cmath>
+#include <limits>
 
 typedef jem::Tuple<double, 3> Vec3;
 typedef jem::Tuple<double, 3, 3> Mat3;
@@ -39,6 +40,7 @@ const char *ExplicitModule::MASS_MATRIX = "explicitMass";
 const char *ExplicitModule::MASS_TYPE = "mass";
 const char *ExplicitModule::CFL_FACTOR = "cflFactor";
 const double ExplicitModule::CFL_DEFAULT = 0.8;
+const double ExplicitModule::CONTACT_GROWTH = 1.05;
 
 //-----------------------------------------------------------------------
 //   constructor & destructor
@@ -54,6 +56,7 @@ ExplicitModule::ExplicitModule
   cflFactor_ = 0.;
   omegaMax_ = 0.;
   critDtime_ = 0.;
+  contactDtime_ = std::numeric_limits<double>::infinity();
   valid_ = false;
   updMassStep_ = false;
   massAtState_ = false;
@@ -397,6 +400,10 @@ bool ExplicitModule::commit(const Properties &globdat)
     dtime_ = dtime_next;
     params.clear();
     evalCommittedForce_(globdat);
+    // contact limit: at once down with the contacts of this force evaluation, slowly up again, since a step that
+    // changes back and forth with chattering contacts does not conserve energy
+    contactDtime_ = jem::min(getContactStep_(globdat), CONTACT_GROWTH * contactDtime_);
+    dtime_ = jem::min(dtime_, contactDtime_);
     model_->takeAction(Actions::COMMIT, params, globdat);
     Globdat::commitStep(globdat);
     Globdat::commitTime(globdat);
@@ -902,6 +909,70 @@ void ExplicitModule::initStepCap_(const Properties &conf, const Properties &prop
 
   jem::System::info(myName_) << " ...largest time step " << maxDtime_ << " s = " << maxDtime_ / critDtime_
                              << " x critical step, set by " << setBy << "\n";
+}
+
+//-----------------------------------------------------------------------
+//   getContactStep_
+//-----------------------------------------------------------------------
+
+double ExplicitModule::getContactStep_(const Properties &globdat)
+{
+  const double noLimit = std::numeric_limits<double>::infinity();
+
+  // only a step that follows from cflFactor; a fixed one stays
+  if (cflFactor_ <= 0. || critDtime_ <= 0.)
+    return noLimit;
+
+  Properties params;
+  contactStiff_.resize(dofs_->dofCount());
+  contactStiff_ = 0.;
+  params.set(SolverNames::CONTACT_STIFFNESS, contactStiff_);
+  if (!model_->takeAction(SolverNames::GET_CONTACT_STIFFNESS, params, globdat))
+    return noLimit; // no contact model
+
+  jive::algebra::SparseMatrixObject *sparse =
+      mode_ == CONSISTENT ? dynamic_cast<jive::algebra::SparseMatrixObject *>(solver_->getMatrix()) : nullptr;
+  if (mode_ == CONSISTENT && !sparse)
+    throw jem::IllegalInputException(getContext(), "contact time step: the consistent mass needs a sparse matrix");
+
+  // omega^2 of the contacts: largest stiffness / mass
+  double omega2 = 0.;
+  for (idx_t idof = 0; idof < contactStiff_.size(); idof++)
+  {
+    if (contactStiff_[idof] <= 0.)
+      continue;
+
+    double invMass = 0.;
+    if (mode_ != CONSISTENT)
+      invMass = massInv_[idof];
+    else
+    {
+      // consistent mass of two-node elements: at least half of its diagonal
+      const IdxVector rowOffsets(sparse->getRowOffsets());
+      const IdxVector colIndices(sparse->getColumnIndices());
+      const Vector values(sparse->getValues());
+      for (idx_t k = rowOffsets[idof]; k < rowOffsets[idof + 1]; k++)
+        if (colIndices[k] == idof && values[k] > 0.)
+          invMass = 2. / values[k];
+    }
+    omega2 = jem::max(omega2, contactStiff_[idof] * invMass);
+  }
+
+  if (omega2 <= 0.)
+    return noLimit;
+
+  // the highest frequency of rods and contact together is at most sqrt(omega_rods^2 + omega_contact^2)
+  const double limit = cflFactor_ * critDtime_ / sqrt(1. + omega2 / (omegaMax_ * omegaMax_));
+  return jem::max(limit, getMinContactStep_());
+}
+
+//-----------------------------------------------------------------------
+//   getMinContactStep_
+//-----------------------------------------------------------------------
+
+double ExplicitModule::getMinContactStep_() const
+{
+  return minDtime_;
 }
 
 //-----------------------------------------------------------------------

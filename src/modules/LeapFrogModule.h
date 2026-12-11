@@ -3,7 +3,7 @@
  * @author Til Gärtner
  * @brief Leap-frog time integration algorithm for explicit dynamics
  *
- * Leap-frog in its velocity-Verlet form, with a fixed time step.
+ * Leap-frog in its velocity-Verlet form, without error control.
  */
 #pragma once
 
@@ -16,10 +16,10 @@
 /// - force: a_{n+1} at u_{n+1}, t_{n+1}
 /// - kick: v_{n+1} = v_{n+1/2} + dt/2 a_{n+1}
 ///
-/// The time step is constant:
-/// - `cflFactor` set: cflFactor x critical step
-/// - only `deltaTime` set: deltaTime
-/// - neither: 0.8 x critical step
+/// The time step:
+/// - `cflFactor` set: cflFactor x critical step, shorter while contacts are closed
+/// - only `deltaTime` set: constant, deltaTime
+/// - neither: as with cflFactor = 0.8
 /// @see [Leap-frog integration](https://en.wikipedia.org/wiki/Leapfrog_integration)
 class LeapFrogModule : public ExplicitModule
 {
@@ -28,7 +28,8 @@ class LeapFrogModule : public ExplicitModule
 
   /// @name Property identifiers
   /// @{
-  static const char *TYPE_NAME; ///< Module type name
+  static const char *TYPE_NAME;    ///< Module type name
+  static const double REDO_FACTOR; ///< A step this much longer than the contacts allow is taken again
   /// @}
 
   /// @brief Constructor
@@ -38,7 +39,8 @@ class LeapFrogModule : public ExplicitModule
   /// @brief Solve using leap-frog integration scheme
   /// @param[out] info  Solver information (output)
   /// @param[in] globdat  Global data container
-  /// @details One step kick-drift-kick, see the class description.
+  /// @details One step kick-drift-kick, see the class description. If a contact closes that makes the step more than
+  /// REDO_FACTOR too long, the step is taken again with the shorter one.
   virtual void solve(const Properties &info, const Properties &globdat) override;
 
   /// @brief Initialise as ExplicitModule, then set the step from cflFactor
@@ -48,7 +50,7 @@ class LeapFrogModule : public ExplicitModule
   /// @return Module status
   virtual Status init(const Properties &conf, const Properties &props, const Properties &globdat) override;
 
-  /// @brief Configure as ExplicitModule and keep the step constant
+  /// @brief Configure as ExplicitModule without step size control
   /// @param[in] props  User-specified module properties
   /// @param[in] globdat  Global data container
   virtual void configure(const Properties &props, const Properties &globdat) override;
@@ -74,6 +76,9 @@ class LeapFrogModule : public ExplicitModule
   virtual ~LeapFrogModule();
 
  private:
+  /// @brief minDTime of the input
+  virtual double getMinContactStep_() const override;
+
   /// @brief The stored acceleration no longer belongs to the state (dof space changed)
   void invalidateAcce_();
 

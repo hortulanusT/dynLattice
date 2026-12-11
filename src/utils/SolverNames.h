@@ -19,6 +19,7 @@ struct SolverNames
   static const char *ROT_SHIFT; ///< static runs: shift of the rotation dofs, total minus reduced rotation vector
   static const char *LUMPED_MASS; ///< globdat (bool, set by ExplicitModule): rods assemble the translational mass lumped
   static const char *MAX_FREQUENCY; ///< highest element frequency [rad/s], see GET_MAX_FREQUENCY
+  static const char *CONTACT_STIFFNESS; ///< contact stiffness per dof, see GET_CONTACT_STIFFNESS
 
   // actions
   static const char *CHECK_COMMIT;
@@ -26,4 +27,5 @@ struct SolverNames
   static const char *CONTINUE;
   static const char *GET_ROT_DOFS;      ///< models with rotation dofs (rods) report their names in ROT_DOFS
   static const char *GET_MAX_FREQUENCY; ///< rods raise MAX_FREQUENCY to their highest element frequency
+  static const char *GET_CONTACT_STIFFNESS; ///< contact models add the stiffness of their closed contacts to CONTACT_STIFFNESS
 };

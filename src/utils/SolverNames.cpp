@@ -17,6 +17,7 @@ const char *SolverNames::ROT_DOFS = "RotDofs";
 const char *SolverNames::ROT_SHIFT = "RotShift";
 const char *SolverNames::LUMPED_MASS = "LumpedRodMass";
 const char *SolverNames::MAX_FREQUENCY = "MaxFrequency";
+const char *SolverNames::CONTACT_STIFFNESS = "ContactStiffness";
 
 // actions
 const char *SolverNames::CHECK_COMMIT = "CheckCommit";
@@ -24,3 +25,4 @@ const char *SolverNames::SET_STEP_SIZE = "SetStepSize";
 const char *SolverNames::CONTINUE = "Continue";
 const char *SolverNames::GET_ROT_DOFS = "GetRotDofs";
 const char *SolverNames::GET_MAX_FREQUENCY = "GetMaxFrequency";
+const char *SolverNames::GET_CONTACT_STIFFNESS = "GetContactStiffness";

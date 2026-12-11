@@ -25,6 +25,7 @@ JEM_DEFINE_CLASS(LeapFrogModule);
 //-----------------------------------------------------------------------
 
 const char *LeapFrogModule::TYPE_NAME = "LeapFrog";
+const double LeapFrogModule::REDO_FACTOR = 1.1;
 
 //-----------------------------------------------------------------------
 //   constructor & destructor
@@ -54,7 +55,7 @@ void LeapFrogModule::solve(const Properties &info, const Properties &globdat)
   Vector fint(dofCount);
   Vector fext(dofCount);
   Vector fres(dofCount);
-  Vector u_old, v_old;
+  Vector u, v, u_old, v_old;
   Vector a_old(dofCount);
   Vector dv(dofCount);
   Vector du(dofCount);
@@ -63,9 +64,11 @@ void LeapFrogModule::solve(const Properties &info, const Properties &globdat)
   Vector v_new(dofCount);
   Vector a_new(dofCount);
 
-  // the state of the last step, all at t_n
-  StateVector::get(u_old, STATE[0], dofs_, globdat);
-  StateVector::get(v_old, STATE[1], dofs_, globdat);
+  // the state of the last step, all at t_n; copies, as the new state overwrites it
+  StateVector::get(u, STATE[0], dofs_, globdat);
+  StateVector::get(v, STATE[1], dofs_, globdat);
+  u_old.ref(Vector(u.clone()));
+  v_old.ref(Vector(v.clone()));
 
   // reuse a_n from the last step if still valid
   if (accValid_)
@@ -76,29 +79,42 @@ void LeapFrogModule::solve(const Properties &info, const Properties &globdat)
     getAcce(a_old, cons_, fres, globdat);
   }
 
-  // kick: v_{n+1/2} = v_n + dt/2 a_n
-  dv = 0.5 * dtime_ * a_old;
-  updateVec(v_half, v_old, dv);
-
-  // drift: exp(u_{n+1}) = exp(dt v_{n+1/2}) exp(u_n) for the rotations
-  du = dtime_ * v_half;
-  updateVec(u_new, u_old, du, true);
-
-  // predict v_{n+1} with a_n, for the gyroscopic force
-  updateVec(v_new, v_half, dv);
-  StateVector::store(u_new, STATE[0], dofs_, globdat);
-  StateVector::store(v_new, STATE[1], dofs_, globdat);
-
-  // rotational inertia at u_{n+1}
-  if (updMassStep_)
+  while (true)
   {
-    updateMass_(globdat);
-    massAtState_ = true;
-  }
+    // kick: v_{n+1/2} = v_n + dt/2 a_n
+    dv = 0.5 * dtime_ * a_old;
+    updateVec(v_half, v_old, dv);
 
-  // a_{n+1} at u_{n+1}, t_{n+1}
-  fres = getEndForce_(fint, fext, globdat);
-  getAcce(a_new, cons_, fres, globdat);
+    // drift: exp(u_{n+1}) = exp(dt v_{n+1/2}) exp(u_n) for the rotations
+    du = dtime_ * v_half;
+    updateVec(u_new, u_old, du, true);
+
+    // predict v_{n+1} with a_n, for the gyroscopic force
+    updateVec(v_new, v_half, dv);
+    StateVector::store(u_new, STATE[0], dofs_, globdat);
+    StateVector::store(v_new, STATE[1], dofs_, globdat);
+
+    // rotational inertia at u_{n+1}
+    if (updMassStep_)
+    {
+      updateMass_(globdat);
+      massAtState_ = true;
+    }
+
+    // a_{n+1} at u_{n+1}, t_{n+1}
+    fres = getEndForce_(fint, fext, globdat);
+    getAcce(a_new, cons_, fres, globdat);
+
+    // a contact closed that is much too stiff for this step: take the step again, shorter
+    const double contactStep = getContactStep_(globdat);
+    if (dtime_ <= REDO_FACTOR * contactStep)
+      break;
+
+    dtime_ = contactStep;
+    contactDtime_ = contactStep;
+    Globdat::advanceTime(dtime_, globdat); // from t_n
+    Globdat::getVariables(globdat).set(jive::implict::PropNames::DELTA_TIME, dtime_);
+  }
 
   // kick: v_{n+1} = v_{n+1/2} + dt/2 a_{n+1}
   dv = 0.5 * dtime_ * a_new;
@@ -194,6 +210,11 @@ void LeapFrogModule::setCflStep_(const Properties &conf, const Properties &globd
 
   jem::System::info(myName_) << " ...time step " << dtime_ << " s = " << dtime_ / critDtime_
                              << " x critical step, set by " << setBy << "\n";
+}
+
+double LeapFrogModule::getMinContactStep_() const
+{
+  return cflMinDtime_;
 }
 
 //-----------------------------------------------------------------------

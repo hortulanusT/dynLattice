@@ -116,7 +116,8 @@ class ExplicitModule : public SolverModule
   static const char *MASS_MATRIX; ///< globdat key of the published mass matrix
   static const char *MASS_TYPE;   ///< Mass of the rods: "lumped" (default) or "consistent"
   static const char *CFL_FACTOR;  ///< Time step as a fraction of the stability limit (0: off)
-  static const double CFL_DEFAULT; ///< 0.8, leaves room for contact
+  static const double CFL_DEFAULT; ///< 0.8
+  static const double CONTACT_GROWTH; ///< Largest growth per step of the step limited by contact
   /// @}
 
   /// @brief Initialize the module
@@ -216,7 +217,8 @@ class ExplicitModule : public SolverModule
   void updRotMask_();
 
   /// @brief Compute and log the highest element frequency of the rods (omegaMax_)
-  /// @details Once at the start, from the undeformed rods. Contact, springs and added masses are ignored.
+  /// @details Once at the start, from the undeformed rods. Springs and added masses are ignored; contact is added
+  /// during the run (getContactStep_).
   /// @param[in] globdat  Global data container
   void logMaxFrequency_(const Properties &globdat);
 
@@ -227,6 +229,16 @@ class ExplicitModule : public SolverModule
   /// @param[in] globdat  Global data container
   /// @param[in] limit  Stability limit of the scheme, omega dt
   void initStepCap_(const Properties &conf, const Properties &props, const Properties &globdat, const double limit);
+
+  /// @brief Longest step for the closed contacts (infinity if there is no limit, or without cflFactor)
+  /// @details Stability limit with omega^2 = omega_rods^2 + the largest contact stiffness / mass of a node, from the
+  /// last force evaluation.
+  /// @param[in] globdat  Global data container
+  /// @return Time step
+  double getContactStep_(const Properties &globdat);
+
+  /// @brief Smallest step getContactStep_ may return (minDTime)
+  virtual double getMinContactStep_() const;
 
   /// @brief Warn if a step that is fixed or set with cflFactor is above the critical step
   /// @param[in] scheme  Name of the scheme
@@ -327,6 +339,7 @@ class ExplicitModule : public SolverModule
   bool fintCacheFresh_;  ///< fintCache_ holds the force of the step end (getEndForce_), not evaluated again at commit
   Vector fintCache_;     ///< Internal force (without gyroscopic term) at the committed state
   Vector fintCacheDisp_; ///< Displacements the cached force belongs to
+  Vector contactStiff_;  ///< Contact stiffness per dof (getContactStep_)
   /// @}
 
   /// @name Time stepping parameters
@@ -342,6 +355,7 @@ class ExplicitModule : public SolverModule
   double cflFactor_;   ///< If > 0: step (LeapFrog) or largest step (adaptive schemes) = cflFactor_ x critDtime_
   double critDtime_;   ///< Critical step of the scheme, its stability limit / omegaMax_ (0 if unknown)
   double omegaMax_;    ///< Highest element frequency of the rods (logMaxFrequency_), 0 if there is none
+  double contactDtime_; ///< Step allowed by contact, infinity before the first one
   /// @}
 
   /// @name Integration parameters

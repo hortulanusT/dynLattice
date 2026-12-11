@@ -2,8 +2,10 @@
 /////// FREE RODS, TIP TO TIP /////
 ///////////////////////////////////
 
-// Two equal free elastic rods on one line meet tip to tip through the joint contact: as for equal bars
+// Two equal free elastic rods on one line meet tip to tip through the rod contact: as for equal bars
 // (Saint-Venant), their velocities are exchanged after the waves have travelled there and back.
+// The contact is much stiffer than the rods, so the energy is only kept if the time step is shortened while the tips
+// touch: no deltaTime here, the step follows from cflFactor.
 
 // PROGRAM_CONTROL
 control.runWhile = "t < 0.1";
@@ -11,9 +13,7 @@ control.runWhile = "t < 0.1";
 // SOLVER
 Solver.modules = [ "integrator" ];
 Solver.integrator.type = "LeapFrog";
-Solver.integrator.deltaTime = 2e-5;
-Solver.integrator.minDTime = 2e-5;
-Solver.integrator.maxDTime = 2e-5;
+Solver.integrator.cflFactor = 0.05;
 Solver.integrator.dofs_SO3 = [ "rx", "ry", "rz" ];
 Solver.integrator.updateWhen = false;
 
@@ -44,9 +44,9 @@ model.model.lattice.child.type = "specialCosseratRod";
 model.model.lattice.child.dofNamesTrans = ["dx", "dy", "dz"];
 model.model.lattice.child.dofNamesRot = ["rx", "ry", "rz"];
 model.model.lattice.child += params.rod_details;
-model.model.lattice.jointContact.type = "JointContact";
-model.model.lattice.jointContact.penalty = 1000.;
-model.model.lattice.jointContact.radius = 0.05;
+model.model.lattice.contact.type = "RodContact";
+model.model.lattice.contact.penalty = 100000.;
+model.model.lattice.contact.radius = 0.05;
 
 model.model.init.type = "InitLoad";
 model.model.init.veloGroups = [ "rodA", "rodB" ];
@@ -62,7 +62,7 @@ Output.loadextent.dimensions = model.model.lattice.child.dofNamesTrans;
 Output.disp.type = "Sample";
 Output.disp.file = "$(CASE_NAME)/disp.csv";
 Output.disp.separator = ",";
-Output.disp.dataSets = [ "t", "potentialEnergy", "kineticEnergy" ];
+Output.disp.dataSets = [ "t", "potentialEnergy", "kineticEnergy", "deltaTime" ];
 Output.resp.type = "Sample";
 Output.resp.file = "$(CASE_NAME)/resp.csv";
 Output.resp.separator = ",";
