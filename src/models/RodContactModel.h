@@ -187,6 +187,7 @@ class RodContactModel : public Model
   /// At a joint, all its elements find the same contact at the shared node. These repeats are subtracted
   /// (inclusion-exclusion), so a joint counts like a node inside a rod, however many rods meet there. Every
   /// term depends on a distance only, so the contact stays conservative and without jumps.
+  /// The closed contacts replace the stored list (contactsA_, contactsB_).
   virtual void computeContacts_(double &energy,
                                 Vector &nodeEnergy,
                                 Vector &nodeStiff,
@@ -270,6 +271,18 @@ class RodContactModel : public Model
   /// @param[in] iRod  Rod index
   bool nodeInRod_(const idx_t inode, const idx_t iRod) const;
 
+  /// @brief Share of a contact at a node that is a repeat, for the contact with another element
+  /// @details (n - 2) / n if n > 2 elements at the node are paired with that element, else 0. Elements
+  /// that are not paired with it (connected to its rod, or blacklisted) repeat nothing.
+  /// @param[in] inode  Node index
+  /// @param[in] jElem  Index of the other element
+  double getJointShare_(const idx_t inode, const idx_t jElem) const;
+
+  /// @brief Whether the contact between two rod elements is evaluated
+  /// @param[in] iElem  Element index
+  /// @param[in] jElem  Index of the other element
+  bool isPaired_(const idx_t iElem, const idx_t jElem) const;
+
   /// @brief Fill the cache of translational dof indices of the rod nodes (see nodeDofs_)
   void updNodeDofs_() const;
 
@@ -287,7 +300,9 @@ class RodContactModel : public Model
   Ref<DofSpace> dofs_;                      ///< DOF space
   Ref<Line3D> shape_;                       ///< Line shape functions
 
-  Vector jointShare_; ///< Per node: share of a contact there that is a repeat, (n - 2) / n for n > 2 elements
+  IdxVector elemRod_;   ///< Rod of every element (-1: not in a rod)
+  IdxMatrix elemNodes_; ///< Nodes of every rod element (column = element index)
+  IdxMatrix nodeElems_; ///< Rod elements of every node, padded with -1 (column = node index)
 
   IdxVector blacklistA_; ///< Blacklisted elements A
   IdxVector blacklistB_; ///< Blacklisted elements B

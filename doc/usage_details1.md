@@ -59,6 +59,11 @@ The input above relies on the defaults of the explicit integrators. This section
 - For another fraction of the critical step, set e.g. `Solver.integrator.cflFactor = 0.5;`.
 - To give the time step in seconds, set e.g. `Solver.integrator.deltaTime = 1e-5;` and no `cflFactor`. This step stays constant, also with contact. A step above the critical one is unstable and causes a warning.
 
+Two things to watch in runs with contact:
+
+- `loadIncr` and `dispIncr` add a fixed amount every time step, not per second. Since contact shortens the step, a load or displacement ramped this way grows faster while rods touch.
+- `minDTime` also holds in contact. If a contact needs a shorter step than that, the run can become unstable without a warning, so keep `minDTime` well below the free time step or leave it out.
+
 **Adaptive integrators.** `"MilneDevice"` and `"EmbeddedRK"` (with `kind = "ode23"` or `"ode45"`) adjust the time step during the run, starting from `deltaTime`, so that the estimated error stays below `precision`. Displacement errors are measured relative to `lengthScale` (default \f$10^{-3}\f$ m); rotation errors are first converted into displacements with the length `rotationScale` (default: equal to `lengthScale`). The time step also stays at or below `cflFactor` times the stability limit of the scheme, contact included.
 
 **Mass matrix.** By default the translational mass is *lumped*: each node gets its share of the mass of the adjacent elements, so that the accelerations can be computed node by node, which is fast. `Solver.integrator.mass = "consistent";` uses the consistent mass matrix instead. Short waves travel slower than the exact wave speed with the lumped mass, and faster with the consistent mass; the difference vanishes as the mesh is refined.

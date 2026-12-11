@@ -91,29 +91,50 @@ RodContactModel::RodContactModel
   myProps.makeProps("shape").set("numPoints", allElems_.maxElemNodeCount());
   shape_ = newInstance<Line3D>("shape", myConf, myProps);
 
-  // the elements at every node: at a joint of n > 2, the share (n - 2) / n of a contact there is a repeat
-  IdxVector elemNodes(shape_->nodeCount());
+  // rod and nodes of every element, and the rod elements at every node (see getJointShare_)
+  elemRod_.resize(allElems_.size());
+  elemRod_ = -1;
+  elemNodes_.resize(shape_->nodeCount(), allElems_.size());
+  elemNodes_ = -1;
+
+  IdxVector inodes(shape_->nodeCount());
   IdxVector elemCount(allNodes_.size());
   elemCount = 0;
   for (idx_t iRod = 0; iRod < rodList_.size(); iRod++)
     for (idx_t iElem : rodList_[iRod].getIndices())
     {
-      allElems_.getElemNodes(elemNodes, iElem);
-      for (idx_t inode : elemNodes)
+      allElems_.getElemNodes(inodes, iElem);
+      elemRod_[iElem] = iRod;
+      elemNodes_[iElem] = inodes;
+      for (idx_t inode : inodes)
         elemCount[inode]++;
     }
 
-  jointShare_.resize(allNodes_.size());
-  jointShare_ = 0.;
-  for (idx_t inode = 0; inode < allNodes_.size(); inode++)
-    if (elemCount[inode] > 2)
-      jointShare_[inode] = (elemCount[inode] - 2.) / elemCount[inode];
+  nodeElems_.resize(max(elemCount), allNodes_.size());
+  nodeElems_ = -1;
+  elemCount = 0;
+  for (idx_t iRod = 0; iRod < rodList_.size(); iRod++)
+    for (idx_t iElem : rodList_[iRod].getIndices())
+    {
+      allElems_.getElemNodes(inodes, iElem);
+      for (idx_t inode : inodes)
+      {
+        nodeElems_(elemCount[inode], inode) = iElem;
+        elemCount[inode]++;
+      }
+    }
 
-  // get the penalty parameter
-  if (!(myProps.find(penaltySTS_, PENALTY_STS_PROP) && myProps.find(penaltyNTS_, PENALTY_NTS_PROP)))
+  // get the penalty parameters: penalty holds for a contact type that is not given on its own
+  const bool hasSTS = myProps.find(penaltySTS_, PENALTY_STS_PROP);
+  const bool hasNTS = myProps.find(penaltyNTS_, PENALTY_NTS_PROP);
+  if (!hasSTS || !hasNTS)
   {
-    myProps.get(penaltySTS_, PENALTY_PROP);
-    penaltyNTS_ = penaltySTS_;
+    double penalty = 0.;
+    myProps.get(penalty, PENALTY_PROP);
+    if (!hasSTS)
+      penaltySTS_ = penalty;
+    if (!hasNTS)
+      penaltyNTS_ = penalty;
   }
   if (!jem::isTiny(penaltySTS_ - penaltyNTS_))
     jem::System::warn() << myName_ << ": " << PENALTY_STS_PROP << " and " << PENALTY_NTS_PROP
@@ -640,6 +661,12 @@ void RodContactModel::computeContacts_
 
   bool contact_closed;
 
+  ArrayBuffer<idx_t> closedA; // elements of the closed contacts
+  ArrayBuffer<idx_t> closedB;
+
+  Vector shareA(nodeCount); // joint shares of the nodes against the other element
+  Vector shareB(nodeCount);
+
   // adds factor times the contact between the node nodeS and the point uM of another element
   Vector f_joint(3 * globalRank);
   Matrix k_joint(3 * globalRank, 3 * globalRank);
@@ -813,30 +840,38 @@ void RodContactModel::computeContacts_
 
     // Every element of a joint pairs with the other element, so a contact at the joint node counts once per element.
     // Each pair takes its share of the repeats out again: a joint then counts like a node inside a rod.
+    for (idx_t i = 0; i < nodeCount; i++)
+    {
+      shareA[i] = getJointShare_(nodesA[i], elementsB[iContact]);
+      shareB[i] = getJointShare_(nodesB[i], elementsA[iContact]);
+    }
+
     for (idx_t iA = 0; iA < nodeCount; iA++)
-      if (jointShare_[nodesA[iA]] > 0.)
+      if (shareA[iA] > 0.)
       {
         const double u = jem::max(-1., jem::min(getClosestPoint_(possA[iA], possB), 1.));
-        addJointTerm(-jointShare_[nodesA[iA]], nodesA[iA], possA[iA], dofsA[iA], nodesB, possB, dofsB, u);
+        addJointTerm(-shareA[iA], nodesA[iA], possA[iA], dofsA[iA], nodesB, possB, dofsB, u);
       }
     for (idx_t iB = 0; iB < nodeCount; iB++)
-      if (jointShare_[nodesB[iB]] > 0.)
+      if (shareB[iB] > 0.)
       {
         const double u = jem::max(-1., jem::min(getClosestPoint_(possB[iB], possA), 1.));
-        addJointTerm(-jointShare_[nodesB[iB]], nodesB[iB], possB[iB], dofsB[iB], nodesA, possA, dofsA, u);
+        addJointTerm(-shareB[iB], nodesB[iB], possB[iB], dofsB[iB], nodesA, possA, dofsA, u);
       }
     // the contact between two joint nodes was taken out twice
     for (idx_t iA = 0; iA < nodeCount; iA++)
       for (idx_t iB = 0; iB < nodeCount; iB++)
-      {
-        const double share = jointShare_[nodesA[iA]] * jointShare_[nodesB[iB]];
-        if (share > 0.)
-          addJointTerm(share, nodesA[iA], possA[iA], dofsA[iA], nodesB, possB, dofsB, iB == 0 ? -1. : 1.);
-      }
+        if (shareA[iA] * shareB[iB] > 0.)
+          addJointTerm(shareA[iA] * shareB[iB], nodesA[iA], possA[iA], dofsA[iA], nodesB, possB, dofsB,
+                       iB == 0 ? -1. : 1.);
 
-    contactsA_.pushBack(elementsA[iContact]);
-    contactsB_.pushBack(elementsB[iContact]);
+    closedA.pushBack(elementsA[iContact]);
+    closedB.pushBack(elementsB[iContact]);
   } // end of loop over contacts
+
+  // kept for output without a new search; replaced, so that asking twice does not count a contact twice
+  contactsA_.swap(closedA);
+  contactsB_.swap(closedB);
 
   if (verbose_)
     jem::System::debug(myName_) << " > > > > Done computing contacts\n";
@@ -1321,6 +1356,35 @@ bool RodContactModel::nodeInRod_(const idx_t inode, const idx_t iRod) const
       return true;
 
   return false;
+}
+
+//-----------------------------------------------------------------------
+//   getJointShare_
+//-----------------------------------------------------------------------
+double RodContactModel::getJointShare_(const idx_t inode, const idx_t jElem) const
+{
+  if (nodeElems_.size(0) < 3 || nodeElems_(2, inode) < 0)
+    return 0.; // not a joint
+
+  idx_t paired = 0;
+  for (idx_t k = 0; k < nodeElems_.size(0) && nodeElems_(k, inode) >= 0; k++)
+    if (isPaired_(nodeElems_(k, inode), jElem))
+      paired++;
+
+  return paired > 2 ? (paired - 2.) / paired : 0.;
+}
+
+//-----------------------------------------------------------------------
+//   isPaired_
+//-----------------------------------------------------------------------
+bool RodContactModel::isPaired_(const idx_t iElem, const idx_t jElem) const
+{
+  // the rules of findPossibleElements_ and the blacklist
+  for (idx_t i = 0; i < elemNodes_.size(0); i++)
+    if (nodeInRod_(elemNodes_(i, iElem), elemRod_[jElem]) || nodeInRod_(elemNodes_(i, jElem), elemRod_[iElem]))
+      return false;
+
+  return !filterBlacklist_(iElem, jElem);
 }
 
 //-----------------------------------------------------------------------
