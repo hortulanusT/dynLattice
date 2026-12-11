@@ -45,6 +45,7 @@ using jive::util::DofSpace;
 using jive::util::FuncUtils;
 
 /// @brief Contact model for spherical joint interactions
+/// @deprecated RodContactModel includes the contact between joints.
 /// @details Implements contact mechanics between joints modeled as spheres using
 /// penalty methods. Detects contact pairs and computes contact forces and stiffness
 /// contributions for joint-to-joint interactions.
@@ -110,6 +111,7 @@ class JointContactModel : public Model
   /// @brief Compute contact effects for detected contact pairs
   /// @param[out] energy  Penalty energy of all contact pairs
   /// @param[out] nodeEnergy  Penalty energy per node (all nodes), half of a pair's energy to each joint node
+  /// @param[out] nodeStiff  Contact stiffness per node (all nodes), for the time step
   /// @param[in,out] mbld  Stiffness matrix builder, updated with contact contributions
   /// @param[in,out] fint  Internal force vector, updated with contact contributions
   /// @param[in] nodesA  Node IDs of first contact side
@@ -119,6 +121,7 @@ class JointContactModel : public Model
 
       (double &energy,
        Vector &nodeEnergy,
+       Vector &nodeStiff,
        MatrixBuilder &mbld,
        const Vector &fint,
        const IdxVector &nodesA,
@@ -159,6 +162,7 @@ class JointContactModel : public Model
   /// @{
   double contactEnergy_; ///< Penalty energy of the last force evaluation (the committed state at COMMIT)
   Vector nodeEnergy_;    ///< The same per node
+  Vector nodeStiff_;     ///< Contact stiffness per node of the last force evaluation
 #ifndef NDEBUG
   Vector energyDisp_; ///< Displacements of the last force evaluation (checked at COMMIT)
 #endif

@@ -7,6 +7,7 @@
 #include "models/JointContactModel.h"
 #include <jem/base/ClassTemplate.h>
 
+#include "utils/SolverNames.h"
 #include "utils/testing.h"
 
 using jem::newInstance;
@@ -36,6 +37,10 @@ JointContactModel::JointContactModel
      const Properties &globdat) : Model(name)
 {
   using jive::implict::PropNames;
+
+  jem::System::warn() << myName_ << " : " << TYPE_NAME
+                      << " is deprecated and will be removed in a future version. RodContact includes the contact "
+                         "between joints, so delete this model from the input.\n";
 
   // Get the Properties associated with this model
   Properties myProps = props.findProps(myName_);
@@ -79,6 +84,8 @@ JointContactModel::JointContactModel
   contactEnergy_ = 0.;
   nodeEnergy_.resize(allNodes_.size());
   nodeEnergy_ = 0.;
+  nodeStiff_.resize(allNodes_.size());
+  nodeStiff_ = 0.;
 
   // get the verbosity
   verbose_ = false;
@@ -123,6 +130,7 @@ bool JointContactModel::takeAction
     // the energy of this evaluation, zero if no contact is possible (before the early return)
     contactEnergy_ = 0.;
     nodeEnergy_ = 0.;
+    nodeStiff_ = 0.;
 #ifndef NDEBUG
     energyDisp_.ref(Vector(disp.clone()));
 #endif
@@ -142,7 +150,26 @@ bool JointContactModel::takeAction
     }
 
     // Compute the contact effects
-    computeContacts_(contactEnergy_, nodeEnergy_, *mbld, fint, contactsA_.toArray(), contactsB_.toArray(), disp);
+    computeContacts_(contactEnergy_, nodeEnergy_, nodeStiff_, *mbld, fint, contactsA_.toArray(), contactsB_.toArray(), disp);
+
+    return true;
+  }
+
+  if (action == SolverNames::GET_CONTACT_STIFFNESS)
+  {
+    // of the last force evaluation; the same value for all directions of a node
+    Vector stiff;
+    params.get(stiff, SolverNames::CONTACT_STIFFNESS);
+    IdxVector idofs(allNodes_.rank());
+
+    // (nodes added after this model, e.g. by SpringMass, are not in contact)
+    for (idx_t inode = 0; inode < nodeStiff_.size(); inode++)
+      if (nodeStiff_[inode] > 0.)
+      {
+        dofs_->getDofIndices(idofs, inode, IdxVector({0, 1, 2}));
+        for (idx_t idof : idofs)
+          stiff[idof] += nodeStiff_[inode];
+      }
 
     return true;
   }
@@ -165,7 +192,7 @@ bool JointContactModel::takeAction
 
       const idx_t jCol = table->addColumn(name);
 
-      for (idx_t inode = 0; inode < allNodes_.size(); inode++)
+      for (idx_t inode = 0; inode < nodeEnergy_.size(); inode++)
         table->addValue(inode, jCol, nodeEnergy_[inode]);
 
       // energies are sums over the nodes (no averaging), as in the rod model; the ParaViewModule multiplies by the weights
@@ -205,7 +232,8 @@ bool JointContactModel::takeAction
       // the energy of this evaluation is not stored (it would count twice at COMMIT)
       double energy = 0.;
       Vector nodeEnergy(allNodes_.size());
-      computeContacts_(energy, nodeEnergy, *mbld, fint, contactsA_.toArray(), contactsB_.toArray(), disp);
+      Vector nodeStiff(allNodes_.size());
+      computeContacts_(energy, nodeEnergy, nodeStiff, *mbld, fint, contactsA_.toArray(), contactsB_.toArray(), disp);
     }
 
     // Add the contact forces to the table
@@ -319,6 +347,7 @@ void JointContactModel::computeContacts_
 
     (double &energy,
      Vector &nodeEnergy,
+     Vector &nodeStiff,
      MatrixBuilder &mbld,
      const Vector &fint,
      const IdxVector &nodesA,
@@ -330,6 +359,7 @@ void JointContactModel::computeContacts_
 
   energy = 0.;
   nodeEnergy = 0.;
+  nodeStiff = 0.;
 
   IdxVector dofsA(allNodes_.rank());
   IdxVector dofsB(allNodes_.rank());
@@ -360,6 +390,10 @@ void JointContactModel::computeContacts_
     energy += pairEnergy;
     nodeEnergy[nodesA[iContact]] += 0.5 * pairEnergy;
     nodeEnergy[nodesB[iContact]] += 0.5 * pairEnergy;
+
+    // for the time step, as in RodContactModel: a spring between two nodes counts 2 k at each
+    nodeStiff[nodesA[iContact]] += 2. * penalty_;
+    nodeStiff[nodesB[iContact]] += 2. * penalty_;
 
     if (verbose_)
     {
