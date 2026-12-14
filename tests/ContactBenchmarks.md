@@ -14,9 +14,16 @@ Two free elastic rods crossing at a right angle fly towards each other. They tou
 ![Test 2b Results](contact2b_result.png)
 ![Test 2c Results](contact2c_result.png)
 
-## Test 3
+## Test 3a
 Two equal free rods on one line meet tip to tip through the rod contact (left). As for equal elastic bars, the velocities are exchanged after a contact of 2 L / c (middle), which the rods reach with the mesh: the momentum of a rod after the impact is -0.965, -0.976 and -0.983 of its start for 10, 20 and 40 elements. An attractive contact force lets the tips pass through each other, and fails this test. As in test 2, the energy includes the penalty energy of the contact, which is stored while the tips touch, and is checked over the whole run (right). The contact is much stiffer than the rods and no time step is given, so the test also checks the automatic step: it must shrink while the tips touch and grow back afterwards, otherwise the energy is not kept.
 
-![Test 3a Results](contact3a_result.png)
-![Test 3b Results](contact3b_result.png)
-![Test 3c Results](contact3c_result.png)
+![Test 3a, figure a](contact3a_a_result.png)
+![Test 3a, figure b](contact3a_b_result.png)
+![Test 3a, figure c](contact3a_c_result.png)
+
+## Test 3b
+Two free joints of four struts each meet head-on. All element pairs at the two joints are then closed, but a joint must be no stiffer than a node inside a rod: the contact energy (middle) must be that of four springs between the joints, not of the 16 element pairs. This is exact while the struts point away from the other joint, where the joints are the closest points of every pair. The joints must part again (left) without crossing, and the energy is kept over the whole run (right).
+
+![Test 3b, figure a](contact3b_a_result.png)
+![Test 3b, figure b](contact3b_b_result.png)
+![Test 3b, figure c](contact3b_c_result.png)

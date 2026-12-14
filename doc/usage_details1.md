@@ -64,7 +64,7 @@ The step is constant as long as nothing touches. Closed contacts stiffen the sys
 Two things to watch in runs with contact:
 
 - `loadIncr` and `dispIncr` add a fixed amount every time step, not per second. Since contact shortens the step, a load or displacement ramped this way grows faster while rods touch.
-- `minDTime` also holds in contact. If a contact needs a shorter step than that, the run can become unstable without a warning, so keep `minDTime` well below the free time step or leave it out.
+- `minDTime` also holds in contact. If a contact needs a shorter step than that, the run can become unstable; a warning says so the first time. Keep `minDTime` well below the free time step or leave it out.
 
 **Adaptive integrators.** `"MilneDevice"` and `"EmbeddedRK"` (with `kind = "ode23"` or `"ode45"`) adjust the time step during the run, starting from `deltaTime`, so that the estimated error stays below `precision`. Displacement errors are measured relative to `lengthScale` (default \f$10^{-3}\f$ m); rotation errors are first converted into displacements with the length `rotationScale` (default: equal to `lengthScale`). The time step also stays at or below `cflFactor` times the stability limit of the scheme, contact included.
 

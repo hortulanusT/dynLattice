@@ -65,6 +65,7 @@ ExplicitModule::ExplicitModule
   rotDofsValid_ = false;
   masslessCount_ = 0;
   minStepCount_ = 0;
+  contactWarned_ = false;
   lenScale_ = 1e-3;
   rotScale_ = lenScale_;
   dofsSO3_.resize(0);
@@ -966,7 +967,16 @@ double ExplicitModule::getContactStep_(const Properties &globdat)
 
   // the highest frequency of rods and contact together is at most sqrt(omega_rods^2 + omega_contact^2)
   const double limit = cflFactor_ * critDtime_ / sqrt(1. + omega2 / (omegaMax_ * omegaMax_));
-  return jem::max(limit, getMinContactStep_());
+  const double minStep = getMinContactStep_();
+
+  if (limit < minStep && !contactWarned_)
+  {
+    jem::System::warn() << myName_ << " : contact asks for a time step of " << limit << ", but minDTime keeps it at "
+                        << minStep << ": the run can become unstable (reported once)\n";
+    contactWarned_ = true;
+  }
+
+  return jem::max(limit, minStep);
 }
 
 //-----------------------------------------------------------------------
