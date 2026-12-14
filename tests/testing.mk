@@ -13,7 +13,7 @@ paraview = $(if $(PARAVIEW),,-p "Output.paraview.sampleWhen=false")
 beam_cases = 1 2 4 5 6 7
 transient_cases = 1 2 3
 plastic_cases = 1 2a 2b 3 4 5
-contact_cases = 1 2 3
+contact_cases = 1 2 3a 3b
 integrator_cases = 1 2 3 4 5 6
 
 # general dependency of .pro files on .geo files
@@ -91,6 +91,7 @@ tests/contact/test%/disp.csv tests/contact/test%/resp.csv:\
 	-@$^ $(paraview) > tests/contact/test$*/run.log
 
 tests/contact/test%.pro: tests/contact/input.pro tests/contact/output.pro tests/contact/model.pro
+tests/contact/test3b.pro: tests/contact/test3a.pro
 
 # INTEGRATOR TEST RESULTS
 # Each test runs its input several times, with other integrators, fixed time steps or settings; the scripts only

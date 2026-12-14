@@ -37,11 +37,7 @@ model.model.lattice.child.material.kinematicTensor += ["1750/20000 *15552e-3*0.7
 model.model.lattice.child.material.edge_factor = 1.25;
 model.model.lattice.contact.type = "RodContact";
 model.model.lattice.contact.radius=0.000375;
-model.model.lattice.contact.penaltySTS=56250.0;
-model.model.lattice.contact.penaltyNTS=562500.0;
-model.model.lattice.jointContact.type = "JointContact";
-model.model.lattice.jointContact.radius=0.000375;
-model.model.lattice.jointContact.penalty=5625000.0;
+model.model.lattice.contact.penalty=281250.0;
 
 model.model.load.type = "Multi";
 model.model.load.models=['fix_dynamic','impact','init',"top_bottom_mass"];

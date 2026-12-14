@@ -1,0 +1,21 @@
+// two free joints of four struts each, head-on: all struts (length 1) at 60 degrees to the y axis, away from the other
+h = 0.1;
+s = Sqrt(3) / 2;
+Point(1) = { 0, -0.06, 0, h };
+Point(2) = {  s, -0.56, 0, h };
+Point(3) = { -s, -0.56, 0, h };
+Point(4) = { 0, -0.56,  s, h };
+Point(5) = { 0, -0.56, -s, h };
+Point(6) = { 0, 0.06, 0, h };
+Point(7) = {  s, 0.56, 0, h };
+Point(8) = { -s, 0.56, 0, h };
+Point(9) = { 0, 0.56,  s, h };
+Point(10) = { 0, 0.56, -s, h };
+Line(1) = { 1, 2 };
+Line(2) = { 1, 3 };
+Line(3) = { 1, 4 };
+Line(4) = { 1, 5 };
+Line(5) = { 6, 7 };
+Line(6) = { 6, 8 };
+Line(7) = { 6, 9 };
+Line(8) = { 6, 10 };

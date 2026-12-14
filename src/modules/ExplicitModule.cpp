@@ -16,6 +16,7 @@
 #include <jive/algebra/SparseMatrixObject.h>
 
 #include <cmath>
+#include <limits>
 
 typedef jem::Tuple<double, 3> Vec3;
 typedef jem::Tuple<double, 3, 3> Mat3;
@@ -39,6 +40,7 @@ const char *ExplicitModule::MASS_MATRIX = "explicitMass";
 const char *ExplicitModule::MASS_TYPE = "mass";
 const char *ExplicitModule::CFL_FACTOR = "cflFactor";
 const double ExplicitModule::CFL_DEFAULT = 0.8;
+const double ExplicitModule::CONTACT_GROWTH = 1.05;
 
 //-----------------------------------------------------------------------
 //   constructor & destructor
@@ -54,6 +56,7 @@ ExplicitModule::ExplicitModule
   cflFactor_ = 0.;
   omegaMax_ = 0.;
   critDtime_ = 0.;
+  contactDtime_ = std::numeric_limits<double>::infinity();
   valid_ = false;
   updMassStep_ = false;
   massAtState_ = false;
@@ -62,6 +65,7 @@ ExplicitModule::ExplicitModule
   rotDofsValid_ = false;
   masslessCount_ = 0;
   minStepCount_ = 0;
+  contactWarned_ = false;
   lenScale_ = 1e-3;
   rotScale_ = lenScale_;
   dofsSO3_.resize(0);
@@ -397,6 +401,10 @@ bool ExplicitModule::commit(const Properties &globdat)
     dtime_ = dtime_next;
     params.clear();
     evalCommittedForce_(globdat);
+    // contact limit: at once down with the contacts of this force evaluation, slowly up again, since a step that
+    // changes back and forth with chattering contacts does not conserve energy
+    contactDtime_ = jem::min(getContactStep_(globdat), CONTACT_GROWTH * contactDtime_);
+    dtime_ = jem::min(dtime_, contactDtime_);
     model_->takeAction(Actions::COMMIT, params, globdat);
     Globdat::commitStep(globdat);
     Globdat::commitTime(globdat);
@@ -412,7 +420,10 @@ bool ExplicitModule::commit(const Properties &globdat)
   jem::System::info(myName_) << " ...Adapting time step size to " << dtime_ << "\n";
   if (dtime_ >= maxDtime_ && dtime_ > minDtime_)
     jem::System::info(myName_) << " !!! Largest allowed time step !!!\n";
-  if (dtime_ <= minDtime_ && dtime_ < maxDtime_)
+  // LeapFrog keeps minDtime_ at its step without contact, so a step shortened by contact lies below it. That is only
+  // worth a message if minDTime of the input holds the contact step back.
+  const bool byContact = dtime_ >= contactDtime_ && contactDtime_ > getMinContactStep_();
+  if (dtime_ <= minDtime_ && dtime_ < maxDtime_ && !byContact)
     jem::System::info(myName_) << " !!! Smallest allowed time step !!!\n";
   Globdat::getVariables(globdat).set(jive::implict::PropNames::DELTA_TIME,
                                      dtime_);
@@ -902,6 +913,79 @@ void ExplicitModule::initStepCap_(const Properties &conf, const Properties &prop
 
   jem::System::info(myName_) << " ...largest time step " << maxDtime_ << " s = " << maxDtime_ / critDtime_
                              << " x critical step, set by " << setBy << "\n";
+}
+
+//-----------------------------------------------------------------------
+//   getContactStep_
+//-----------------------------------------------------------------------
+
+double ExplicitModule::getContactStep_(const Properties &globdat)
+{
+  const double noLimit = std::numeric_limits<double>::infinity();
+
+  // only a step that follows from cflFactor; a fixed one stays
+  if (cflFactor_ <= 0. || critDtime_ <= 0.)
+    return noLimit;
+
+  Properties params;
+  contactStiff_.resize(dofs_->dofCount());
+  contactStiff_ = 0.;
+  params.set(SolverNames::CONTACT_STIFFNESS, contactStiff_);
+  if (!model_->takeAction(SolverNames::GET_CONTACT_STIFFNESS, params, globdat))
+    return noLimit; // no contact model
+
+  jive::algebra::SparseMatrixObject *sparse =
+      mode_ == CONSISTENT ? dynamic_cast<jive::algebra::SparseMatrixObject *>(solver_->getMatrix()) : nullptr;
+  if (mode_ == CONSISTENT && !sparse)
+    throw jem::IllegalInputException(getContext(), "contact time step: the consistent mass needs a sparse matrix");
+
+  // consistent mass of two-node elements: at least half of its diagonal, so 2 / diagonal is a safe inverse mass
+  Vector massDiag;
+  if (sparse)
+  {
+    massDiag.resize(dofs_->dofCount());
+    sparse->getDiagonal(massDiag);
+  }
+
+  // omega^2 of the contacts: largest stiffness / mass
+  double omega2 = 0.;
+  for (idx_t idof = 0; idof < contactStiff_.size(); idof++)
+  {
+    if (contactStiff_[idof] <= 0.)
+      continue;
+
+    double invMass = 0.;
+    if (!sparse)
+      invMass = massInv_[idof];
+    else if (massDiag[idof] > 0.)
+      invMass = 2. / massDiag[idof];
+    omega2 = jem::max(omega2, contactStiff_[idof] * invMass);
+  }
+
+  if (omega2 <= 0.)
+    return noLimit;
+
+  // the highest frequency of rods and contact together is at most sqrt(omega_rods^2 + omega_contact^2)
+  const double limit = cflFactor_ * critDtime_ / sqrt(1. + omega2 / (omegaMax_ * omegaMax_));
+  const double minStep = getMinContactStep_();
+
+  if (limit < minStep && !contactWarned_)
+  {
+    jem::System::warn() << myName_ << " : contact asks for a time step of " << limit << ", but minDTime keeps it at "
+                        << minStep << ": the run can become unstable (reported once)\n";
+    contactWarned_ = true;
+  }
+
+  return jem::max(limit, minStep);
+}
+
+//-----------------------------------------------------------------------
+//   getMinContactStep_
+//-----------------------------------------------------------------------
+
+double ExplicitModule::getMinContactStep_() const
+{
+  return minDtime_;
 }
 
 //-----------------------------------------------------------------------

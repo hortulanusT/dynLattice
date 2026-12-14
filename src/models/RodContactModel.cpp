@@ -5,9 +5,11 @@
  */
 
 #include "models/RodContactModel.h"
+#include "utils/SolverNames.h"
 #include "utils/testing.h"
 
 #include <jem/base/ClassTemplate.h>
+#include <limits>
 
 using jem::SliceTo;
 
@@ -90,12 +92,49 @@ RodContactModel::RodContactModel
   myProps.makeProps("shape").set("numPoints", allElems_.maxElemNodeCount());
   shape_ = newInstance<Line3D>("shape", myConf, myProps);
 
-  // get the penalty parameter
-  if (!(myProps.find(penaltySTS_, PENALTY_STS_PROP) && myProps.find(penaltyNTS_, PENALTY_NTS_PROP)))
-  {
-    myProps.get(penaltySTS_, PENALTY_PROP);
-    penaltyNTS_ = penaltySTS_;
-  }
+  // rod and nodes of every element, and the rod elements at every node (see getJointShare_)
+  elemRod_.resize(allElems_.size());
+  elemRod_ = -1;
+  elemNodes_.resize(shape_->nodeCount(), allElems_.size());
+  elemNodes_ = -1;
+
+  IdxVector inodes(shape_->nodeCount());
+  IdxVector elemCount(allNodes_.size());
+  elemCount = 0;
+  for (idx_t iRod = 0; iRod < rodList_.size(); iRod++)
+    for (idx_t iElem : rodList_[iRod].getIndices())
+    {
+      allElems_.getElemNodes(inodes, iElem);
+      elemRod_[iElem] = iRod;
+      elemNodes_[iElem] = inodes;
+      for (idx_t inode : inodes)
+        elemCount[inode]++;
+    }
+
+  nodeElems_.resize(max(elemCount), allNodes_.size());
+  nodeElems_ = -1;
+  elemCount = 0;
+  for (idx_t iRod = 0; iRod < rodList_.size(); iRod++)
+    for (idx_t iElem : rodList_[iRod].getIndices())
+    {
+      allElems_.getElemNodes(inodes, iElem);
+      for (idx_t inode : inodes)
+      {
+        nodeElems_(elemCount[inode], inode) = iElem;
+        elemCount[inode]++;
+      }
+    }
+
+  // get the penalty parameters: penalty holds for a contact type that is not given on its own
+  double penalty = 0.;
+  if (!(myProps.contains(PENALTY_STS_PROP) && myProps.contains(PENALTY_NTS_PROP)))
+    myProps.get(penalty, PENALTY_PROP);
+  penaltySTS_ = penaltyNTS_ = penalty;
+  myProps.find(penaltySTS_, PENALTY_STS_PROP);
+  myProps.find(penaltyNTS_, PENALTY_NTS_PROP);
+  if (!jem::isTiny(penaltySTS_ - penaltyNTS_))
+    jem::System::warn() << myName_ << ": " << PENALTY_STS_PROP << " and " << PENALTY_NTS_PROP
+                        << " differ, so the contact energy jumps when a contact changes type\n";
 
   myConf.set(PENALTY_STS_PROP, penaltySTS_);
   myConf.set(PENALTY_NTS_PROP, penaltyNTS_);
@@ -119,6 +158,8 @@ RodContactModel::RodContactModel
   contactEnergy_ = 0.;
   nodeEnergy_.resize(allNodes_.size());
   nodeEnergy_ = 0.;
+  nodeStiff_.resize(allNodes_.size());
+  nodeStiff_ = 0.;
 
   // get the verbosity
   verbose_ = false;
@@ -179,6 +220,7 @@ bool RodContactModel::takeAction
     // the energy of this evaluation, zero if no contact is possible (before the early return)
     contactEnergy_ = 0.;
     nodeEnergy_ = 0.;
+    nodeStiff_ = 0.;
 #ifndef NDEBUG
     energyDisp_.ref(Vector(disp.clone()));
 #endif
@@ -206,7 +248,24 @@ bool RodContactModel::takeAction
     }
 
     // Compute the contact effects
-    computeContacts_(contactEnergy_, nodeEnergy_, *mbld, fint, elemsA, elemsB, disp);
+    computeContacts_(contactEnergy_, nodeEnergy_, nodeStiff_, *mbld, fint, elemsA, elemsB, disp);
+
+    return true;
+  }
+
+  if (action == SolverNames::GET_CONTACT_STIFFNESS)
+  {
+    // of the last force evaluation; the same value for all directions of a node
+    Vector stiff;
+    params.get(stiff, SolverNames::CONTACT_STIFFNESS);
+    if (!nodeDofsValid_)
+      updNodeDofs_();
+
+    // (nodes added after this model, e.g. by SpringMass, are not in contact)
+    for (idx_t inode = 0; inode < nodeStiff_.size(); inode++)
+      if (nodeStiff_[inode] > 0.)
+        for (idx_t i = 0; i < shape_->globalRank(); i++)
+          stiff[nodeDofs_(i, inode)] += nodeStiff_[inode];
 
     return true;
   }
@@ -229,7 +288,7 @@ bool RodContactModel::takeAction
 
       const idx_t jCol = table->addColumn(name);
 
-      for (idx_t inode = 0; inode < allNodes_.size(); inode++)
+      for (idx_t inode = 0; inode < nodeEnergy_.size(); inode++)
         table->addValue(inode, jCol, nodeEnergy_[inode]);
 
       // energies are sums over the nodes (no averaging), as in the rod model; the ParaViewModule multiplies by the weights
@@ -269,7 +328,8 @@ bool RodContactModel::takeAction
       // the energy of this evaluation is not stored (it would count twice at COMMIT)
       double energy = 0.;
       Vector nodeEnergy(allNodes_.size());
-      computeContacts_(energy, nodeEnergy, *mbld, fint, contactsA_.toArray(), contactsB_.toArray(), disp);
+      Vector nodeStiff(allNodes_.size());
+      computeContacts_(energy, nodeEnergy, nodeStiff, *mbld, fint, contactsA_.toArray(), contactsB_.toArray(), disp);
     }
 
     // Add the contact forces to the table
@@ -473,36 +533,26 @@ void RodContactModel::findPossibleElements_
      const Matrix &elemBoxMin,
      const Matrix &elemBoxMax) const
 {
-  const idx_t nodeCount = shape_->nodeCount();
   const idx_t globalRank = shape_->globalRank();
 
   // store the possible contact Pairs
   ArrayBuffer<idx_t> beamACandidates;
   ArrayBuffer<idx_t> beamBCandidates;
 
-  IdxVector nodes(nodeCount);
-
-  // element indices (not IDs): getElemNodes, the element boxes and
-  // computeContacts_ all address elements by index
+  // element indices (not IDs): the element boxes and computeContacts_ address elements by index
   const IdxVector rodElemsA = rodList_[beamA].getIndices();
   const IdxVector rodElemsB = rodList_[beamB].getIndices();
   const idx_t countB = rodElemsB.size();
   Array<bool> skipB(countB);
 
+  // elements sharing a node with the other beam can not be in contact
   for (idx_t jB = 0; jB < countB; jB++)
-  {
-    allElems_.getElemNodes(nodes, rodElemsB[jB]);
-
-    // elements sharing a node with the other beam can not be in contact
-    skipB[jB] = nodeInRod_(nodes[0], beamA) || nodeInRod_(nodes[1], beamA); // LATER higher order elements
-  }
+    skipB[jB] = elemTouchesRod_(rodElemsB[jB], beamA);
 
   // iterate over the elements of beam A
   for (idx_t iElemA : rodElemsA)
   {
-    allElems_.getElemNodes(nodes, iElemA);
-
-    if (nodeInRod_(nodes[0], beamB) || nodeInRod_(nodes[1], beamB)) // LATER higher order elements
+    if (elemTouchesRod_(iElemA, beamB))
       continue;
 
     for (idx_t jB = 0; jB < countB; jB++)
@@ -538,6 +588,7 @@ void RodContactModel::computeContacts_
 
     (double &energy,
      Vector &nodeEnergy,
+     Vector &nodeStiff,
      MatrixBuilder &mbld,
      const Vector &fint,
      const IdxVector &elementsA,
@@ -549,6 +600,7 @@ void RodContactModel::computeContacts_
 
   energy = 0.;
   nodeEnergy = 0.;
+  nodeStiff = 0.;
 
   // energy of one term: half to each rod; of the half of a rod, the shape functions at u (Line2) to its two nodes
   double termEnergy = 0.;
@@ -556,6 +608,15 @@ void RodContactModel::computeContacts_
   {
     nodeEnergy[nodes[0]] += 0.25 * (1. - u) * e;
     nodeEnergy[nodes[1]] += 0.25 * (1. + u) * e;
+  };
+
+  // for the time step: a spring k pulls the nodes with the weights h of the shape functions at its two ends
+  // (sum of |h| = 2). Node i gets 2 k |h_i|, the row sum of its stiffness, so omega^2 of the contacts is at most
+  // the largest nodeStiff / node mass (Gershgorin).
+  const auto addStiffness = [&nodeStiff](const IdxVector &nodes, const double u, const double k)
+  {
+    nodeStiff[nodes[0]] += (1. - u) * k;
+    nodeStiff[nodes[1]] += (1. + u) * k;
   };
 
   if (verbose_)
@@ -574,7 +635,6 @@ void RodContactModel::computeContacts_
   Matrix possB(globalRank, nodeCount);
   IdxMatrix dofsA(globalRank, nodeCount);
   IdxMatrix dofsB(globalRank, nodeCount);
-  IdxVector dofsAB(globalRank * nodeCount * 2);
 
   if (!nodeDofsValid_)
     updNodeDofs_();
@@ -582,10 +642,45 @@ void RodContactModel::computeContacts_
   double uA = 0; // local coordinates
   double uB = 0;
 
-  Vector f_contrib;
-  Matrix k_contrib;
+  // segment-to-segment contact: forces and stiffness of the four nodes
+  IdxVector dofsAB(2 * nodeCount * globalRank);
+  Vector f_contrib(2 * nodeCount * globalRank);
+  Matrix k_contrib(2 * nodeCount * globalRank, 2 * nodeCount * globalRank);
 
-  bool contact_closed;
+  ArrayBuffer<idx_t> closedA; // elements of the closed contacts
+  ArrayBuffer<idx_t> closedB;
+
+  Vector shareA(nodeCount); // joint shares of the nodes against the other element
+  Vector shareB(nodeCount);
+
+  // node-to-segment contact between the node nodeS and the point uM of another element, times factor (1 for a
+  // normal contact, other values for the joint correction below); false if they do not touch
+  Vector f_node(3 * globalRank);
+  Matrix k_node(3 * globalRank, 3 * globalRank);
+  IdxVector dofsNode(3 * globalRank);
+  const auto addNodeContact = [&](const double factor, const idx_t nodeS, const Vector &posS, const IdxVector &dofsS,
+                                  const IdxVector &nodesM, const Matrix &possM, const IdxMatrix &dofsM, const double uM)
+  {
+    f_node = 0.;
+    k_node = 0.;
+    if (!computeNTS_(termEnergy, f_node, k_node, posS, possM, uM))
+      return false;
+
+    energy += factor * termEnergy;
+    nodeEnergy[nodeS] += 0.5 * factor * termEnergy;
+    shareToRod(nodesM, uM, factor * termEnergy);
+    nodeStiff[nodeS] += 2. * factor * penaltyNTS_;
+    addStiffness(nodesM, uM, factor * penaltyNTS_);
+
+    dofsNode[SliceFromTo(0 * globalRank, 1 * globalRank)] = dofsS;
+    dofsNode[SliceFromTo(1 * globalRank, 2 * globalRank)] = dofsM[0];
+    dofsNode[SliceFromTo(2 * globalRank, 3 * globalRank)] = dofsM[1];
+    f_node *= factor;
+    k_node *= factor;
+    fint[dofsNode] += f_node;
+    mbld.addBlock(dofsNode, dofsNode, k_node);
+    return true;
+  };
 
   for (idx_t iContact = 0; iContact < elementsA.size(); iContact++)
   {
@@ -622,238 +717,81 @@ void RodContactModel::computeContacts_
       jem::System::debug(myName_) << " > > Contact detection between elements " << elementsA[iContact] << " and " << elementsB[iContact]
                                   << " at local coordinates " << uA << " and " << uB << "\n     ==} ";
 
-    contact_closed = false;
-
-    if (shape_->containsLocalPoint(Vector({uA})) && shape_->containsLocalPoint(Vector({uB})))
+    if (jem::numeric::abs(uA) < 1. && jem::numeric::abs(uB) < 1.) // inside both elements
     {
-      if (verbose_)
-        jem::System::debug(myName_) << "STS contact ";
-      // LATER higher order elements
-      dofsAB.resize(globalRank * 4);
-
-      f_contrib.resize(2 * nodeCount * globalRank);
       f_contrib = 0.;
-      k_contrib.resize(2 * nodeCount * globalRank, 2 * nodeCount * globalRank);
       k_contrib = 0.;
 
-      contact_closed = computeSTS_(termEnergy, f_contrib, k_contrib, possA, possB, uA, uB);
+      const bool closed = computeSTS_(termEnergy, f_contrib, k_contrib, possA, possB, uA, uB);
 
-      if (contact_closed && verbose_)
-        jem::System::debug(myName_) << "FOUND\n";
-      if (!contact_closed && verbose_)
-        jem::System::debug(myName_) << "not found\n";
+      if (verbose_)
+        jem::System::debug(myName_) << (closed ? "STS contact FOUND\n" : "STS contact not found\n");
 
-      if (!contact_closed)
+      if (!closed)
         continue;
 
       energy += termEnergy;
       shareToRod(nodesA, uA, termEnergy);
       shareToRod(nodesB, uB, termEnergy);
+      addStiffness(nodesA, uA, penaltySTS_);
+      addStiffness(nodesB, uB, penaltySTS_);
 
       dofsAB[SliceFromTo(0 * globalRank, 1 * globalRank)] = dofsA[0];
       dofsAB[SliceFromTo(1 * globalRank, 2 * globalRank)] = dofsA[1];
       dofsAB[SliceFromTo(2 * globalRank, 3 * globalRank)] = dofsB[0];
       dofsAB[SliceFromTo(3 * globalRank, 4 * globalRank)] = dofsB[1];
+
+      fint[dofsAB] += f_contrib;
+      mbld.addBlock(dofsAB, dofsAB, k_contrib);
     }
-    else if (!shape_->containsLocalPoint(Vector({uA})) && shape_->containsLocalPoint(Vector({uB})))
+    else // an end of one element is closest to the other: node-to-segment contact (possibly end to end)
     {
-      idx_t iNodeA;
+      const bool endOfA = jem::numeric::abs(uA) >= 1.;
+      const idx_t iNode = (endOfA ? uA : uB) < 0. ? 0 : 1;
+
+      const bool closed = endOfA ? addNodeContact(1., nodesA[iNode], possA[iNode], dofsA[iNode], nodesB, possB, dofsB, uB)
+                                 : addNodeContact(1., nodesB[iNode], possB[iNode], dofsB[iNode], nodesA, possA, dofsA, uA);
 
       if (verbose_)
-        jem::System::debug(myName_) << "NTS contact ";
-      // LATER higher order elements
-      dofsAB.resize(globalRank * 3);
+        jem::System::debug(myName_) << (closed ? "NTS contact FOUND\n" : "NTS contact not found\n");
 
-      f_contrib.resize((nodeCount + 1) * globalRank);
-      f_contrib = 0.;
-      k_contrib.resize((nodeCount + 1) * globalRank, (nodeCount + 1) * globalRank);
-      k_contrib = 0.;
-
-      if (uA < -1.)
-      {
-        iNodeA = 0;
-      }
-      else // uA > 1.
-      {
-        iNodeA = 1;
-      }
-
-      uB = getClosestPoint_(possA[iNodeA], possB);
-      if (!(shape_->containsLocalPoint(Vector({uB}))))
-      {
-        if (verbose_)
-          jem::System::debug(myName_) << "not found (node not closest in segement)\n";
+      if (!closed)
         continue;
-      }
-
-      contact_closed = computeNTS_(termEnergy, f_contrib, k_contrib, possA[iNodeA], possB, uB);
-
-      if (contact_closed && verbose_)
-        jem::System::debug(myName_) << "FOUND between node " << nodesA[iNodeA] << " and element " << elementsB[iContact] << "\n";
-      if (!contact_closed && verbose_)
-        jem::System::debug(myName_) << "not found between node " << nodesA[iNodeA] << " and element " << elementsB[iContact] << "\n ";
-
-      if (!contact_closed)
-        continue;
-
-      energy += termEnergy;
-      nodeEnergy[nodesA[iNodeA]] += 0.5 * termEnergy;
-      shareToRod(nodesB, uB, termEnergy);
-
-      dofsAB[SliceFromTo(0 * globalRank, 1 * globalRank)] = dofsA[iNodeA];
-      dofsAB[SliceFromTo(1 * globalRank, 2 * globalRank)] = dofsB[0];
-      dofsAB[SliceFromTo(2 * globalRank, 3 * globalRank)] = dofsB[1];
     }
-    else if (!shape_->containsLocalPoint(Vector({uB})) && shape_->containsLocalPoint(Vector({uA})))
+
+    // Joint correction. At a node inside a rod, both elements find the contact at that node: 2 springs. At a joint of
+    // n elements all n find it. So each element pair subtracts (n - 2) / n of the node's spring, and a joint is no
+    // stiffer than a node inside a rod, however many rods meet there. Only the pairs that are evaluated count.
+    for (idx_t i = 0; i < nodeCount; i++)
     {
-      idx_t iNodeB;
-
-      if (verbose_)
-        jem::System::debug(myName_) << "NTS contact ";
-      dofsAB.resize(globalRank * 3);
-
-      f_contrib.resize((nodeCount + 1) * globalRank);
-      f_contrib = 0.;
-      k_contrib.resize((nodeCount + 1) * globalRank, (nodeCount + 1) * globalRank);
-      k_contrib = 0.;
-
-      if (uB < -1.)
-      {
-        iNodeB = 0;
-      }
-      else // uB > 1.
-      {
-        iNodeB = 1;
-      }
-
-      uA = getClosestPoint_(possB[iNodeB], possA);
-      if (!(shape_->containsLocalPoint(Vector({uA}))))
-      {
-        if (verbose_)
-          jem::System::debug(myName_) << "not found (node not closest in segement)\n";
-        continue;
-      }
-
-      contact_closed = computeNTS_(termEnergy, f_contrib, k_contrib, possB[iNodeB], possA, uA);
-
-      if (contact_closed && verbose_)
-        jem::System::debug(myName_) << "FOUND between node " << nodesB[iNodeB] << " and element " << elementsA[iContact] << "\n";
-      if (!contact_closed && verbose_)
-        jem::System::debug(myName_) << "not found between node " << nodesB[iNodeB] << " and element " << elementsA[iContact] << "\n";
-
-      if (!contact_closed)
-        continue;
-
-      energy += termEnergy;
-      nodeEnergy[nodesB[iNodeB]] += 0.5 * termEnergy;
-      shareToRod(nodesA, uA, termEnergy);
-
-      dofsAB[SliceFromTo(0 * globalRank, 1 * globalRank)] = dofsB[iNodeB];
-      dofsAB[SliceFromTo(1 * globalRank, 2 * globalRank)] = dofsA[0];
-      dofsAB[SliceFromTo(2 * globalRank, 3 * globalRank)] = dofsA[1];
-    }
-    else // !shape_->containsLocalPoint(Vector({uA})) && !shape_->containsLocalPoint(Vector({uB}))
-    {
-      if (verbose_)
-        jem::System::debug(myName_) << "(speculative) NTS contact ";
-      // LATER higher order elements
-      dofsAB.resize(globalRank * 4);
-
-      f_contrib.resize(2 * nodeCount * globalRank);
-      f_contrib = 0.;
-      k_contrib.resize(2 * nodeCount * globalRank, 2 * nodeCount * globalRank);
-      k_contrib = 0.;
-
-      Vector f_contribLocal((nodeCount + 1) * globalRank);
-      Matrix k_contribLocal((nodeCount + 1) * globalRank, (nodeCount + 1) * globalRank);
-
-      // check both ends of A against B
-      for (idx_t iNodeA : {0, 1})
-      {
-        uB = getClosestPoint_(possA[iNodeA], possB);
-        if (!(shape_->containsLocalPoint(Vector({uB}))))
-          continue;
-
-        f_contribLocal = 0.;
-        k_contribLocal = 0.;
-
-        if (computeNTS_(termEnergy, f_contribLocal, k_contribLocal, possA[iNodeA], possB, uB))
-        {
-          if (verbose_)
-            jem::System::debug(myName_)
-                << "FOUND between node " << nodesA[iNodeA] << " and element " << elementsB[iContact] << "; ";
-
-          energy += termEnergy;
-          nodeEnergy[nodesA[iNodeA]] += 0.5 * termEnergy;
-          shareToRod(nodesB, uB, termEnergy);
-
-          f_contrib[SliceFromTo(iNodeA * globalRank, (iNodeA + 1) * globalRank)] += f_contribLocal[SliceTo(globalRank)];
-          f_contrib[SliceFromTo(2 * globalRank, 4 * globalRank)] += f_contribLocal[SliceFrom(globalRank)];
-
-          k_contrib(SliceFromTo(iNodeA * globalRank, (iNodeA + 1) * globalRank), SliceFromTo(iNodeA * globalRank, (iNodeA + 1) * globalRank)) += k_contribLocal(SliceTo(globalRank), SliceTo(globalRank));
-          k_contrib(SliceFromTo(iNodeA * globalRank, (iNodeA + 1) * globalRank), SliceFromTo(2 * globalRank, 4 * globalRank)) += k_contribLocal(SliceTo(globalRank), SliceFrom(globalRank));
-          k_contrib(SliceFromTo(2 * globalRank, 4 * globalRank), SliceFromTo(iNodeA * globalRank, (iNodeA + 1) * globalRank)) += k_contribLocal(SliceFrom(globalRank), SliceTo(globalRank));
-          k_contrib(SliceFromTo(2 * globalRank, 4 * globalRank), SliceFromTo(2 * globalRank, 4 * globalRank)) += k_contribLocal(SliceFrom(globalRank), SliceFrom(globalRank));
-
-          contact_closed = true;
-        }
-      }
-
-      // check both ends of B against A
-      for (idx_t iNodeB : {0, 1})
-      {
-        uA = getClosestPoint_(possB[iNodeB], possA);
-        if (!(shape_->containsLocalPoint(Vector({uA}))))
-          continue;
-
-        f_contribLocal = 0.;
-        k_contribLocal = 0.;
-
-        if (computeNTS_(termEnergy, f_contribLocal, k_contribLocal, possB[iNodeB], possA, uA))
-        {
-          if (verbose_)
-            jem::System::debug(myName_) << "FOUND between node " << nodesB[iNodeB] << " and element " << elementsA[iContact] << "; ";
-
-          energy += termEnergy;
-          nodeEnergy[nodesB[iNodeB]] += 0.5 * termEnergy;
-          shareToRod(nodesA, uA, termEnergy);
-
-          f_contrib[SliceFromTo(0 * globalRank, 2 * globalRank)] += f_contribLocal[SliceFrom(globalRank)];
-          f_contrib[SliceFromTo((2 + iNodeB) * globalRank, (3 + iNodeB) * globalRank)] += f_contribLocal[SliceTo(globalRank)];
-
-          k_contrib(SliceFromTo(0 * globalRank, 2 * globalRank), SliceFromTo(0 * globalRank, 2 * globalRank)) += k_contribLocal(SliceFrom(globalRank), SliceFrom(globalRank));
-          k_contrib(SliceFromTo(0 * globalRank, 2 * globalRank), SliceFromTo((2 + iNodeB) * globalRank, (3 + iNodeB) * globalRank)) += k_contribLocal(SliceFrom(globalRank), SliceTo(globalRank));
-          k_contrib(SliceFromTo((2 + iNodeB) * globalRank, (3 + iNodeB) * globalRank), SliceFromTo(0 * globalRank, 2 * globalRank)) += k_contribLocal(SliceTo(globalRank), SliceFrom(globalRank));
-          k_contrib(SliceFromTo((2 + iNodeB) * globalRank, (3 + iNodeB) * globalRank), SliceFromTo((2 + iNodeB) * globalRank, (3 + iNodeB) * globalRank)) += k_contribLocal(SliceTo(globalRank), SliceTo(globalRank));
-
-          contact_closed = true;
-        }
-      }
-
-      if (contact_closed && verbose_)
-        jem::System::debug(myName_) << "\n";
-
-      if (!contact_closed && verbose_)
-        jem::System::debug(myName_) << "not found\n";
-
-      if (!contact_closed)
-        continue;
-
-      dofsAB[SliceFromTo(0 * globalRank, 1 * globalRank)] = dofsA[0];
-      dofsAB[SliceFromTo(1 * globalRank, 2 * globalRank)] = dofsA[1];
-      dofsAB[SliceFromTo(2 * globalRank, 3 * globalRank)] = dofsB[0];
-      dofsAB[SliceFromTo(3 * globalRank, 4 * globalRank)] = dofsB[1];
+      shareA[i] = getJointShare_(nodesA[i], elementsB[iContact]);
+      shareB[i] = getJointShare_(nodesB[i], elementsA[iContact]);
     }
 
-    if (verbose_)
-      jem::System::debug(myName_) << "       contact force " << f_contrib << " applied \n";
+    for (idx_t iA = 0; iA < nodeCount; iA++)
+      if (shareA[iA] > 0.)
+      {
+        addNodeContact(-shareA[iA], nodesA[iA], possA[iA], dofsA[iA], nodesB, possB, dofsB, getClosestPoint_(possA[iA], possB));
+      }
+    for (idx_t iB = 0; iB < nodeCount; iB++)
+      if (shareB[iB] > 0.)
+      {
+        addNodeContact(-shareB[iB], nodesB[iB], possB[iB], dofsB[iB], nodesA, possA, dofsA, getClosestPoint_(possB[iB], possA));
+      }
+    // the contact between two joint nodes was subtracted twice (from each node): add it back
+    for (idx_t iA = 0; iA < nodeCount; iA++)
+      for (idx_t iB = 0; iB < nodeCount; iB++)
+        if (shareA[iA] * shareB[iB] > 0.)
+          addNodeContact(shareA[iA] * shareB[iB], nodesA[iA], possA[iA], dofsA[iA], nodesB, possB, dofsB,
+                       iB == 0 ? -1. : 1.);
 
-    fint[dofsAB] += f_contrib;
-    mbld.addBlock(dofsAB, dofsAB, k_contrib);
-
-    contactsA_.pushBack(elementsA[iContact]);
-    contactsB_.pushBack(elementsB[iContact]);
+    closedA.pushBack(elementsA[iContact]);
+    closedB.pushBack(elementsB[iContact]);
   } // end of loop over contacts
+
+  // kept for output without a new search; replaced, so that asking twice does not count a contact twice
+  contactsA_.swap(closedA);
+  contactsB_.swap(closedB);
 
   if (verbose_)
     jem::System::debug(myName_) << " > > > > Done computing contacts\n";
@@ -894,8 +832,6 @@ void RodContactModel::computeBlacklist_
   Matrix k_contrib(0, 0);
   double energy = 0.; // output of the contact terms, not used here (their force contributions are empty)
 
-  bool contact_closed;
-
   for (idx_t iContact = 0; iContact < elementsA.size(); iContact++)
   {
     allElems_.getElemNodes(nodesA, elementsA[iContact]);
@@ -924,123 +860,22 @@ void RodContactModel::computeBlacklist_
       jem::System::debug(myName_) << " > > Contact detection between elements " << elementsA[iContact] << " and " << elementsB[iContact]
                                   << " at local coordinates " << uA << " and " << uB << " ==} ";
 
-    contact_closed = false;
+    // same contact types as in computeContacts_; the empty force vectors only ask whether the contact is closed
+    bool closed;
+    if (jem::numeric::abs(uA) < 1. && jem::numeric::abs(uB) < 1.)
+      closed = computeSTS_(energy, f_contrib, k_contrib, possA, possB, uA, uB);
+    else if (jem::numeric::abs(uA) >= 1.)
+      closed = computeNTS_(energy, f_contrib, k_contrib, possA[uA < 0. ? 0 : 1], possB, uB);
+    else
+      closed = computeNTS_(energy, f_contrib, k_contrib, possB[uB < 0. ? 0 : 1], possA, uA);
 
-    if (shape_->containsLocalPoint(Vector({uA})) && shape_->containsLocalPoint(Vector({uB})))
+    if (verbose_)
+      jem::System::debug(myName_) << (closed ? "CONTACT\n" : "NO contact\n");
+
+    if (closed)
     {
-      contact_closed = computeSTS_(energy, f_contrib, k_contrib, possA, possB, uA, uB);
-
-      if (contact_closed && verbose_)
-        jem::System::debug(myName_) << "STS CONTACT\n";
-      if (!contact_closed && verbose_)
-        jem::System::debug(myName_) << "NO contact\n";
-
-      if (contact_closed)
-      {
-        blacklistA.pushBack(elementsA[iContact]);
-        blacklistB.pushBack(elementsB[iContact]);
-      }
-    }
-    else if (!shape_->containsLocalPoint(Vector({uA})) && shape_->containsLocalPoint(Vector({uB})))
-    {
-      idx_t iNodeA;
-
-      if (uA < -1.)
-      {
-        iNodeA = 0;
-      }
-      else // uA > 1.
-      {
-        iNodeA = 1;
-      }
-
-      uB = getClosestPoint_(possA[iNodeA], possB);
-      if (!(shape_->containsLocalPoint(Vector({uB}))))
-      {
-        if (verbose_)
-          jem::System::debug(myName_) << "NO contact\n";
-        continue;
-      }
-
-      contact_closed = computeNTS_(energy, f_contrib, k_contrib, possA[iNodeA], possB, uB);
-
-      if (contact_closed && verbose_)
-        jem::System::debug(myName_) << "NTS CONTACT\n";
-      if (!contact_closed && verbose_)
-        jem::System::debug(myName_) << "NO contact\n";
-
-      if (contact_closed)
-      {
-        blacklistA.pushBack(elementsA[iContact]);
-        blacklistB.pushBack(elementsB[iContact]);
-      }
-    }
-    else if (!shape_->containsLocalPoint(Vector({uB})) && shape_->containsLocalPoint(Vector({uA})))
-    {
-      idx_t iNodeB;
-
-      if (uB < -1.)
-      {
-        iNodeB = 0;
-      }
-      else // uB > 1.
-      {
-        iNodeB = 1;
-      }
-
-      uA = getClosestPoint_(possB[iNodeB], possA);
-      if (!(shape_->containsLocalPoint(Vector({uA}))))
-      {
-        if (verbose_)
-          jem::System::debug(myName_) << "NO contact\n";
-        continue;
-      }
-
-      contact_closed = computeNTS_(energy, f_contrib, k_contrib, possB[iNodeB], possA, uA);
-
-      if (contact_closed && verbose_)
-        jem::System::debug(myName_) << "NTS CONTACT\n";
-      if (!contact_closed && verbose_)
-        jem::System::debug(myName_) << "NO contact\n";
-
-      if (contact_closed)
-      {
-        blacklistA.pushBack(elementsA[iContact]);
-        blacklistB.pushBack(elementsB[iContact]);
-      }
-    }
-    else // !shape_->containsLocalPoint(Vector({uA})) && !shape_->containsLocalPoint(Vector({uB}))
-    {
-      // check both ends of A against B
-      for (idx_t iNodeA : {0, 1})
-      {
-        uB = getClosestPoint_(possA[iNodeA], possB);
-        if (!(shape_->containsLocalPoint(Vector({uB}))))
-          continue;
-
-        contact_closed |= computeNTS_(energy, f_contrib, k_contrib, possA[iNodeA], possB, uB);
-      }
-
-      // check both ends of B against A
-      for (idx_t iNodeB : {0, 1})
-      {
-        uA = getClosestPoint_(possB[iNodeB], possA);
-        if (!(shape_->containsLocalPoint(Vector({uA}))))
-          continue;
-
-        contact_closed |= computeNTS_(energy, f_contrib, k_contrib, possB[iNodeB], possA, uA);
-      }
-
-      if (contact_closed && verbose_)
-        jem::System::debug(myName_) << "indirect NTS CONTACT\n";
-      if (!contact_closed && verbose_)
-        jem::System::debug(myName_) << "NO contact\n";
-
-      if (contact_closed)
-      {
-        blacklistA.pushBack(elementsA[iContact]);
-        blacklistB.pushBack(elementsB[iContact]);
-      }
+      blacklistA.pushBack(elementsA[iContact]);
+      blacklistB.pushBack(elementsB[iContact]);
     }
   } // end of loop over contacts
 
@@ -1088,15 +923,58 @@ void RodContactModel::findClosestPoints_
   switch (shape_->nodeCount())
   {
   case 2:
-    // Wriggers/Zavarise 1997
+  {
     bA = possA(ALL, 1) + possA(ALL, 0);
     bB = possB(ALL, 1) + possB(ALL, 0);
     tA = possA(ALL, 1) - possA(ALL, 0);
     tB = possB(ALL, 1) - possB(ALL, 0);
 
-    uA = -1. * dotProduct(bB - bA, tB * dotProduct(tB, tA) - tA * dotProduct(tB, tB)) / (dotProduct(tB, tB) * dotProduct(tA, tA) - dotProduct(tB, tA) * dotProduct(tB, tA));
-    uB = +1. * dotProduct(bB - bA, tA * dotProduct(tB, tA) - tB * dotProduct(tA, tA)) / (dotProduct(tB, tB) * dotProduct(tA, tA) - dotProduct(tB, tA) * dotProduct(tB, tA));
+    // closest points of the two lines (Wriggers/Zavarise 1997), if they are not parallel
+    const double lengths = dotProduct(tA, tA) * dotProduct(tB, tB);
+    const double det = lengths - dotProduct(tB, tA) * dotProduct(tB, tA);
+    if (det > 1e-12 * lengths)
+    {
+      uA = -1. * dotProduct(bB - bA, tB * dotProduct(tB, tA) - tA * dotProduct(tB, tB)) / det;
+      uB = +1. * dotProduct(bB - bA, tA * dotProduct(tB, tA) - tB * dotProduct(tA, tA)) / det;
+
+      if (jem::numeric::abs(uA) < 1. && jem::numeric::abs(uB) < 1.)
+        return;
+    }
+
+    // else the smallest distance is at an end of one of the elements (Meier, Popp, Wall 2016, Sect. 5)
+    Vector pM(shape_->globalRank());
+    Vector uVec(1);
+    double smallest = std::numeric_limits<double>::infinity();
+    for (idx_t iEnd : {0, 1})
+    {
+      const double uEnd = iEnd == 0 ? -1. : 1.;
+
+      // end of A against B
+      double u = getClosestPoint_(possA[iEnd], possB);
+      uVec[0] = u;
+      shape_->getGlobalPoint(pM, uVec, possB);
+      double distance = norm2(possA[iEnd] - pM);
+      if (distance < smallest)
+      {
+        smallest = distance;
+        uA = uEnd;
+        uB = u;
+      }
+
+      // end of B against A
+      u = getClosestPoint_(possB[iEnd], possA);
+      uVec[0] = u;
+      shape_->getGlobalPoint(pM, uVec, possA);
+      distance = norm2(possB[iEnd] - pM);
+      if (distance < smallest)
+      {
+        smallest = distance;
+        uA = u;
+        uB = uEnd;
+      }
+    }
     break;
+  }
 
   case 3:
     /* LATER quadratic Elements */
@@ -1130,7 +1008,7 @@ double RodContactModel::getClosestPoint_
     bM = possM(ALL, 1) + possM(ALL, 0);
     tM = possM(ALL, 1) - possM(ALL, 0);
 
-    return (2 * dotProduct(posS, tM) - dotProduct(tM, bM)) / dotProduct(tM, tM);
+    return jem::max(-1., jem::min((2 * dotProduct(posS, tM) - dotProduct(tM, bM)) / dotProduct(tM, tM), 1.));
     break;
 
   case 3:
@@ -1333,7 +1211,24 @@ bool RodContactModel::computeNTS_
 
   energy = 0.5 * penaltyNTS_ * (distance - 2. * radius_) * (distance - 2. * radius_);
   f_contrib += penaltyNTS_ * (distance - 2. * radius_) * Ns;
-  k_contrib += penaltyNTS_ * (matmul(Ns, Ns) - (distance - 2. * radius_) / norm2(possM[1] - possM[0]) * (matmul(N, Ts) + matmul(Ts, N) + (distance - 2. * radius_) / norm2(possM[1] - possM[0]) * matmul(N, N)));
+
+  if (jem::numeric::abs(uM) < 1.)
+  {
+    k_contrib += penaltyNTS_ * (matmul(Ns, Ns) - (distance - 2. * radius_) / norm2(possM[1] - possM[0]) * (matmul(N, Ts) + matmul(Ts, N) + (distance - 2. * radius_) / norm2(possM[1] - possM[0]) * matmul(N, N)));
+  }
+  else // at an end of the main element: a spring between two nodes
+  {
+    const auto partS = SliceTo(globalRank);
+    const auto partM = uM < 0. ? SliceFromTo(globalRank, 2 * globalRank) : SliceFromTo(2 * globalRank, 3 * globalRank);
+    Matrix lateral(globalRank, globalRank); // stiffness across the spring: its force turns with it
+    lateral = (distance - 2. * radius_) / distance * (eye(globalRank) - matmul(n, n));
+
+    k_contrib += penaltyNTS_ * matmul(Ns, Ns);
+    k_contrib(partS, partS) += penaltyNTS_ * lateral;
+    k_contrib(partM, partM) += penaltyNTS_ * lateral;
+    k_contrib(partS, partM) -= penaltyNTS_ * lateral;
+    k_contrib(partM, partS) -= penaltyNTS_ * lateral;
+  }
 
   return true;
 }
@@ -1345,6 +1240,44 @@ bool RodContactModel::nodeInRod_(const idx_t inode, const idx_t iRod) const
 {
   for (idx_t k = 0; k < nodeRods_.size(0); k++)
     if (nodeRods_(k, inode) == iRod)
+      return true;
+
+  return false;
+}
+
+//-----------------------------------------------------------------------
+//   getJointShare_
+//-----------------------------------------------------------------------
+double RodContactModel::getJointShare_(const idx_t inode, const idx_t jElem) const
+{
+  if (nodeElems_.size(0) < 3 || nodeElems_(2, inode) < 0)
+    return 0.; // fewer than three elements: not a joint
+
+  idx_t paired = 0;
+  for (idx_t k = 0; k < nodeElems_.size(0) && nodeElems_(k, inode) >= 0; k++)
+    if (isPaired_(nodeElems_(k, inode), jElem))
+      paired++;
+
+  return paired > 2 ? (paired - 2.) / paired : 0.;
+}
+
+//-----------------------------------------------------------------------
+//   isPaired_
+//-----------------------------------------------------------------------
+bool RodContactModel::isPaired_(const idx_t iElem, const idx_t jElem) const
+{
+  // the same rules as in findPossibleElements_ and computeContacts_
+  return !elemTouchesRod_(iElem, elemRod_[jElem]) && !elemTouchesRod_(jElem, elemRod_[iElem]) &&
+         !filterBlacklist_(iElem, jElem);
+}
+
+//-----------------------------------------------------------------------
+//   elemTouchesRod_
+//-----------------------------------------------------------------------
+bool RodContactModel::elemTouchesRod_(const idx_t iElem, const idx_t iRod) const
+{
+  for (idx_t i = 0; i < elemNodes_.size(0); i++)
+    if (nodeInRod_(elemNodes_(i, iElem), iRod))
       return true;
 
   return false;

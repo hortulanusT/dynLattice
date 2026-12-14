@@ -68,13 +68,14 @@ using jive::util::XTable;
 /// The RodContactModel implements contact mechanics between rod elements using
 /// penalty-based formulations. It supports both segment-to-segment and node-to-segment
 /// contact types with automatic contact detection, blacklist filtering, and
-/// configurable penalty parameters.
+/// penalty parameters.
 ///
 /// Features:
 /// - Segment-to-segment (STS) and node-to-segment (NTS) contact formulations
 /// - Automatic contact pair detection and filtering
 /// - Blacklist system to exclude initial contacts
-/// - Configurable penalty parameters for different contact types
+/// - Joints are not stiffer than the nodes inside a rod
+/// - One penalty parameter (different values for the two contact types make the energy jump)
 /// - Rod radius specification for contact detection
 /// - Verbose output options for debugging
 class RodContactModel : public Model
@@ -174,6 +175,7 @@ class RodContactModel : public Model
   /// @brief Compute the effects of the contact
   /// @param[out] energy  Penalty energy of all active contact terms
   /// @param[out] nodeEnergy  Penalty energy per node (all nodes), summing to energy
+  /// @param[out] nodeStiff  Contact stiffness per node (all nodes), for the time step
   /// @param[in,out] mbld  Stiffness matrix builder, updated with contact contributions
   /// @param[in,out] fint  Internal force vector, updated with contact contributions
   /// @param[in] elementsA  Element indices of one side of the contact
@@ -181,8 +183,15 @@ class RodContactModel : public Model
   /// @param[in] disp  Displacement vector of all elements
   /// @details The energy of a term is 1/2 k g^2 with the gap g; half of it goes to each rod, and
   /// within a rod to the two nodes with the shape functions at the contact point.
+  ///
+  /// At a joint, every element finds the contact at the shared node. The springs beyond the two of a node inside
+  /// a rod are subtracted (inclusion-exclusion, see getJointShare_), so a joint is no stiffer than such a node,
+  /// however many rods meet there. Every term depends on a distance only, so the contact stays conservative and
+  /// without jumps.
+  /// The closed contacts replace the stored list (contactsA_, contactsB_).
   virtual void computeContacts_(double &energy,
                                 Vector &nodeEnergy,
+                                Vector &nodeStiff,
                                 MatrixBuilder &mbld,
                                 const Vector &fint,
                                 const IdxVector &elementsA,
@@ -204,7 +213,9 @@ class RodContactModel : public Model
   virtual bool filterBlacklist_(const idx_t elementsA,
                                 const idx_t elementsB) const;
 
-  /// @brief Find the local coordinates of the closest points on two beams
+  /// @brief Find the local coordinates of the closest points of two elements, ends included
+  /// @details Every element pair is one contact at the smallest distance of the two segments, so the contact energy
+  /// does not jump. A coordinate of -1 or 1 means that the closest point is an end of that element.
   /// @param[out] uA  Local coordinate Beam A
   /// @param[out] uB  Local coordinate Beam B
   /// @param[in] possA  Positions Beam A
@@ -217,7 +228,7 @@ class RodContactModel : public Model
   /// @brief Get the closest coordinate on the main element to the secondary point
   /// @param[in] posS  Secondary point
   /// @param[in] possM  Main element positions
-  /// @return Coordinate on the main element
+  /// @return Coordinate on the main element, at most 1 in size (-1 or 1: an end)
   virtual double getClosestPoint_(const Vector &posS,
                                   const Matrix &possM) const;
 
@@ -240,6 +251,7 @@ class RodContactModel : public Model
                            const double uB) const;
 
   /// @brief Compute the force and stiffness contributions of a node-to-segment contact
+  /// @details With uM = -1 or 1 the contact is between two nodes.
   /// @param[out] energy  Penalty energy of the contact (0 if not active)
   /// @param[out] f_contrib  Force contribution
   /// @param[out] k_contrib  Stiffness contribution
@@ -260,6 +272,23 @@ class RodContactModel : public Model
   /// @param[in] iRod  Rod index
   bool nodeInRod_(const idx_t inode, const idx_t iRod) const;
 
+  /// @brief Share of the node's contact with another element that each element at the node subtracts
+  /// @details (n - 2) / n, where n counts the elements at the node that are paired with that element (see
+  /// isPaired_); 0 if n <= 2.
+  /// @param[in] inode  Node index
+  /// @param[in] jElem  Index of the other element
+  double getJointShare_(const idx_t inode, const idx_t jElem) const;
+
+  /// @brief Whether the contact between two rod elements is evaluated
+  /// @param[in] iElem  Element index
+  /// @param[in] jElem  Index of the other element
+  bool isPaired_(const idx_t iElem, const idx_t jElem) const;
+
+  /// @brief Whether an element has a node on a rod (then it can not touch that rod)
+  /// @param[in] iElem  Element index
+  /// @param[in] iRod  Rod index
+  bool elemTouchesRod_(const idx_t iElem, const idx_t iRod) const;
+
   /// @brief Fill the cache of translational dof indices of the rod nodes (see nodeDofs_)
   void updNodeDofs_() const;
 
@@ -277,6 +306,10 @@ class RodContactModel : public Model
   Ref<DofSpace> dofs_;                      ///< DOF space
   Ref<Line3D> shape_;                       ///< Line shape functions
 
+  IdxVector elemRod_;   ///< Rod of every element (-1: not in a rod)
+  IdxMatrix elemNodes_; ///< Nodes of every rod element (column = element index)
+  IdxMatrix nodeElems_; ///< Rod elements of every node, padded with -1 (column = node index)
+
   IdxVector blacklistA_; ///< Blacklisted elements A
   IdxVector blacklistB_; ///< Blacklisted elements B
 
@@ -287,6 +320,7 @@ class RodContactModel : public Model
 
   double contactEnergy_; ///< Penalty energy of the last force evaluation (the committed state at COMMIT)
   Vector nodeEnergy_;    ///< The same per node (see computeContacts_)
+  Vector nodeStiff_;     ///< Contact stiffness per node of the last force evaluation
 #ifndef NDEBUG
   Vector energyDisp_; ///< Displacements of the last force evaluation (checked at COMMIT)
 #endif
