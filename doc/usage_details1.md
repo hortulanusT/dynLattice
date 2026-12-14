@@ -54,7 +54,9 @@
 \section integratordefaults Time step and mass matrix
 The input above relies on the defaults of the explicit integrators. This section explains them and how to change them.
 
-**Time step.** `LeapFrog` uses a time step of 0.8 times the critical time step \f$\Delta t_\mathrm{crit} = 2/\omega_\mathrm{max}\f$, where \f$\omega_\mathrm{max}\f$ is the highest natural frequency of any single rod element. It is constant as long as nothing touches. Closed contacts stiffen the system, so while there are any, the step is shorter: \f$\omega_\mathrm{max}^2\f$ is increased by the largest ratio of contact stiffness to mass of a node. If a stiff contact closes during a step, that step is repeated with the shorter length; afterwards the step grows back by at most 5 % per step. Both time steps are written to the log if it records info messages (`log.pattern = "*.info";`).
+**Time step.** `LeapFrog` uses a time step of 0.8 times the critical time step \f$\Delta t_\mathrm{crit} = 2/\omega_\mathrm{max}\f$, where \f$\omega_\mathrm{max}\f$ is the highest natural frequency of any single rod element. Both values are written to the log if it records info messages (`log.pattern = "*.info";`).
+
+The step is constant as long as nothing touches. Closed contacts stiffen the system, so while there are any, the step is shorter: \f$\omega_\mathrm{max}^2\f$ is increased by the largest ratio of contact stiffness to mass of a node. If a stiff contact closes during a step, that step is repeated with the shorter length; afterwards the step grows back by at most 5 % per step.
 
 - For another fraction of the critical step, set e.g. `Solver.integrator.cflFactor = 0.5;`.
 - To give the time step in seconds, set e.g. `Solver.integrator.deltaTime = 1e-5;` and no `cflFactor`. This step stays constant, also with contact. A step above the critical one is unstable and causes a warning.

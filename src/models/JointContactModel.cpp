@@ -39,8 +39,8 @@ JointContactModel::JointContactModel
   using jive::implict::PropNames;
 
   jem::System::warn() << myName_ << " : " << TYPE_NAME
-                      << " is deprecated and will be removed in a future version. RodContact includes the contact "
-                         "between joints, so delete this model from the input.\n";
+                      << " is deprecated and will be removed in a future version. Use RodContact instead, which "
+                         "includes the contact between joints.\n";
 
   // Get the Properties associated with this model
   Properties myProps = props.findProps(myName_);

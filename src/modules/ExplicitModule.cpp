@@ -419,7 +419,8 @@ bool ExplicitModule::commit(const Properties &globdat)
   jem::System::info(myName_) << " ...Adapting time step size to " << dtime_ << "\n";
   if (dtime_ >= maxDtime_ && dtime_ > minDtime_)
     jem::System::info(myName_) << " !!! Largest allowed time step !!!\n";
-  // a step shortened by contact is not at the minimum, unless the contact asks for even less
+  // LeapFrog keeps minDtime_ at its step without contact, so a step shortened by contact lies below it. That is only
+  // worth a message if minDTime of the input holds the contact step back.
   const bool byContact = dtime_ >= contactDtime_ && contactDtime_ > getMinContactStep_();
   if (dtime_ <= minDtime_ && dtime_ < maxDtime_ && !byContact)
     jem::System::info(myName_) << " !!! Smallest allowed time step !!!\n";
@@ -937,6 +938,14 @@ double ExplicitModule::getContactStep_(const Properties &globdat)
   if (mode_ == CONSISTENT && !sparse)
     throw jem::IllegalInputException(getContext(), "contact time step: the consistent mass needs a sparse matrix");
 
+  // consistent mass of two-node elements: at least half of its diagonal, so 2 / diagonal is a safe inverse mass
+  Vector massDiag;
+  if (sparse)
+  {
+    massDiag.resize(dofs_->dofCount());
+    sparse->getDiagonal(massDiag);
+  }
+
   // omega^2 of the contacts: largest stiffness / mass
   double omega2 = 0.;
   for (idx_t idof = 0; idof < contactStiff_.size(); idof++)
@@ -945,18 +954,10 @@ double ExplicitModule::getContactStep_(const Properties &globdat)
       continue;
 
     double invMass = 0.;
-    if (mode_ != CONSISTENT)
+    if (!sparse)
       invMass = massInv_[idof];
-    else
-    {
-      // consistent mass of two-node elements: at least half of its diagonal
-      const IdxVector rowOffsets(sparse->getRowOffsets());
-      const IdxVector colIndices(sparse->getColumnIndices());
-      const Vector values(sparse->getValues());
-      for (idx_t k = rowOffsets[idof]; k < rowOffsets[idof + 1]; k++)
-        if (colIndices[k] == idof && values[k] > 0.)
-          invMass = 2. / values[k];
-    }
+    else if (massDiag[idof] > 0.)
+      invMass = 2. / massDiag[idof];
     omega2 = jem::max(omega2, contactStiff_[idof] * invMass);
   }
 

@@ -105,14 +105,14 @@ void LeapFrogModule::solve(const Properties &info, const Properties &globdat)
     fres = getEndForce_(fint, fext, globdat);
     getAcce(a_new, cons_, fres, globdat);
 
-    // a contact closed that is much too stiff for this step: take the step again, shorter
+    // a contact closed that is much too stiff for this step: take the step again from t_n, shorter
     const double contactStep = getContactStep_(globdat);
     if (dtime_ <= REDO_FACTOR * contactStep)
       break;
 
     dtime_ = contactStep;
     contactDtime_ = contactStep;
-    Globdat::advanceTime(dtime_, globdat); // from t_n
+    Globdat::advanceTime(dtime_, globdat); // t_{n+1} = t_n + the shorter step
     Globdat::getVariables(globdat).set(jive::implict::PropNames::DELTA_TIME, dtime_);
   }
 
@@ -159,7 +159,7 @@ void LeapFrogModule::configure(const Properties &props, const Properties &globda
     throw jem::IllegalInputException(getContext(), "no time step: set deltaTime, or a cflFactor above 0");
 
   Super::configure(props, globdat);
-  // no error estimate: keep the step constant
+  // no error estimate: no step size control (only contact shortens the step)
   minDtime_ = dtime_;
   maxDtime_ = dtime_;
 

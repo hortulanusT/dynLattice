@@ -68,14 +68,14 @@ using jive::util::XTable;
 /// The RodContactModel implements contact mechanics between rod elements using
 /// penalty-based formulations. It supports both segment-to-segment and node-to-segment
 /// contact types with automatic contact detection, blacklist filtering, and
-/// configurable penalty parameters.
+/// penalty parameters.
 ///
 /// Features:
 /// - Segment-to-segment (STS) and node-to-segment (NTS) contact formulations
 /// - Automatic contact pair detection and filtering
 /// - Blacklist system to exclude initial contacts
 /// - Joints are not stiffer than the nodes inside a rod
-/// - Configurable penalty parameters for different contact types
+/// - One penalty parameter (different values for the two contact types make the energy jump)
 /// - Rod radius specification for contact detection
 /// - Verbose output options for debugging
 class RodContactModel : public Model
@@ -184,9 +184,10 @@ class RodContactModel : public Model
   /// @details The energy of a term is 1/2 k g^2 with the gap g; half of it goes to each rod, and
   /// within a rod to the two nodes with the shape functions at the contact point.
   ///
-  /// At a joint, all its elements find the same contact at the shared node. These repeats are subtracted
-  /// (inclusion-exclusion), so a joint counts like a node inside a rod, however many rods meet there. Every
-  /// term depends on a distance only, so the contact stays conservative and without jumps.
+  /// At a joint, every element finds the contact at the shared node. The springs beyond the two of a node inside
+  /// a rod are subtracted (inclusion-exclusion, see getJointShare_), so a joint is no stiffer than such a node,
+  /// however many rods meet there. Every term depends on a distance only, so the contact stays conservative and
+  /// without jumps.
   /// The closed contacts replace the stored list (contactsA_, contactsB_).
   virtual void computeContacts_(double &energy,
                                 Vector &nodeEnergy,
@@ -227,7 +228,7 @@ class RodContactModel : public Model
   /// @brief Get the closest coordinate on the main element to the secondary point
   /// @param[in] posS  Secondary point
   /// @param[in] possM  Main element positions
-  /// @return Coordinate on the main element
+  /// @return Coordinate on the main element, at most 1 in size (-1 or 1: an end)
   virtual double getClosestPoint_(const Vector &posS,
                                   const Matrix &possM) const;
 
@@ -271,9 +272,9 @@ class RodContactModel : public Model
   /// @param[in] iRod  Rod index
   bool nodeInRod_(const idx_t inode, const idx_t iRod) const;
 
-  /// @brief Share of a contact at a node that is a repeat, for the contact with another element
-  /// @details (n - 2) / n if n > 2 elements at the node are paired with that element, else 0. Elements
-  /// that are not paired with it (connected to its rod, or blacklisted) repeat nothing.
+  /// @brief Share of the node's contact with another element that each element at the node subtracts
+  /// @details (n - 2) / n, where n counts the elements at the node that are paired with that element (see
+  /// isPaired_); 0 if n <= 2.
   /// @param[in] inode  Node index
   /// @param[in] jElem  Index of the other element
   double getJointShare_(const idx_t inode, const idx_t jElem) const;
@@ -282,6 +283,11 @@ class RodContactModel : public Model
   /// @param[in] iElem  Element index
   /// @param[in] jElem  Index of the other element
   bool isPaired_(const idx_t iElem, const idx_t jElem) const;
+
+  /// @brief Whether an element has a node on a rod (then it can not touch that rod)
+  /// @param[in] iElem  Element index
+  /// @param[in] iRod  Rod index
+  bool elemTouchesRod_(const idx_t iElem, const idx_t iRod) const;
 
   /// @brief Fill the cache of translational dof indices of the rod nodes (see nodeDofs_)
   void updNodeDofs_() const;

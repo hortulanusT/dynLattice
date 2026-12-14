@@ -116,7 +116,7 @@ class ExplicitModule : public SolverModule
   static const char *MASS_MATRIX; ///< globdat key of the published mass matrix
   static const char *MASS_TYPE;   ///< Mass of the rods: "lumped" (default) or "consistent"
   static const char *CFL_FACTOR;  ///< Time step as a fraction of the stability limit (0: off)
-  static const double CFL_DEFAULT; ///< 0.8
+  static const double CFL_DEFAULT; ///< Default cflFactor
   static const double CONTACT_GROWTH; ///< Largest growth per step of the step limited by contact
   /// @}
 
