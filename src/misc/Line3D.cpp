@@ -261,6 +261,14 @@ void Line3D::getGeneralisedShapeFunctions(const Quadix &genShapes,
   }
 }
 
+double Line3D::getTwist() const
+{
+  double twist = norm2(relRotIJ_);
+  for (idx_t iNode = 0; iNode < nodeCount(); iNode++)
+    twist = jem::max(twist, norm2(nodeLocalRotVecs_[iNode]));
+  return twist;
+}
+
 //------------------------------------------------------
 // private helper functions
 //------------------------------------------------------

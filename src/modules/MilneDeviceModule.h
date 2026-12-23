@@ -25,7 +25,7 @@
 /// The module supports both first-order (Euler implicit) and second-order
 /// (trapezoidal rule) Adams-Moulton correctors.
 ///
-/// Stable up to omega dt = 1. The step is limited to cflFactor / omega (default 0.8, 0: no limit).
+/// Stable up to omega dt = 1. The step is limited to cflFactor / omega (default 0.9, 0: no limit).
 ///
 /// @see [Milne (1926)](https://doi.org/10.1080/00029890.1926.11986619)
 class MilneDeviceModule : public ExplicitModule

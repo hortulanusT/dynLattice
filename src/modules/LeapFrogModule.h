@@ -19,7 +19,7 @@
 /// The time step:
 /// - `cflFactor` set: cflFactor x critical step, shorter while contacts are closed
 /// - only `deltaTime` set: constant, deltaTime
-/// - neither: as with cflFactor = 0.8
+/// - neither: as with cflFactor = 0.9
 /// @see [Leap-frog integration](https://en.wikipedia.org/wiki/Leapfrog_integration)
 class LeapFrogModule : public ExplicitModule
 {

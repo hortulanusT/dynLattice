@@ -35,6 +35,16 @@ Rod A of test 3a alone meets a rigid plate on the symmetry plane instead of rod 
 ![Test 3c, figure b](contact3c_b_result.png)
 ![Test 3c, figure c](contact3c_c_result.png)
 
+## Test 3d
+Rod A of test 3a hits rod B, which is at rest and is thrown against a rigid plate. Both penalties are `"auto"`. Contact force over overlap must be the stiffness from Hertz theory, 0.75 E* R, for the two rods, and twice that for the rod and the plate.
+
+![Test 3d Results](contact3d_result.png)
+
+## Test 3e
+Test 3a with the default time step. In a stiff contact, a step that is only stable is too long: the rods would rebound with several times their energy. The step is therefore also limited by the contact alone, and the energy must stay within 5 %.
+
+![Test 3e Results](contact3e_result.png)
+
 ## Test 4a
 A rigid striker (`ImpactBC`) with the mass of the rod hits the free end of an elastic rod, which is clamped at the other end. Until the wave in the rod returns from the clamp after 2 L / c, the rod resists with E A / c times the velocity of its tip, so the striker slows down as exp(-t c / L) (left, dashed). The energy is kept over the whole run (right).
 

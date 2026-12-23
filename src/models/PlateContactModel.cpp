@@ -7,6 +7,7 @@
 #include "models/PlateContactModel.h"
 #include "models/SpecialCosseratRodModel.h"
 #include "utils/SolverNames.h"
+#include "utils/helpers.h"
 
 #include <jem/base/ClassTemplate.h>
 #include <jem/base/IllegalInputException.h>
@@ -231,7 +232,8 @@ void PlateContactModel::initPlate_
 
   plate.width = 0.;
   props.get(dofName, DOF_PROP);
-  props.get(plate.penalty, PENALTY_PROP);
+  // rigid nodes (touches) have no radius, so they need a number
+  plate.penalty = jive_helpers::getPenalty(props, PENALTY_PROP, props.contains(TOUCHES_PROP) ? 0. : radius_, true, globdat);
   props.find(offset, OFFSET_PROP);
   if (props.find(plate.width, WIDTH_PROP, 0., NAN))
     plateConf.set(WIDTH_PROP, plate.width);

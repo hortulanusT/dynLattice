@@ -5,6 +5,10 @@
  *
  */
 #include "utils/helpers.h"
+#include "utils/SolverNames.h"
+
+#include <jem/base/IllegalInputException.h>
+#include <jem/base/ObjectTraits.h>
 
 namespace
 {
@@ -500,5 +504,30 @@ void linkDofs(jive::util::Constraints &cons, const idx_t idof, const idx_t jdof,
   }
 
   cons.addConstraint(idof, jdof, coeff);
+}
+
+double getPenalty(const jem::util::Properties &props, const String &name, const double radius, const bool rigid,
+                  const jem::util::Properties &globdat)
+{
+  jem::Ref<jem::Object> value;
+  String word;
+  props.get(value, name);
+  if (!(jem::ObjectTraits<String>::toValue(word, value) && word == "auto"))
+  {
+    double penalty;
+    props.get(penalty, name);
+    return penalty;
+  }
+
+  double modulus = NAN;
+  globdat.find(modulus, SolverNames::CONTACT_MODULUS);
+  if (std::isnan(modulus))
+    throw jem::IllegalInputException(props.getName(), "penalty = \"auto\" needs a lattice listed before, with young and "
+                                                      "poisson_ratio (or shear_modulus) of its material");
+  if (radius <= 0.)
+    throw jem::IllegalInputException(props.getName(), "penalty = \"auto\" needs a contact radius");
+
+  const double eStar = rigid ? modulus : modulus / 2.;
+  return 0.75 * eStar * radius;
 }
 } // namespace jive_helpers

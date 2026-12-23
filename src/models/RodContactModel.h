@@ -87,7 +87,7 @@ class RodContactModel : public Model
   /// @name Property identifiers
   /// @{
   static const char *TYPE_NAME;        ///< Model type name
-  static const char *PENALTY_PROP;     ///< General penalty property
+  static const char *PENALTY_PROP;     ///< General penalty property (number or "auto")
   static const char *PENALTY_STS_PROP; ///< Segment-to-segment penalty property
   static const char *PENALTY_NTS_PROP; ///< Node-to-segment penalty property
   static const char *RADIUS_PROP;      ///< Rod radius property

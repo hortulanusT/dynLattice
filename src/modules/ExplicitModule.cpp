@@ -39,7 +39,8 @@ const char *ExplicitModule::ROT_SCALE = "rotationScale";
 const char *ExplicitModule::MASS_MATRIX = "explicitMass";
 const char *ExplicitModule::MASS_TYPE = "mass";
 const char *ExplicitModule::CFL_FACTOR = "cflFactor";
-const double ExplicitModule::CFL_DEFAULT = 0.8;
+const double ExplicitModule::CFL_DEFAULT = 0.9;
+const double ExplicitModule::CONTACT_FACTOR = 0.4;
 const double ExplicitModule::CONTACT_GROWTH = 1.05;
 
 //-----------------------------------------------------------------------
@@ -966,7 +967,9 @@ double ExplicitModule::getContactStep_(const Properties &globdat)
     return noLimit;
 
   // the highest frequency of rods and contact together is at most sqrt(omega_rods^2 + omega_contact^2)
-  const double limit = cflFactor_ * critDtime_ / sqrt(1. + omega2 / (omegaMax_ * omegaMax_));
+  // for a stable step; the second limit gives a stiff contact about four steps per hit, to keep the energy
+  const double limit = jem::min(cflFactor_ * critDtime_ / sqrt(1. + omega2 / (omegaMax_ * omegaMax_)),
+                                CONTACT_FACTOR * 2. / sqrt(omega2));
   const double minStep = getMinContactStep_();
 
   if (limit < minStep && !contactWarned_)

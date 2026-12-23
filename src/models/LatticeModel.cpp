@@ -5,6 +5,8 @@
  */
 
 #include "models/LatticeModel.h"
+#include "materials/ElasticRodMaterial.h"
+#include "utils/SolverNames.h"
 #include "utils/testing.h"
 #include <jem/base/ClassTemplate.h>
 #include <jive/app/Names.h>
@@ -88,6 +90,19 @@ LatticeModel::LatticeModel
   // dof names of the rods, for the momenta
   childConf.find(transDofs_, TRANS_DOF_NAMES);
   childConf.find(rotDofs_, ROT_DOF_NAMES);
+
+  // contact modulus of the rods, for contact models with penalty = "auto"
+  const Properties material = childConf.findProps("material");
+  double modulus = NAN;
+  double young;
+  double shear;
+  if (material.find(young, ElasticRodMaterial::YOUNGS_MODULUS) && material.find(shear, ElasticRodMaterial::SHEAR_MODULUS))
+  {
+    const double nu = young / (2. * shear) - 1.;
+    if (jem::numeric::abs(nu) < 1.)
+      modulus = young / (1. - nu * nu);
+  }
+  globdat.set(SolverNames::CONTACT_MODULUS, modulus);
 
   JEM_PRECHECK2(children_.size() > 0, jem::makeCString(String::format("No childrens with prefix '%s' found!", prefix)));
 

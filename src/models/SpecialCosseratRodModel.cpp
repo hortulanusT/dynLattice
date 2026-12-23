@@ -42,6 +42,7 @@ const char *SpecialCosseratRodModel::GIVEN_DIRS = "given_dir_dirs";
 const char *SpecialCosseratRodModel::HINGES = "hinges";
 const idx_t SpecialCosseratRodModel::TRANS_DOF_COUNT = 3;
 const idx_t SpecialCosseratRodModel::ROT_DOF_COUNT = 3;
+const double SpecialCosseratRodModel::TWIST_LIMIT = 170.;
 const Slice SpecialCosseratRodModel::TRANS_PART = jem::SliceFromTo(0, TRANS_DOF_COUNT);
 const Slice SpecialCosseratRodModel::ROT_PART = jem::SliceFromTo(TRANS_DOF_COUNT, TRANS_DOF_COUNT + ROT_DOF_COUNT);
 
@@ -432,6 +433,7 @@ bool SpecialCosseratRodModel::takeAction
 
   if (action == Actions::COMMIT)
   {
+    checkTwist_(globdat);
     material_->applyDeform();
 #ifndef NDEBUG
     energiesStored_ = true;
@@ -464,6 +466,15 @@ bool SpecialCosseratRodModel::takeAction
     vars.set("strainEnergy", E_strain);
     vars.set("dissipatedEnergy", E_diss);
 
+    return true;
+  }
+
+  if (action == Actions::SHUTDOWN)
+  {
+    if (twistedCount_ > 0)
+      jem::System::warn() << myName_ << " : the nodes of " << twistedCount_ << " element(s) were twisted by more than "
+                          << TWIST_LIMIT << " degrees, first at t = " << twistTime_
+                          << ". Do not trust the results after that without checking the energy\n";
     return true;
   }
 
@@ -676,6 +687,9 @@ void SpecialCosseratRodModel::initStrain_()
 
   matStrain0_.resize(dofCount, ipCount, elemCount);
   matStrain0_ = 0.;
+  elemTwist_.resize(elemCount);
+  isTwisted_.resize(elemCount);
+  isTwisted_ = false;
 
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
@@ -856,6 +870,7 @@ void SpecialCosseratRodModel::getStrains_(
 
   getTangents_(ipPhiP_, nodePhi_0, nodeU, ie);
   shapeK_->getRotationsAndGradients(ipLambda_, ipLambdaP_, grads, nodeLambda);
+  elemTwist_[ie] = shapeK_->getTwist();
 
   // material strains Gamma = Lambda^T phi' - Gamma_0, K = unskew(Lambda^T Lambda') - K_0 (CJ Eqs. 3.4, 3.5)
   for (idx_t ip = 0; ip < ipCount; ip++)
@@ -1533,6 +1548,24 @@ void SpecialCosseratRodModel::getPotentialEnergy_(XTable &energy_table, const Ve
         energy_table.addValue(inodes[iNode], jCol, shapes(iNode, ip) * weights[ip] * material_->getPotentialEnergy(ie, ip));
         table_weights[inodes[iNode]] = 1.;
       }
+    }
+  }
+}
+
+void SpecialCosseratRodModel::checkTwist_(const Properties &globdat)
+{
+  for (idx_t ie = 0; ie < rodElems_.size(); ie++)
+  {
+    if (isTwisted_[ie] || elemTwist_[ie] * 180. / M_PI < TWIST_LIMIT)
+      continue;
+
+    isTwisted_[ie] = true;
+    if (twistedCount_++ == 0)
+    {
+      globdat.find(twistTime_, Globdat::TIME);
+      jem::System::warn() << myName_ << " : the nodes of element " << allElems_.getElemID(rodElems_.getIndex(ie))
+                          << " are twisted by " << elemTwist_[ie] * 180. / M_PI << " degrees at t = " << twistTime_
+                          << ". At 180 degrees the energy jumps; use a finer mesh (reported once per rod)\n";
     }
   }
 }

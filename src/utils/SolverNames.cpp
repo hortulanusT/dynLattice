@@ -17,6 +17,7 @@ const char *SolverNames::ROT_DOFS = "RotDofs";
 const char *SolverNames::ROT_SHIFT = "RotShift";
 const char *SolverNames::LUMPED_MASS = "LumpedRodMass";
 const char *SolverNames::MAX_FREQUENCY = "MaxFrequency";
+const char *SolverNames::CONTACT_MODULUS = "ContactModulus";
 const char *SolverNames::CONTACT_STIFFNESS = "ContactStiffness";
 
 // actions

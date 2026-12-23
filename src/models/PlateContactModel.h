@@ -57,7 +57,7 @@ class PlateContactModel : public Model
   static const char *RADIUS_PROP;  ///< Contact radius of the rods
   static const char *DOF_PROP;     ///< Direction normal to a plate
   static const char *OFFSET_PROP;  ///< Distance of a plate surface beyond its nodes
-  static const char *PENALTY_PROP; ///< Penalty stiffness of a plate
+  static const char *PENALTY_PROP; ///< Penalty stiffness of a plate (number or "auto")
   static const char *WIDTH_PROP;   ///< Size of a plate in its plane (default: unbounded)
   static const char *TOUCHES_PROP; ///< Node group that a plate touches instead of the rods, without a radius
   static const char *TIED_PROP;    ///< Node group fixed to a plate, which it does not touch

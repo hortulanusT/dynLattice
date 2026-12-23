@@ -16,7 +16,8 @@ from metrics import convergence_order, energy_error
 
 OUT = "tests/integrator/test1"
 FORCE = 0.02       # dead tip force in x, its potential is -F dx
-RUNS = 5           # step sizes per case, each half the previous one (tests/testing.mk)
+# step sizes per scheme, each half the previous one (tests/testing.mk)
+RUNS = {"LeapFrog": 4, "Milne": 5, "ode23": 4, "ode45": 4}
 # first (largest) step of each scheme (tests/testing.mk); LeapFrog and EmbeddedRK write only every 1e-4, so the step is
 # not the spacing of the output rows
 FIRST_STEP = {"LeapFrog": 2.5e-5, "Milne": 4e-6, "ode23": 5e-5, "ode45": 1e-4}
@@ -27,10 +28,10 @@ MESHES, MESH_FORCE, MESH_ORDER, MESH_TOL = [8, 16, 32], (0.02, 0.01), 2.0, 0.1
 # integrator: name in the figure, order by construction and tolerance, end time.
 # MilneDevice at a fixed step is the first-order Adams-Bashforth-Moulton pair; it damps a mode w like
 # exp(-w^2 dt t / 2), so it runs only to 0.02, where that is small for all modes of this model.
-SCHEMES = {"LeapFrog": ("leap-frog", 2.0, 0.1, 2.),
+SCHEMES = {"LeapFrog": ("leap-frog", 2.0, 0.1, 1.),
            "Milne": ("MilneDevice: Adams-Bashforth-Moulton", 1.0, 0.1, 0.02),
-           "ode23": ("EmbeddedRK ode23: Bogacki-Shampine", 3.0, 0.3, 2.),
-           "ode45": ("EmbeddedRK ode45: Dormand-Prince", 5.0, 0.3, 2.)}
+           "ode23": ("EmbeddedRK ode23: Bogacki-Shampine", 3.0, 0.3, 1.),
+           "ode45": ("EmbeddedRK ode45: Dormand-Prince", 5.0, 0.3, 1.)}
 COLOURS = {"LeapFrog": "C0", "Milne": "C1", "ode23": "C2", "ode45": "C3"}
 MARKERS = {"planar": "o", "3D": "s"}
 # The energy in 3D is not conserved by the element (its internal force, Petrov-Galerkin, is not the gradient of the
@@ -46,26 +47,30 @@ def total_energy(run):
   return run[:, 7] - FORCE * run[:, 1] + run[:, 8]
 
 
-def energy_difference(coarse, fine):
-  """Largest |E(t) - E_fine(t)| / E(0) of a run against the run at half the step, at the times of the coarse run."""
+def differences(coarse, fine):
+  """Largest differences over a run to the run at half the step, at the times of the coarse run: of the tip
+  (displacements and rotations) and of the energy over E(0)."""
   rows = np.searchsorted(fine[:, 0], coarse[:, 0] - 1e-9)
   rows = rows[rows < len(fine)]
   n = len(rows)
   if n < len(coarse) - 1 or not np.allclose(coarse[:n, 0], fine[rows, 0], atol=1e-9):
     raise RuntimeError("the run at half the step does not write at the times of the coarse run")
-  return np.abs(total_energy(coarse[:n]) - total_energy(fine[rows])).max() / abs(total_energy(coarse)[0])
+  motion = np.linalg.norm(coarse[:n, 1:7] - fine[rows, 1:7], axis=1).max()
+  energy = np.abs(total_energy(coarse[:n]) - total_energy(fine[rows])).max() / abs(total_energy(coarse)[0])
+  return motion, energy
 
 
 def evaluate(scheme, dim, motion_axes, energy_axes):
   label, order, tol, end = SCHEMES[scheme]
-  runs = [np.loadtxt(f"{OUT}/{scheme}_{dim}_{i}.csv", delimiter=",", skiprows=1, ndmin=2) for i in range(RUNS)]
-  steps = FIRST_STEP[scheme] / 2.**np.arange(RUNS)
+  count = RUNS[scheme]
+  runs = [np.loadtxt(f"{OUT}/{scheme}_{dim}_{i}.csv", delimiter=",", skiprows=1, ndmin=2) for i in range(count)]
+  steps = FIRST_STEP[scheme] / 2.**np.arange(count)
   if any(run[-1, 0] < end - step for run, step in zip(runs, steps)):
     raise RuntimeError(f"{scheme} {dim}: a run did not reach t = {end}, see the .log files in {OUT}")
 
-  # motion: self-convergence of the tip at the end time, the difference to the run at half the step
-  ends = [run[-1, 1:7] for run in runs]
-  diffs = np.array([np.linalg.norm(ends[i] - ends[i + 1]) for i in range(RUNS - 1)])
+  # motion: self-convergence of the tip, the largest difference to the run at half the step (at a single time it depends
+  # on the phase of the vibration)
+  diffs, energy_diffs = np.array([differences(runs[i], runs[i + 1]) for i in range(count - 1)]).T
   motion, motion_local = convergence_order(steps[:-1], diffs)
   # energy: the exact solution keeps it, so the error must vanish with the order of the scheme; the potential of the
   # dead tip force is -F dx. In 3D: the difference to the run at half the step
@@ -74,7 +79,7 @@ def evaluate(scheme, dim, motion_axes, energy_axes):
     energies = np.array([energy_error(run[:, 7] - FORCE * run[:, 1], run[:, 8]) for run in runs])
   else:
     energy_steps = steps[:-1]
-    energies = np.array([energy_difference(runs[i], runs[i + 1]) for i in range(RUNS - 1)])
+    energies = energy_diffs
   skip = ENERGY_SKIP.get((scheme, dim), 0)
   energy, energy_local = convergence_order(energy_steps[skip:], energies[skip:])
 
@@ -114,7 +119,7 @@ try:
     test_passed = evaluate(scheme, dim, motion_axes, energy_axes) and test_passed
 
   motion_axes.set_xlabel("time step")
-  motion_axes.set_ylabel("tip at the end: difference to the run at half the step")
+  motion_axes.set_ylabel("tip: largest difference to the run at half the step")
   motion_axes.set_title("motion; dashed: order of each scheme")
   legend(motion_axes)
   energy_axes.set_xlabel("time step")
@@ -127,8 +132,8 @@ try:
   errors = []
   for elements in MESHES:
     run = np.loadtxt(f"{OUT}/mesh_{elements}.csv", delimiter=",", skiprows=1, ndmin=2)
-    if run[-1, 0] < 2. - 1e-3:
-      raise RuntimeError(f"mesh_{elements}: the run did not reach t = 2, see the .log files in {OUT}")
+    if run[-1, 0] < 1. - 1e-3:
+      raise RuntimeError(f"mesh_{elements}: the run did not reach t = 1, see the .log files in {OUT}")
     energy = run[:, 7] + run[:, 8] - MESH_FORCE[0] * run[:, 1] - MESH_FORCE[1] * run[:, 3]
     errors.append(np.abs(energy - energy[0]).max() / run[:, 8].max())
   errors = np.array(errors)

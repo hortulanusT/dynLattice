@@ -152,6 +152,7 @@ class SpecialCosseratRodModel : public Model
   /// @{
   static const idx_t TRANS_DOF_COUNT; ///< Number of translational DOFs
   static const idx_t ROT_DOF_COUNT;   ///< Number of rotational DOFs
+  static const double TWIST_LIMIT;    ///< Warn above this rotation between the nodes of an element [degrees]
   static const Slice TRANS_PART;      ///< Translational DOF slice
   static const Slice ROT_PART;        ///< Rotational DOF slice
   /// @}
@@ -410,6 +411,10 @@ class SpecialCosseratRodModel : public Model
                         const Vector &disp,
                         const IdxVector &inodes) const;
 
+  /// @brief Warn once if the nodes of an element are twisted by more than TWIST_LIMIT against each other
+  /// @param[in] globdat  Global data container
+  void checkTwist_(const Properties &globdat);
+
   /// @brief Calculate the potential and dissipated energy of the rod in a single pass
   /// @param[out] E_pot  Potential energy value (output)
   /// @param[out] E_diss  Dissipated energy value (output)
@@ -464,6 +469,12 @@ class SpecialCosseratRodModel : public Model
   bool staticRun_;      ///< A tangent was requested: rotations are evaluated in the reduced chart
   Vector rotShift_;     ///< Static runs: total minus reduced rotation vector, per dof (SolverNames::ROT_SHIFT)
   Vector thickFact_;    ///< Thickening factors
+
+  mutable Vector elemTwist_; ///< Largest rotation between the nodes of every element, of the last strain evaluation [rad]
+  Array<bool> isTwisted_;    ///< Elements that were above TWIST_LIMIT
+  idx_t twistedCount_ = 0;   ///< Their number
+  double twistTime_ = 0.;    ///< Time of the first one
+
   Vector materialYDir_; ///< Material y-direction
 
   IdxVector givenNodes_; ///< Nodes with given directions
