@@ -11,6 +11,7 @@
 #include <jem/base/ClassTemplate.h>
 #include <jem/base/IllegalInputException.h>
 #include <jem/base/System.h>
+#include <jem/numeric/utilities.h>
 #include <jem/util/ArrayBuffer.h>
 #include <jem/util/Event.h>
 #include <jive/fem/ElementGroup.h>
@@ -25,7 +26,6 @@
 using jem::ALL;
 using jem::newInstance;
 using jem::util::ArrayBuffer;
-using jive::Matrix;
 using jive::StringVector;
 using jive::fem::ElementGroup;
 using jive::fem::ElementSet;
@@ -52,6 +52,9 @@ const char *PlateContactModel::RADIUS_PROP = "radius";
 const char *PlateContactModel::DOF_PROP = "dof";
 const char *PlateContactModel::OFFSET_PROP = "offset";
 const char *PlateContactModel::PENALTY_PROP = "penalty";
+const char *PlateContactModel::WIDTH_PROP = "width";
+const char *PlateContactModel::TOUCHES_PROP = "touches";
+const char *PlateContactModel::TIED_PROP = "tied";
 
 //-----------------------------------------------------------------------
 //   constructor
@@ -223,24 +226,34 @@ void PlateContactModel::initPlate_
   const String context = getContext() + ", plate '" + plate.name + "'";
   Properties plateConf = conf;
   String dofName;
+  String groupName;
   double offset = 0.;
 
+  plate.width = 0.;
   props.get(dofName, DOF_PROP);
   props.get(plate.penalty, PENALTY_PROP);
   props.find(offset, OFFSET_PROP);
+  if (props.find(plate.width, WIDTH_PROP, 0., NAN))
+    plateConf.set(WIDTH_PROP, plate.width);
   plateConf.set(DOF_PROP, dofName);
   plateConf.set(PENALTY_PROP, plate.penalty);
   plateConf.set(OFFSET_PROP, offset);
   plate.warned = false;
 
   // the translational dofs are the first types, in the order of the space directions
-  plate.axis = dofs_->findType(dofName);
-  if (plate.axis < 0 || plate.axis >= allNodes_.rank())
+  const idx_t rank = allNodes_.rank();
+  const idx_t axis = dofs_->findType(dofName);
+  if (axis < 0 || axis >= rank)
     throw jem::IllegalInputException(context, "dof must be a displacement; list this model after the lattice");
 
-  Matrix coords(allNodes_.rank(), allNodes_.size());
+  // the normal first; the other directions matter only at the edges
+  plate.dirs.resize(plate.width > 0. ? rank : idx_t(1));
+  for (idx_t i = 0; i < plate.dirs.size(); i++)
+    plate.dirs[i] = (axis + i) % rank;
+
+  Matrix coords(rank, allNodes_.size());
   allNodes_.getCoords(coords);
-  const Vector x(coords(plate.axis, ALL));
+  const Vector x(coords(axis, ALL));
 
   // the plate nodes, which must lie in a plane
   plate.group.ref(NodeGroup::get(plate.name, allNodes_, globdat, context).getIndices().clone());
@@ -253,37 +266,68 @@ void PlateContactModel::initPlate_
     throw jem::IllegalInputException(context, "the nodes do not lie in a plane");
   const double xPlate = 0.5 * (xMin + xMax);
 
-  // all other rod nodes, and on which side of the plate they are
+  // on which side of the plate the rods are
   IdxVector isChecked(isRodNode.clone());
   isChecked[plate.group] = 0;
-  ArrayBuffer<idx_t> nodes;
   double distance = 0.;
   for (idx_t inode = 0; inode < allNodes_.size(); inode++)
     if (isChecked[inode])
-    {
-      nodes.pushBack(inode);
       distance += x[inode] - xPlate;
-    }
   if (jem::isTiny(distance))
     throw jem::IllegalInputException(context, "the lattice is on neither side");
-
   plate.side = distance > 0. ? 1. : -1.;
-  plate.surface = xPlate - plate.side * offset;
+
+  // the nodes to check: all other rod nodes, or those of a given group, which have no radius
+  plate.radius = radius_;
+  if (props.find(groupName, TOUCHES_PROP))
+  {
+    plateConf.set(TOUCHES_PROP, groupName);
+    isChecked = 0;
+    isChecked[NodeGroup::get(groupName, allNodes_, globdat, context).getIndices()] = 1;
+    plate.radius = 0.;
+  }
+  if (props.find(groupName, TIED_PROP))
+  {
+    plateConf.set(TIED_PROP, groupName);
+    isChecked[NodeGroup::get(groupName, allNodes_, globdat, context).getIndices()] = 0;
+  }
+  ArrayBuffer<idx_t> nodes;
+  for (idx_t inode = 0; inode < allNodes_.size(); inode++)
+    if (isChecked[inode])
+      nodes.pushBack(inode);
   plate.nodes.ref(nodes.toArray().clone());
-  plate.nodeCoords.ref(Vector(x[plate.nodes]));
+
+  // initial coordinates: middle of the surface and the nodes to check
+  plate.center.resize(plate.dirs.size());
+  plate.nodeCoords.resize(plate.dirs.size(), plate.nodes.size());
+  plate.center[0] = xPlate - plate.side * offset;
+  for (idx_t i = 0; i < plate.dirs.size(); i++)
+  {
+    const Vector xi(coords(plate.dirs[i], ALL));
+    if (i > 0)
+      plate.center[i] = sum(Vector(xi[plate.group])) / plate.group.size();
+    plate.nodeCoords(i, ALL) = xi[plate.nodes];
+  }
 
   jem::System::info(myName_) << myName_ << " : plate '" << plate.name << "' with " << plate.group.size()
-                             << " nodes, surface at " << dofName << " = " << plate.surface << "\n";
-
-  for (double xNode : plate.nodeCoords)
-    if (plate.side * (xNode - plate.surface) < -1e-3 * radius_)
-      throw jem::IllegalInputException(context, "rod nodes lie behind the surface; check its offset");
+                             << " nodes, surface at " << dofName << " = " << plate.center[0] << "\n";
 
   // an overlap at the start is released at once
   idx_t overlaps = 0;
-  for (double xNode : plate.nodeCoords)
-    if (plate.side * (xNode - plate.surface) < (1. - 1e-3) * radius_)
+  for (idx_t k = 0; k < plate.nodes.size(); k++)
+  {
+    bool beside = false;
+    for (idx_t i = 1; i < plate.dirs.size(); i++)
+      beside = beside || jem::numeric::abs(plate.nodeCoords(i, k) - plate.center[i]) > 0.5 * plate.width;
+    if (beside)
+      continue;
+
+    const double height = plate.side * (plate.nodeCoords(0, k) - plate.center[0]);
+    if (height < -1e-3 * radius_)
+      throw jem::IllegalInputException(context, "rod nodes lie behind the surface; check its offset");
+    if (height < plate.radius - 1e-3 * radius_)
       overlaps++;
+  }
   if (overlaps > 0)
     jem::System::warn() << myName_ << " : plate '" << plate.name << "' overlaps with " << overlaps
                         << " rod node(s) at the start and pushes them away; check its " << OFFSET_PROP << "\n";
@@ -306,67 +350,136 @@ void PlateContactModel::computeContacts_
   dofStiff_.resize(disp.size());
   dofStiff_ = 0.;
 
+  // per direction, the normal first: position, force, stiffness and tangent of a plate, contact direction of a node
+  double pos[3], plateForce[3], plateStiff[3], plateTang[3][3], n[3];
+  bool fixed[3]; // no plate dof can move, not even through a link
+
   for (Plate &plate : plates_)
   {
+    const idx_t dirCount = plate.dirs.size();
     const idx_t plateSize = plate.group.size();
-    bool held = true;  // every plate dof is constrained
-    bool fixed = true; // and none of them is linked to a dof that can move
-    double surface = plate.surface;
+    bool held = true; // every plate dof along the normal is constrained
+    bool anyFree = false;
 
-    for (idx_t idof : plate.dofs)
+    for (idx_t i = 0; i < dirCount; i++)
     {
-      surface += disp[idof] / plateSize;
-      held = held && cons_->isSlaveDof(idof);
-      fixed = fixed && cons_->isSlaveDof(idof) && cons_->masterDofCount(idof) == 0;
+      pos[i] = plate.center[i];
+      fixed[i] = true;
+      plateForce[i] = plateStiff[i] = 0.;
+      for (idx_t j = 0; j < dirCount; j++)
+        plateTang[i][j] = 0.;
+
+      for (idx_t p = 0; p < plateSize; p++)
+      {
+        const idx_t idof = plate.dofs(i, p);
+        pos[i] += disp[idof] / plateSize;
+        held = held && (i > 0 || cons_->isSlaveDof(idof));
+        fixed[i] = fixed[i] && cons_->isSlaveDof(idof) && cons_->masterDofCount(idof) == 0;
+      }
+      anyFree = anyFree || !fixed[i];
     }
 
-    idx_t touching = 0;
-    double plateForce = 0.; // on the plate, towards the side away from the lattice
+    bool touching = false;
 
-    for (idx_t i = 0; i < plate.nodes.size(); i++)
+    for (idx_t k = 0; k < plate.nodes.size(); k++)
     {
-      const idx_t idof = plate.nodeDofs[i];
-      const double penetration = radius_ - plate.side * (plate.nodeCoords[i] + disp[idof] - surface);
+      const double height = plate.side * (plate.nodeCoords(0, k) + disp[plate.nodeDofs(0, k)] - pos[0]);
+      double penetration = plate.radius - height;
 
       if (penetration <= 0.)
         continue;
 
-      const double force = plate.penalty * penetration;
-
-      energy_ += 0.5 * force * penetration;
-      nodeEnergy_[plate.nodes[i]] += 0.5 * force * penetration;
-      // as for a pair of nodes, a plate that can move doubles the stiffness that the time step sees
-      dofStiff_[idof] += (fixed ? 1. : 2.) * plate.penalty;
-      fint[idof] -= plate.side * force;
-      plateForce += plate.side * force;
-      if (mbld)
+      // beside the plate the closest point is on its edge: n from there to the node
+      double beside = 0.;
+      n[0] = plate.side;
+      for (idx_t i = 1; i < dirCount; i++)
       {
-        mbld->addValue(idof, idof, plate.penalty);
-        for (idx_t jdof : plate.dofs)
+        const double x = plate.nodeCoords(i, k) + disp[plate.nodeDofs(i, k)] - pos[i];
+        n[i] = jem::numeric::sign(jem::max(0., jem::numeric::abs(x) - 0.5 * plate.width), x);
+        beside += n[i] * n[i];
+      }
+      double turn = 0.; // penetration / distance, for the change of n in the tangent
+      if (beside > 0.)
+      {
+        n[0] *= jem::max(0., height);
+        const double distance = sqrt(n[0] * n[0] + beside);
+        penetration = plate.radius - distance;
+        if (penetration <= 0.)
+          continue;
+        turn = penetration / distance;
+        for (idx_t i = 0; i < dirCount; i++)
+          n[i] /= distance;
+      }
+      else // a node that came in from the side leaves there, not through the front
+        for (idx_t i = 1; i < dirCount; i++)
         {
-          mbld->addValue(idof, jdof, -plate.penalty / plateSize);
-          mbld->addValue(jdof, idof, -plate.penalty / plateSize);
+          const double x = plate.nodeCoords(i, k) + disp[plate.nodeDofs(i, k)] - pos[i];
+          const double depth = 0.5 * plate.width - jem::numeric::abs(x);
+          if (plate.radius + depth < penetration)
+          {
+            penetration = plate.radius + depth;
+            for (idx_t j = 0; j < dirCount; j++)
+              n[j] = 0.;
+            n[i] = jem::numeric::sign(1., x);
+          }
+        }
+
+      const double force = plate.penalty * penetration;
+      double nSum = 0.;
+      for (idx_t i = 0; i < dirCount; i++)
+        nSum += jem::numeric::abs(n[i]);
+
+      touching = true;
+      energy_ += 0.5 * force * penetration;
+      nodeEnergy_[plate.nodes[k]] += 0.5 * force * penetration;
+
+      for (idx_t i = 0; i < dirCount; i++)
+      {
+        const idx_t idof = plate.nodeDofs(i, k);
+        const double stiff = plate.penalty * jem::numeric::abs(n[i]) * nSum;
+
+        // as for a pair of nodes, a plate that can move doubles the stiffness that the time step sees
+        dofStiff_[idof] += (fixed[i] ? 1. : 2.) * stiff;
+        plateStiff[i] += stiff;
+        fint[idof] -= n[i] * force;
+        plateForce[i] += n[i] * force;
+
+        for (idx_t j = 0; mbld && j < dirCount; j++)
+        {
+          double tang = (1. + turn) * n[i] * n[j];
+          if (i == j && jem::numeric::abs(n[i]) > 0.)
+            tang -= turn;
+          tang *= plate.penalty;
+          plateTang[i][j] += tang;
+
+          mbld->addValue(idof, plate.nodeDofs(j, k), tang);
+          for (idx_t p = 0; p < plateSize; p++)
+          {
+            mbld->addValue(idof, plate.dofs(j, p), -tang / plateSize);
+            mbld->addValue(plate.dofs(i, p), plate.nodeDofs(j, k), -tang / plateSize);
+          }
         }
       }
-      touching++;
     }
 
-    if (touching == 0)
+    if (!touching)
       continue;
 
-    for (idx_t idof : plate.dofs)
-      fint[idof] += plateForce / plateSize;
-
-    if (!fixed)
-      for (idx_t idof : plate.dofs)
+    for (idx_t i = 0; i < dirCount; i++)
+      for (idx_t p = 0; p < plateSize; p++)
       {
-        dofStiff_[idof] += 2. * plate.penalty * touching / plateSize;
-        if (mbld)
-          for (idx_t jdof : plate.dofs)
-            mbld->addValue(idof, jdof, plate.penalty * touching / (plateSize * plateSize));
+        const idx_t idof = plate.dofs(i, p);
+        fint[idof] += plateForce[i] / plateSize;
+        if (!fixed[i])
+          dofStiff_[idof] += 2. * plateStiff[i] / plateSize;
+
+        for (idx_t j = 0; mbld && anyFree && j < dirCount; j++)
+          for (idx_t q = 0; q < plateSize; q++)
+            mbld->addValue(idof, plate.dofs(j, q), plateTang[i][j] / (plateSize * plateSize));
       }
 
-    if (!held && !plate.warned)
+    // a single node is a body of its own, as those of ImpactBC
+    if (!held && plateSize > 1 && !plate.warned)
     {
       jem::System::warn() << myName_ << " : plate '" << plate.name << "' is not held along its normal: the contact pushes "
                           << "its nodes away, and they can move apart (reported once)\n";
@@ -382,10 +495,16 @@ void PlateContactModel::updDofs_()
 {
   for (Plate &plate : plates_)
   {
-    plate.dofs.resize(plate.group.size());
-    dofs_->getDofIndices(plate.dofs, plate.group, plate.axis);
-    plate.nodeDofs.resize(plate.nodes.size());
-    dofs_->getDofIndices(plate.nodeDofs, plate.nodes, plate.axis);
+    // the first dof types are the displacements, in the order of the space directions
+    plate.dofs.resize(plate.dirs.size(), plate.group.size());
+    plate.nodeDofs.resize(plate.dirs.size(), plate.nodes.size());
+    for (idx_t i = 0; i < plate.dirs.size(); i++)
+    {
+      for (idx_t p = 0; p < plate.group.size(); p++)
+        plate.dofs(i, p) = dofs_->getDofIndex(plate.group[p], plate.dirs[i]);
+      for (idx_t k = 0; k < plate.nodes.size(); k++)
+        plate.nodeDofs(i, k) = dofs_->getDofIndex(plate.nodes[k], plate.dirs[i]);
+    }
   }
 
   dofsValid_ = true;

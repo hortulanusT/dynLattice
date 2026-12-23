@@ -20,7 +20,9 @@
 using jem::Array;
 using jem::idx_t;
 using jem::Ref;
+using jive::IdxMatrix;
 using jive::IdxVector;
+using jive::Matrix;
 using jive::Properties;
 using jive::String;
 using jive::Vector;
@@ -36,6 +38,9 @@ using jive::util::DofSpace;
 /// A rod node closer to the surface than the contact radius r gets the force k (r - d) along the normal, without
 /// friction. The nodes of the group share the opposite force, so it is part of their response. Checking the nodes is
 /// enough: a straight element between two nodes on one side of a plane does not cross it.
+/// With a width the plate is the front of a square block of that size, without rotation and without a back. d is the
+/// distance to the nearest point of its surface, also at the edges and sides: no jump of the energy when a node slides
+/// off. An edge can still cut into an element between its nodes.
 ///
 /// The model stands beside the lattice in the model list, after it: a plate acts on all rods of its element group,
 /// whichever lattice they belong to. LatticeModel resets the energy variables that this model adds to.
@@ -53,6 +58,9 @@ class PlateContactModel : public Model
   static const char *DOF_PROP;     ///< Direction normal to a plate
   static const char *OFFSET_PROP;  ///< Distance of a plate surface beyond its nodes
   static const char *PENALTY_PROP; ///< Penalty stiffness of a plate
+  static const char *WIDTH_PROP;   ///< Size of a plate in its plane (default: unbounded)
+  static const char *TOUCHES_PROP; ///< Node group that a plate touches instead of the rods, without a radius
+  static const char *TIED_PROP;    ///< Node group fixed to a plate, which it does not touch
   /// @}
 
   /// @brief Constructor
@@ -93,15 +101,17 @@ class PlateContactModel : public Model
   struct Plate
   {
     String name;        ///< Node group
-    idx_t axis;         ///< Dof type of the normal, also the space direction
+    IdxVector dirs;     ///< Space directions (= dof types) that matter: the normal, with a width also the others
     double side;        ///< +1 if the lattice is at larger coordinates than the plate, else -1
-    double surface;     ///< Initial coordinate of the surface along the axis
+    double width;       ///< Size in the plane, 0: unbounded
+    double radius;      ///< Contact radius of the checked nodes
     double penalty;     ///< Penalty stiffness
+    Vector center;      ///< Initial middle of the surface (per direction)
     IdxVector group;    ///< Nodes of the plate
-    IdxVector nodes;    ///< All other rod nodes, checked against the plate
-    Vector nodeCoords;  ///< Their initial coordinates along the axis
-    IdxVector dofs;     ///< Dofs of the plate nodes along the axis (see updDofs_)
-    IdxVector nodeDofs; ///< Dofs of the checked nodes along the axis (see updDofs_)
+    IdxVector nodes;    ///< Nodes checked against the plate
+    Matrix nodeCoords;  ///< Their initial coordinates (direction, node)
+    IdxMatrix dofs;     ///< Dofs of the plate nodes (direction, node), see updDofs_
+    IdxMatrix nodeDofs; ///< Dofs of the checked nodes (direction, node), see updDofs_
     bool warned;        ///< Whether a free plate was reported
   };
 

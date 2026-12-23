@@ -34,3 +34,15 @@ Rod A of test 3a alone meets a rigid plate on the symmetry plane instead of rod 
 ![Test 3c, figure a](contact3c_a_result.png)
 ![Test 3c, figure b](contact3c_b_result.png)
 ![Test 3c, figure c](contact3c_c_result.png)
+
+## Test 4a
+A rigid striker (`ImpactBC`) with the mass of the rod hits the free end of an elastic rod, which is clamped at the other end. Until the wave in the rod returns from the clamp after 2 L / c, the rod resists with E A / c times the velocity of its tip, so the striker slows down as exp(-t c / L) (left, dashed). The energy is kept over the whole run (right).
+
+![Test 4a, figure a](contact4a_a_result.png)
+![Test 4a, figure b](contact4a_b_result.png)
+
+## Test 4b
+A rigid plunger hits a rigid face, which is tied to the end of the same rod and three times lighter. After the elastic collision the plunger keeps half of its velocity and flies freely. The face starts with 1.5 times the velocity of the plunger, and the rod slows it down as the striker in test 4a (left, dashed). The energy is kept over the whole run, also when the two bodies meet again (right).
+
+![Test 4b, figure a](contact4b_a_result.png)
+![Test 4b, figure b](contact4b_b_result.png)

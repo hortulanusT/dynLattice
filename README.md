@@ -126,7 +126,6 @@ The documentation is also available as [GitHub Pages](https://hortulanust.github
     ├── contact/          ← Contact test cases
     ├── plastic/          ← Plasticity test cases
     ├── transient/        ← Transient analysis test cases
-    ├── docs/             ← Examples used in the documentation
     └── *.png             ← Result images from benchmark tests (ignored by git)
 ```
 
