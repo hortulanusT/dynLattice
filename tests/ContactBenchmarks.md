@@ -27,3 +27,10 @@ Two free joints of four struts each meet head-on. All element pairs at the two j
 ![Test 3b, figure a](contact3b_a_result.png)
 ![Test 3b, figure b](contact3b_b_result.png)
 ![Test 3b, figure c](contact3b_c_result.png)
+
+## Test 3c
+Rod A of test 3a alone meets a rigid plate on the symmetry plane instead of rod B. With twice the penalty of the rod contact, the plate acts on the tip exactly as rod B did, so the tip must move as in test 3a (left), with the same time steps and half the energy. The rod also flies sideways, which a plate without friction must not change. The plate reaction (middle) is part of the response of the plate's node group and gives the rod's change of momentum; the energy is kept (right).
+
+![Test 3c, figure a](contact3c_a_result.png)
+![Test 3c, figure b](contact3c_b_result.png)
+![Test 3c, figure c](contact3c_c_result.png)

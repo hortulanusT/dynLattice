@@ -29,6 +29,7 @@ void declareModels()
   ImpactModel::declare();             // Impact and contact mechanics
   RodContactModel::declare();         // Rod-to-rod contact
   JointContactModel::declare();       // Joint contact mechanics
+  PlateContactModel::declare();       // Contact with rigid plates
   MassModel::declare();               // Mass and inertia models
   SpringMassModel::declare();         // Spring-mass systems
   SymBCModel::declare();              // Symmetry boundary conditions
