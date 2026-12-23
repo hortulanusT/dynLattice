@@ -77,6 +77,16 @@ void LeapFrogModule::solve(const Properties &info, const Properties &globdat)
   {
     fres = getStartForce_(fint, fext, globdat);
     getAcce(a_old, cons_, fres, globdat);
+
+    // a contact that is closed already at the start must not open again within one long step
+    const double contactStep = getContactStep_(globdat);
+    if (dtime_ > contactStep)
+    {
+      dtime_ = contactStep;
+      contactDtime_ = contactStep;
+      Globdat::advanceTime(dtime_, globdat);
+      Globdat::getVariables(globdat).set(jive::implict::PropNames::DELTA_TIME, dtime_);
+    }
   }
 
   while (true)

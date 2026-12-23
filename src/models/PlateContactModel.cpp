@@ -275,6 +275,10 @@ void PlateContactModel::initPlate_
   jem::System::info(myName_) << myName_ << " : plate '" << plate.name << "' with " << plate.group.size()
                              << " nodes, surface at " << dofName << " = " << plate.surface << "\n";
 
+  for (double xNode : plate.nodeCoords)
+    if (plate.side * (xNode - plate.surface) < -1e-3 * radius_)
+      throw jem::IllegalInputException(context, "rod nodes lie behind the surface; check its offset");
+
   // an overlap at the start is released at once
   idx_t overlaps = 0;
   for (double xNode : plate.nodeCoords)
