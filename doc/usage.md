@@ -21,19 +21,21 @@ The next step is to create the needed files, starting with the geometry file, in
 
 Now, we need to create our property file with model inputs. For our case, it can be found in `tests/transient/test1.pro` and will be explained line-by-line in the following. Note that the file contains include statements for three other input files: `input.pro`, `model.pro` and `output.pro`. Some of the contents of these included files are overwritten in `test1.pro` after the `include` statements. A detailed overview over the properties and their effects can be found in \ref prop1
 
-# Example 2: dynamic crush of a re-entrant honeycomb lattice
-As a second, more involved example, `tests/docs/test2.pro` is laid out, adapted from [Gärtner et al. (2025)](https://doi.org/10.1016/j.ijimpeng.2025.105402).
+# Example 2: impact on a re-entrant honeycomb lattice
+The second, more involved example is `tests/transient/test4.pro`, adapted from the impact experiments in [Gärtner et al. (2025)](https://doi.org/10.1016/j.ijimpeng.2025.105402).
 
 ## Explanation
-Test 2 is adapted from the impact experiments in [Gärtner et al. (2025)](https://doi.org/10.1016/j.ijimpeng.2025.105402), which studies whether re-entrant (auxetic) honeycomb geometries actually help mitigate transmitted impact loads compared to conventional lattices. The lattice itself is a re-entrant honeycomb unit cell tiled 6×4 times, made of slender elasto-plastic steel rods, and repeats periodically in the horizontal direction so that it behaves as an effectively infinite strip in that direction, as shown below.
+The paper studies whether re-entrant (auxetic) honeycombs help to mitigate impact loads compared to conventional lattices. The lattice here is a re-entrant honeycomb of 6×4 cells, made of elasto-plastic steel rods. For a shorter run, cells and struts are twice as large as in the experiment, which keeps the relative density. The model is a slice of the 25 mm deep specimen, as thick as the struts (1.5 mm), and all masses are scaled accordingly.
 
-![Test 2 Geometry](test2_schematic.png)
+![Test 4 Geometry](test4_schematic.png)
 
-The top edge represents a rigid impactor: it carries an attached mass and is given an initial downward velocity of \f$v_0=70\f$ m/s, so it starts flying freely into the lattice below it. The bottom edge rests on a compliant support, modeled as a slender elastic spring rod representing the finite stiffness of the support/load-cell plate used in the experiments. Both edges are otherwise guided to move only vertically. Since the lattice walls come into contact with each other as the re-entrant cells collapse, rod self-contact is enabled. 
+A steel strike face lies on the lattice, and the top nodes under it are tied to it. An aluminium plunger starts 5 mm above and hits the face with \f$v_0=71\f$ m/s, with the mass and speed of the experiment. Both are rigid bodies that only move vertically and touch by contact, whose stiffness stands for that of the two bodies. The bottom edge rests on a slender elastic spring rod, which represents the finite stiffness of the base plate. The struts can touch each other as the cells collapse, so the contact between rods is enabled.
 
-The simulation runs until the impactor has moved down by half the lattice's height and its velocity becomes non-negative again, i.e. until the lattice has been crushed by about 50% and starts to rebound. Physically, a compressive wave runs down through the tiled unit cells, with plastic hinges forming at the rod junctions (visible as the brighter segments around the (elastic) joints) and the re-entrant cells drawing inward rather than bulging outward, which is the defining characteristic of auxetic geometries. Unlike Test 1, there is no direct literature data to compare to, but the corresponding publication [Gärtner et al. (2025)](https://doi.org/10.1016/j.ijimpeng.2025.105402) compares a similar (but larger) setup against Experiments and commercial FE-Engines; it primarily illustrates a more complex model setup, see \ref transientbenchmarks and \ref contactbenchmarks for validated benchmarks of the individual ingredients (contact, plasticity) used here.
+The first hit is short and elastic: the light face is thrown a few millimetres ahead, until the lattice has slowed it down and the plunger catches up. In the experiment the plunger can yield, which this elastic contact leaves out, so the real face should jump less. Both then crush the lattice to about half its height. Plastic hinges form next to the joints (bright in the animation) and the cells draw inward instead of bulging outward, which is the defining characteristic of auxetic geometries. The lattice then pushes both bodies back. The simulation ends when the plunger has left the face, with a gap of 1 mm.
 
-![Test 2 Animation (1 Frame ~ 1% Strain)](test2_animate.gif)
+![Test 4 Animation](test4_animate.gif)
+
+There is no data in literature for exactly this setup. The test checks the balance of energy and momentum, see \ref transientbenchmarks.
 
 ## Setup
-The workflow is the same as for \ref transient1 "Example 1": compile with `jive make`, then supply a geometry file (here `tests/docs/re-entrant.geo`, parameterized so the same file generates the honeycomb for any cell angle/aspect ratio/repetition count) and a property file (`tests/docs/test2.pro`, including `input.pro`, `model.pro` and `output.pro` from the same folder). A detailed, line-by-line overview of the properties can be found in \ref prop2.
+The workflow is the same as for \ref transient1 "Example 1": compile with `jive make`, then supply a geometry file (here `tests/transient/test4.geo`, which generates the honeycomb for any cell angle, aspect ratio and number of cells) and a property file (`tests/transient/test4.pro`). A detailed, line-by-line overview of the properties can be found in \ref prop2.

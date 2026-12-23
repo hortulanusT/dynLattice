@@ -505,7 +505,8 @@ void ElastoPlasticRodMaterial::applyDeform()
     {
       currElastStrain = currStrains_(ALL, ip, ielem) - currPlastStrains_(ALL, ip, ielem);
       currHardParams = currHardParams_(ALL, ip, ielem);
-      Super::getStress(currStress, currElastStrain);
+      getMaterialStiff(stiffWork_, ielem, ip); // stiffer in the edge elements
+      currStress = matvec_.matmul(stiffWork_, currElastStrain);
 
       energyHardPot_(ip, ielem) = 0.5 * dotProduct(currHardParams, matmul(materialH_, currHardParams));
       energyPot_(ip, ielem) = 0.5 * dotProduct(currElastStrain, currStress);
