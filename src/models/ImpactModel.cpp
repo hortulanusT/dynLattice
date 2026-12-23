@@ -10,6 +10,7 @@
 
 #include <jem/base/ClassTemplate.h>
 #include <jem/base/IllegalInputException.h>
+#include <jem/util/ArrayBuffer.h>
 #include <jive/algebra/MatrixBuilder.h>
 #include <jive/model/StateVector.h>
 
@@ -159,14 +160,13 @@ void ImpactModel::initBodies_
   StringVector names;
   String dofName;
 
-  Properties myConf = conf;
   XNodeSet nodes = XNodeSet::get(globdat, getContext());
   Ref<XDofSpace> dofs = XDofSpace::get(nodes.getData(), globdat);
 
   props.get(names, BODIES_PROP);
-  myConf.set(BODIES_PROP, names);
+  conf.set(BODIES_PROP, names);
   props.get(dofName, BODY_DOF_PROP);
-  myConf.set(BODY_DOF_PROP, dofName);
+  conf.set(BODY_DOF_PROP, dofName);
 
   axis_ = dofs_->findType(dofName);
   if (axis_ < 0 || axis_ >= nodes.rank())
@@ -174,8 +174,7 @@ void ImpactModel::initBodies_
 
   // the contact model gets the properties of the bodies as those of its plates
   Properties contactProps = props.makeProps("contact");
-  StringVector plates(names.size());
-  idx_t plateCount = 0;
+  jem::util::ArrayBuffer<String> plates;
 
   bodies_.resize(names.size());
   for (idx_t i = 0; i < names.size(); i++)
@@ -183,7 +182,7 @@ void ImpactModel::initBodies_
     Body &body = bodies_[i];
     const String context = getContext() + ", body '" + names[i] + "'";
     Properties bodyProps = props.getProps(names[i]);
-    Properties bodyConf = myConf.makeProps(names[i]);
+    Properties bodyConf = conf.makeProps(names[i]);
     Assignable<NodeGroup> group = jive::fem::newNodeGroup(ALL, nodes);
     String groupName;
     bool placed = false; // whether other nodes tell where the body is
@@ -233,7 +232,7 @@ void ImpactModel::initBodies_
     {
       bodyProps.set(PlateContactModel::DOF_PROP, dofName);
       contactProps.set(body.name, bodyProps);
-      plates[plateCount++] = body.name;
+      plates.pushBack(body.name);
     }
 
     jem::System::info(myName_) << myName_ << " : body '" << body.name << "' of mass " << body.mass << " at " << dofName
@@ -241,16 +240,17 @@ void ImpactModel::initBodies_
                                << body.tied.size() << " nodes tied to it\n";
   }
 
-  if (plateCount == 0)
+  if (plates.size() == 0)
     return;
 
   contactProps.set("type", PlateContactModel::TYPE_NAME);
-  contactProps.set(PlateContactModel::PLATES_PROP, StringVector(plates[jem::SliceTo(plateCount)]));
+  contactProps.set(PlateContactModel::PLATES_PROP, StringVector(plates.toArray().clone()));
   double radius;
   props.get(radius, PlateContactModel::RADIUS_PROP);
   contactProps.set(PlateContactModel::RADIUS_PROP, radius);
-  if (props.find(dofName, PlateContactModel::RODS_PROP))
-    contactProps.set(PlateContactModel::RODS_PROP, dofName);
+  String rods;
+  if (props.find(rods, PlateContactModel::RODS_PROP))
+    contactProps.set(PlateContactModel::RODS_PROP, rods);
 
   contact_ = jive::model::ModelFactory::newInstance("contact", conf, props, globdat);
 }

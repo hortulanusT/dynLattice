@@ -240,6 +240,7 @@ Module::Status ExplicitModule::init
   Globdat::initTime(globdat);
   Globdat::initStep(globdat);
   model_->takeAction(Actions::INIT, params, globdat);
+  StateVector::updateOld(dofs_, globdat); // cancel() goes back to this state if the first step is rejected
   updateMass_(globdat);
   logMaxFrequency_(globdat);
 
@@ -399,13 +400,11 @@ bool ExplicitModule::commit(const Properties &globdat)
 
   if (accept)
   {
-    dtime_ = dtime_next;
     params.clear();
     evalCommittedForce_(globdat);
     // contact limit: at once down with the contacts of this force evaluation, slowly up again, since a step that
     // changes back and forth with chattering contacts does not conserve energy
     contactDtime_ = jem::min(getContactStep_(globdat), CONTACT_GROWTH * contactDtime_);
-    dtime_ = jem::min(dtime_, contactDtime_);
     model_->takeAction(Actions::COMMIT, params, globdat);
     Globdat::commitStep(globdat);
     Globdat::commitTime(globdat);
@@ -413,18 +412,14 @@ bool ExplicitModule::commit(const Properties &globdat)
     publishCommittedForce_(globdat);
   }
   else
-  {
     dropCommittedForce_(globdat);
-    dtime_ = dtime_next;
-  }
+  dtime_ = jem::min(dtime_next, contactDtime_);
 
   jem::System::info(myName_) << " ...Adapting time step size to " << dtime_ << "\n";
   if (dtime_ >= maxDtime_ && dtime_ > minDtime_)
     jem::System::info(myName_) << " !!! Largest allowed time step !!!\n";
-  // LeapFrog keeps minDtime_ at its step without contact, so a step shortened by contact lies below it. That is only
-  // worth a message if minDTime of the input holds the contact step back.
-  const bool byContact = dtime_ >= contactDtime_ && contactDtime_ > getMinContactStep_();
-  if (dtime_ <= minDtime_ && dtime_ < maxDtime_ && !byContact)
+  // getMinContactStep_: minDTime of the input (LeapFrog sets minDtime_ to its step)
+  if (dtime_ <= getMinContactStep_() && dtime_ < maxDtime_)
     jem::System::info(myName_) << " !!! Smallest allowed time step !!!\n";
   Globdat::getVariables(globdat).set(jive::implict::PropNames::DELTA_TIME,
                                      dtime_);
@@ -966,8 +961,8 @@ double ExplicitModule::getContactStep_(const Properties &globdat)
   if (omega2 <= 0.)
     return noLimit;
 
-  // the highest frequency of rods and contact together is at most sqrt(omega_rods^2 + omega_contact^2)
-  // for a stable step; the second limit gives a stiff contact about four steps per hit, to keep the energy
+  // first limit: stable, as the highest frequency of rods and contact together is at most
+  // sqrt(omega_rods^2 + omega_contact^2); second limit: about four steps per hit of a stiff contact, to keep the energy
   const double limit = jem::min(cflFactor_ * critDtime_ / sqrt(1. + omega2 / (omegaMax_ * omegaMax_)),
                                 CONTACT_FACTOR * 2. / sqrt(omega2));
   const double minStep = getMinContactStep_();
@@ -980,6 +975,23 @@ double ExplicitModule::getContactStep_(const Properties &globdat)
   }
 
   return jem::max(limit, minStep);
+}
+
+//-----------------------------------------------------------------------
+//   limitStep_
+//-----------------------------------------------------------------------
+
+bool ExplicitModule::limitStep_(const Properties &globdat, const double factor)
+{
+  const double contactStep = getContactStep_(globdat);
+  if (dtime_ <= factor * contactStep)
+    return false;
+
+  dtime_ = contactStep;
+  contactDtime_ = contactStep;
+  Globdat::advanceTime(dtime_, globdat); // t_{n+1} = t_n + the shorter step
+  Globdat::getVariables(globdat).set(jive::implict::PropNames::DELTA_TIME, dtime_);
+  return true;
 }
 
 //-----------------------------------------------------------------------

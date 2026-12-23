@@ -67,23 +67,6 @@ RodContactModel::RodContactModel
     rodNodes_[iRod].ref(rodList_[iRod].getNodeIndices());
   }
 
-  // rods of every node (a joint node belongs to several rods), padded with -1
-  IdxVector rodCount(allNodes_.size());
-  rodCount = 0;
-  for (idx_t iRod = 0; iRod < rodNodes_.size(); iRod++)
-    for (idx_t inode : rodNodes_[iRod])
-      rodCount[inode]++;
-
-  nodeRods_.resize(max(rodCount), allNodes_.size());
-  nodeRods_ = -1;
-  rodCount = 0;
-  for (idx_t iRod = 0; iRod < rodNodes_.size(); iRod++)
-    for (idx_t inode : rodNodes_[iRod])
-    {
-      nodeRods_(rodCount[inode], inode) = iRod;
-      rodCount[inode]++;
-    }
-
   // the cached node dofs depend on the numbering of the DofSpace
   nodeDofsValid_ = false;
   jem::util::connect(dofs_->newSizeEvent, this, &RodContactModel::invalidateNodeDofs_);
@@ -93,7 +76,7 @@ RodContactModel::RodContactModel
   myProps.makeProps("shape").set("numPoints", allElems_.maxElemNodeCount());
   shape_ = newInstance<Line3D>("shape", myConf, myProps);
 
-  // rod and nodes of every element, and the rod elements at every node (see getJointShare_)
+  // rod and nodes of every element, and the rod elements at every node (a joint node belongs to several rods)
   elemRod_.resize(allElems_.size());
   elemRod_ = -1;
   elemNodes_.resize(shape_->nodeCount(), allElems_.size());
@@ -118,7 +101,7 @@ RodContactModel::RodContactModel
   for (idx_t iRod = 0; iRod < rodList_.size(); iRod++)
     for (idx_t iElem : rodList_[iRod].getIndices())
     {
-      allElems_.getElemNodes(inodes, iElem);
+      inodes = elemNodes_[iElem];
       for (idx_t inode : inodes)
       {
         nodeElems_(elemCount[inode], inode) = iElem;
@@ -611,9 +594,10 @@ void RodContactModel::computeContacts_
     nodeEnergy[nodes[1]] += 0.25 * (1. + u) * e;
   };
 
-  // for the time step: a spring k pulls the nodes with the weights h of the shape functions at its two ends
-  // (sum of |h| = 2). Node i gets 2 k |h_i|, the row sum of its stiffness, so omega^2 of the contacts is at most
-  // the largest nodeStiff / node mass (Gershgorin).
+  // for the time step: a contact spring k adds 2 k |h_i| to node i (h_i: weight of the node in the gap). This is the
+  // row sum of its stiffness, so omega^2 is at most the largest nodeStiff / node mass (Gershgorin).
+  // At joints, springs are subtracted (see below): there it is only an estimate. Adding them would make the step
+  // much too short.
   const auto addStiffness = [&nodeStiff](const IdxVector &nodes, const double u, const double k)
   {
     nodeStiff[nodes[0]] += (1. - u) * k;
@@ -689,13 +673,6 @@ void RodContactModel::computeContacts_
     allNodes_.getSomeCoords(possA, nodesA);
     allElems_.getElemNodes(nodesB, elementsB[iContact]);
     allNodes_.getSomeCoords(possB, nodesB);
-
-    if (nodesA[0] == nodesB[0] || nodesA[0] == nodesB[1] || nodesA[1] == nodesB[0] || nodesA[1] == nodesB[1]) // LATER higher order elements
-    {
-      if (verbose_)
-        jem::System::debug(myName_) << " > > Skipping contact between elements " << elementsA[iContact] << " and " << elementsB[iContact] << " (same nodes)\n";
-      continue;
-    }
 
     if (filterBlacklist_(elementsA[iContact], elementsB[iContact]))
     {
@@ -839,13 +816,6 @@ void RodContactModel::computeBlacklist_
     allNodes_.getSomeCoords(possA, nodesA);
     allElems_.getElemNodes(nodesB, elementsB[iContact]);
     allNodes_.getSomeCoords(possB, nodesB);
-
-    if (nodesA[0] == nodesB[0] || nodesA[0] == nodesB[1] || nodesA[1] == nodesB[0] || nodesA[1] == nodesB[1]) // LATER higher order elements
-    {
-      if (verbose_)
-        jem::System::debug(myName_) << " > > Skipping contact between elements " << elementsA[iContact] << " and " << elementsB[iContact] << " (same nodes)\n";
-      continue;
-    }
 
     for (idx_t iNode = 0; iNode < nodeCount; iNode++)
     {
@@ -1239,8 +1209,8 @@ bool RodContactModel::computeNTS_
 //-----------------------------------------------------------------------
 bool RodContactModel::nodeInRod_(const idx_t inode, const idx_t iRod) const
 {
-  for (idx_t k = 0; k < nodeRods_.size(0); k++)
-    if (nodeRods_(k, inode) == iRod)
+  for (idx_t k = 0; k < nodeElems_.size(0) && nodeElems_(k, inode) >= 0; k++)
+    if (elemRod_[nodeElems_(k, inode)] == iRod)
       return true;
 
   return false;

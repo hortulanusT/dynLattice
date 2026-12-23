@@ -55,7 +55,7 @@ void LeapFrogModule::solve(const Properties &info, const Properties &globdat)
   Vector fint(dofCount);
   Vector fext(dofCount);
   Vector fres(dofCount);
-  Vector u, v, u_old, v_old;
+  Vector u_old, v_old;
   Vector a_old(dofCount);
   Vector dv(dofCount);
   Vector du(dofCount);
@@ -65,10 +65,10 @@ void LeapFrogModule::solve(const Properties &info, const Properties &globdat)
   Vector a_new(dofCount);
 
   // the state of the last step, all at t_n; copies, as the new state overwrites it
-  StateVector::get(u, STATE[0], dofs_, globdat);
-  StateVector::get(v, STATE[1], dofs_, globdat);
-  u_old.ref(Vector(u.clone()));
-  v_old.ref(Vector(v.clone()));
+  StateVector::get(u_old, STATE[0], dofs_, globdat);
+  StateVector::get(v_old, STATE[1], dofs_, globdat);
+  u_old.ref(u_old.clone());
+  v_old.ref(v_old.clone());
 
   // reuse a_n from the last step if still valid
   if (accValid_)
@@ -78,18 +78,12 @@ void LeapFrogModule::solve(const Properties &info, const Properties &globdat)
     fres = getStartForce_(fint, fext, globdat);
     getAcce(a_old, cons_, fres, globdat);
 
-    // a contact that is closed already at the start must not open again within one long step
-    const double contactStep = getContactStep_(globdat);
-    if (dtime_ > contactStep)
-    {
-      dtime_ = contactStep;
-      contactDtime_ = contactStep;
-      Globdat::advanceTime(dtime_, globdat);
-      Globdat::getVariables(globdat).set(jive::implict::PropNames::DELTA_TIME, dtime_);
-    }
+    StateVector::storeOld(a_old, STATE[2], dofs_, globdat); // if this step is rejected
+
+    limitStep_(globdat);
   }
 
-  while (true)
+  do
   {
     // kick: v_{n+1/2} = v_n + dt/2 a_n
     dv = 0.5 * dtime_ * a_old;
@@ -116,15 +110,7 @@ void LeapFrogModule::solve(const Properties &info, const Properties &globdat)
     getAcce(a_new, cons_, fres, globdat);
 
     // a contact closed that is much too stiff for this step: take the step again from t_n, shorter
-    const double contactStep = getContactStep_(globdat);
-    if (dtime_ <= REDO_FACTOR * contactStep)
-      break;
-
-    dtime_ = contactStep;
-    contactDtime_ = contactStep;
-    Globdat::advanceTime(dtime_, globdat); // t_{n+1} = t_n + the shorter step
-    Globdat::getVariables(globdat).set(jive::implict::PropNames::DELTA_TIME, dtime_);
-  }
+  } while (limitStep_(globdat, REDO_FACTOR));
 
   // kick: v_{n+1} = v_{n+1/2} + dt/2 a_{n+1}
   dv = 0.5 * dtime_ * a_new;
