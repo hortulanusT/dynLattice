@@ -14,6 +14,7 @@
 #include <jem/numeric/Quaternion.h>
 #include <jem/numeric/algebra.h>
 #include <jem/numeric/func/Function.h>
+#include <jem/util/Properties.h>
 
 #include <jive/Array.h>
 #include <jive/util/Constraints.h>
@@ -267,4 +268,18 @@ void setDofValue(jive::util::Constraints &cons, const idx_t idof, const double r
 /// @param[in] jdof  master dof index
 /// @param[in] coeff  coefficient of the master dof
 void linkDofs(jive::util::Constraints &cons, const idx_t idof, const idx_t jdof, const double coeff);
+
+/// @brief read a contact penalty from the input: a number, or "auto" for a stiffness from Hertz theory
+///
+/// Two crossed rods of radius R: F = 4/3 E* sqrt(R) d^(3/2), 1/E* = (1 - nu1^2)/E1 + (1 - nu2^2)/E2 (Johnson 1985,
+/// Contact Mechanics). "auto" is the constant stiffness 0.75 E* R, that is F/d at an overlap d of about 0.3 R. All rods
+/// have the same material; a rigid partner drops out of E*, which makes the contact twice as stiff.
+/// @param[in] props  properties with the penalty
+/// @param[in] name  name of the penalty property
+/// @param[in] radius  contact radius of the rods
+/// @param[in] rigid  whether the rods touch something rigid instead of each other
+/// @param[in] globdat  global data container with SolverNames::CONTACT_MODULUS
+/// @returns penalty stiffness
+double getPenalty(const jem::util::Properties &props, const String &name, const double radius, const bool rigid,
+                  const jem::util::Properties &globdat);
 }; // namespace jive_helpers

@@ -140,12 +140,30 @@ model.model.plateContact.ymax.penalty = 281250.;  // penalty stiffness (required
 
 - The plate is an unbounded plane, normal to `dof`, at the mean position of the group's nodes plus `offset`, away from the lattice. It moves with these nodes, however they are driven (`Dirichlet`, `ImpactBC`, `SpringMass`, added mass).
 - The plates act on the rods of the element group `rods`, by default `beams`: all lines of a Gmsh mesh, whichever lattice they belong to.
+- `penalty` is a number or `"auto"`, see \ref contactstiffness.
 - All other rod nodes closer to the surface than the contact `radius` are pushed back with `penalty` times the overlap. The opposite force acts on the plate nodes, so it is part of `ymax.resp.dy`. There is no friction.
 - The nodes of the group must lie in one plane at the start. A warning tells if other nodes already overlap with the plate then.
 - It works with and without `RodContact`.
 - The force acts along `dof` (at the edges and sides of a plate with a `width` also sideways). Constrain the other degrees of freedom of the plate nodes as your problem needs; a plate node that nothing else holds moves freely in them. If nothing holds `dof` itself and the plate has several nodes, a warning says so: the contact then pushes the plate away, which is only intended for a free plate with its own mass. The nodes of such a plate can also move apart, as nothing ties them together; the surface follows their mean position.
 - `width` makes the plate finite: the front of a square block of this size, centred at the group's nodes, which reaches back without end. Rods can then also touch its edges and sides.
 - `touches` names a node group that the plate touches instead of the rods, without a contact radius. `tied` names one that belongs to the plate and is not checked.
+
+\section contactstiffness Contact stiffness
+The `penalty` of `RodContact`, `PlateContact` and `ImpactBC` is a stiffness in N/m: contact force = `penalty` times overlap. Give a number, or let the code choose it:
+
+```
+model.model.lattice.contact.penalty = "auto";
+model.model.plateContact.ymax.penalty = "auto";
+```
+
+- `"auto"` is \f$0.75\,E^* R\f$ with the contact `radius` \f$R\f$ and \f$1/E^* = (1-\nu_1^2)/E_1 + (1-\nu_2^2)/E_2\f$. In Hertz theory (Johnson 1985, Contact Mechanics, https://doi.org/10.1017/CBO9781139171731), two crossed elastic rods have this stiffness (force / overlap) at an overlap of about \f$0.3 R\f$.
+- Plates are rigid, so their term in \f$1/E^*\f$ drops out: the contact of a rod with a plate is twice as stiff as that of two equal rods.
+- It needs `young` and `poisson_ratio` (or `shear_modulus`) in the material of the lattice, and the contact `radius`. Two rigid bodies that touch each other (`touches`) have no radius: give a number there.
+- It is an elastic estimate: rods that yield where they touch are softer.
+- A higher penalty means less overlap, but shorter time steps while contacts are closed.
+
+\section twistwarning Warning about twisted elements
+A warning names the first element of a rod whose two nodes are rotated by more than 170 degrees against each other, and the end of the run repeats how many there were. At 180 degrees the rotation between the nodes is no longer unique, and the energy of the element jumps. This happens in very fast impacts and in strongly folded rods; use more elements per rod, and do not trust the results after that time without checking the energy.
 
 \section bodies Rigid bodies that hit a lattice
 `ImpactBC` creates rigid bodies. Each is one node with a mass and an initial velocity that moves along one dof. It stands after the lattice in the model list:

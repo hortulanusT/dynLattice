@@ -1,0 +1,10 @@
+// two free rods on one line, and a short rod far to the side whose nodes are the plate at y = 1.14
+Point(1) = { 0, -1.06, 0, 0.1 };
+Point(2) = { 0, -0.06, 0, 0.1 };
+Point(3) = { 0, 0.06, 0, 0.1 };
+Point(4) = { 0, 1.06, 0, 0.1 };
+Point(5) = { 2, 1.14, 0, 0.1 };
+Point(6) = { 2.2, 1.14, 0, 0.1 };
+Line(1) = { 1, 2 };
+Line(2) = { 3, 4 };
+Line(3) = { 5, 6 };

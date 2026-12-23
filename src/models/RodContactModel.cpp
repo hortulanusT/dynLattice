@@ -6,6 +6,7 @@
 
 #include "models/RodContactModel.h"
 #include "utils/SolverNames.h"
+#include "utils/helpers.h"
 #include "utils/testing.h"
 
 #include <jem/base/ClassTemplate.h>
@@ -125,10 +126,14 @@ RodContactModel::RodContactModel
       }
     }
 
+  // get the radius
+  myProps.get(radius_, RADIUS_PROP);
+  myConf.set(RADIUS_PROP, radius_);
+
   // get the penalty parameters: penalty holds for a contact type that is not given on its own
   double penalty = 0.;
   if (!(myProps.contains(PENALTY_STS_PROP) && myProps.contains(PENALTY_NTS_PROP)))
-    myProps.get(penalty, PENALTY_PROP);
+    penalty = jive_helpers::getPenalty(myProps, PENALTY_PROP, radius_, false, globdat);
   penaltySTS_ = penaltyNTS_ = penalty;
   myProps.find(penaltySTS_, PENALTY_STS_PROP);
   myProps.find(penaltyNTS_, PENALTY_NTS_PROP);
@@ -138,10 +143,6 @@ RodContactModel::RodContactModel
 
   myConf.set(PENALTY_STS_PROP, penaltySTS_);
   myConf.set(PENALTY_NTS_PROP, penaltyNTS_);
-
-  // get the radius
-  myProps.get(radius_, RADIUS_PROP);
-  myConf.set(RADIUS_PROP, radius_);
 
   // initialize the contact update conditions
   if (myProps.contains(PropNames::UPDATE_COND))

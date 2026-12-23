@@ -163,6 +163,10 @@ class Line3D : public Shape
                                     const Matrix &grads,
                                     const Cubix &nodeLambda) const;
 
+  /// @brief Largest relative rotation in the element of the last getRotationsAndGradients() call [rad]
+  /// @details At pi the interpolation jumps: the direction of the shortest rotation between the nodes changes.
+  double getTwist() const;
+
   //------------------------------------------------
   // local location functions
   //------------------------------------------------

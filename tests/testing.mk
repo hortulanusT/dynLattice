@@ -13,7 +13,7 @@ paraview = $(if $(PARAVIEW),,-p "Output.paraview.sampleWhen=false")
 beam_cases = 1 2 4 5 6 7
 transient_cases = 1 2 3 4
 plastic_cases = 1 2a 2b 3 4 5
-contact_cases = 1 2 3a 3b 3c 4a 4b
+contact_cases = 1 2 3a 3b 3c 3d 3e 4a 4b
 integrator_cases = 1 2 3 4 5 6
 
 # general dependency of .pro files on .geo files
@@ -93,6 +93,8 @@ tests/contact/test%/disp.csv tests/contact/test%/resp.csv:\
 tests/contact/test%.pro: tests/contact/input.pro tests/contact/output.pro tests/contact/model.pro
 tests/contact/test3b.pro: tests/contact/test3a.pro
 tests/contact/test3c.pro: tests/contact/test3a.pro
+tests/contact/test3d.pro: tests/contact/test3a.pro
+tests/contact/test3e.pro: tests/contact/test3a.pro
 tests/contact/test3c/result.pdf: tests/contact/test3a/disp.csv # 3c compares with 3a
 
 # INTEGRATOR TEST RESULTS

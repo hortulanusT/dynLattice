@@ -117,6 +117,7 @@ class ExplicitModule : public SolverModule
   static const char *MASS_TYPE;   ///< Mass of the rods: "lumped" (default) or "consistent"
   static const char *CFL_FACTOR;  ///< Time step as a fraction of the stability limit (0: off)
   static const double CFL_DEFAULT; ///< Default cflFactor
+  static const double CONTACT_FACTOR; ///< Largest step in contact as a fraction of 2 / omega_contact
   static const double CONTACT_GROWTH; ///< Largest growth per step of the step limited by contact
   /// @}
 
@@ -232,7 +233,8 @@ class ExplicitModule : public SolverModule
 
   /// @brief Longest step for the closed contacts (infinity if there is no limit, or without cflFactor)
   /// @details Stability limit with omega^2 = omega_rods^2 + the largest contact stiffness / mass of a node, from the
-  /// last force evaluation.
+  /// last force evaluation. At most CONTACT_FACTOR x 2 / omega_contact: with fewer steps per hit a stiff contact creates
+  /// energy, because it is noticed only at the end of a step.
   /// @param[in] globdat  Global data container
   /// @return Time step
   double getContactStep_(const Properties &globdat);

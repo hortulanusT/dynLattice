@@ -19,7 +19,7 @@
 /// rotations by Runge-Kutta-Munthe-Kaas (RKMK).
 ///
 /// Stable up to omega dt = 1.732 (ode23) and 0.997 (ode45). The step is limited to cflFactor times that / omega
-/// (default 0.8, 0: no limit).
+/// (default 0.9, 0: no limit).
 /// @see [ODE23](https://en.wikipedia.org/wiki/Bogacki%E2%80%93Shampine_method)
 /// @see [ODE45](https://en.wikipedia.org/wiki/Dormand%E2%80%93Prince_method)
 /// @see [RKMK 1998] (https://doi.org/10.1007/BF02510919)
