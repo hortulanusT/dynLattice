@@ -167,10 +167,10 @@ model.model.plateContact.ymax.offset = 0.000375;  // surface this far beyond the
 model.model.plateContact.ymax.penalty = 281250.;  // penalty stiffness (required)
 ```
 
-- The plate is an unbounded plane, normal to `dof`, at the mean position of the group's nodes plus `offset`, away from the lattice. It moves with these nodes, however they are driven (`Dirichlet`, `ImpactBC`, added mass).
+- The plate is an unbounded plane, normal to `dof`, at the mean position of the group's nodes plus `offset`, away from the lattice. It moves with these nodes, however they are driven (`Dirichlet`, `ImpactBC`, `SpringMass`, added mass).
 - The plates act on the rods of the element group `rods`, by default `beams`: all lines of a Gmsh mesh, whichever lattice they belong to.
 - All other rod nodes closer to the surface than the contact `radius` are pushed back with `penalty` times the overlap. The opposite force acts on the plate nodes, so it is part of `ymax.resp.dy`. There is no friction.
 - The nodes of the group must lie in one plane at the start. A warning tells if other nodes already overlap with the plate then.
 - It works with and without `RodContact`.
-- The force only acts along `dof`. Constrain the other degrees of freedom of the plate nodes as your problem needs; a plate node that nothing else holds moves freely in them. If nothing holds `dof` itself, a warning says so: the contact then pushes the plate away, which is only intended for a free plate with its own mass.
+- The force only acts along `dof`. Constrain the other degrees of freedom of the plate nodes as your problem needs; a plate node that nothing else holds moves freely in them. If nothing holds `dof` itself, a warning says so: the contact then pushes the plate away, which is only intended for a free plate with its own mass. The nodes of such a plate can also move apart, as nothing ties them together; the surface follows their mean position.
 - With `ImpactBC`, the time step does not know the impactor's mass, and the model applies the force of the previous step. Check the energy balance, and reduce `cflFactor` if it is poor.

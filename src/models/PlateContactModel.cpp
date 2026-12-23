@@ -305,13 +305,15 @@ void PlateContactModel::computeContacts_
   for (Plate &plate : plates_)
   {
     const idx_t plateSize = plate.group.size();
-    bool held = true;
+    bool held = true;  // every plate dof is constrained
+    bool fixed = true; // and none of them is linked to a dof that can move
     double surface = plate.surface;
 
     for (idx_t idof : plate.dofs)
     {
       surface += disp[idof] / plateSize;
       held = held && cons_->isSlaveDof(idof);
+      fixed = fixed && cons_->isSlaveDof(idof) && cons_->masterDofCount(idof) == 0;
     }
 
     idx_t touching = 0;
@@ -329,13 +331,19 @@ void PlateContactModel::computeContacts_
 
       energy_ += 0.5 * force * penetration;
       nodeEnergy_[plate.nodes[i]] += 0.5 * force * penetration;
-      // as for a pair of nodes, a free plate doubles the stiffness that the time step sees
-      dofStiff_[idof] += (held ? 1. : 2.) * plate.penalty;
+      // as for a pair of nodes, a plate that can move doubles the stiffness that the time step sees
+      dofStiff_[idof] += (fixed ? 1. : 2.) * plate.penalty;
       fint[idof] -= plate.side * force;
       plateForce += plate.side * force;
-      // tangent of the node only; exact if the plate is held
       if (mbld)
+      {
         mbld->addValue(idof, idof, plate.penalty);
+        for (idx_t jdof : plate.dofs)
+        {
+          mbld->addValue(idof, jdof, -plate.penalty / plateSize);
+          mbld->addValue(jdof, idof, -plate.penalty / plateSize);
+        }
+      }
       touching++;
     }
 
@@ -345,17 +353,20 @@ void PlateContactModel::computeContacts_
     for (idx_t idof : plate.dofs)
       fint[idof] += plateForce / plateSize;
 
-    if (!held)
-    {
+    if (!fixed)
       for (idx_t idof : plate.dofs)
-        dofStiff_[idof] += 2. * plate.penalty * touching / plateSize;
-
-      if (!plate.warned)
       {
-        jem::System::warn() << myName_ << " : nothing holds plate '" << plate.name
-                            << "', so the contact pushes its nodes away (reported once)\n";
-        plate.warned = true;
+        dofStiff_[idof] += 2. * plate.penalty * touching / plateSize;
+        if (mbld)
+          for (idx_t jdof : plate.dofs)
+            mbld->addValue(idof, jdof, plate.penalty * touching / (plateSize * plateSize));
       }
+
+    if (!held && !plate.warned)
+    {
+      jem::System::warn() << myName_ << " : plate '" << plate.name << "' is not held along its normal: the contact pushes "
+                          << "its nodes away, and they can move apart (reported once)\n";
+      plate.warned = true;
     }
   }
 }
