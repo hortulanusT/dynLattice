@@ -613,7 +613,8 @@ void RodContactModel::computeContacts_
 
   // for the time step: a spring k pulls the nodes with the weights h of the shape functions at its two ends
   // (sum of |h| = 2). Node i gets 2 k |h_i|, the row sum of its stiffness, so omega^2 of the contacts is at most
-  // the largest nodeStiff / node mass (Gershgorin).
+  // the largest nodeStiff / node mass (Gershgorin). The joint correction below subtracts springs: there it is an
+  // estimate, no bound, but adding them instead would make the step at joints much too short.
   const auto addStiffness = [&nodeStiff](const IdxVector &nodes, const double u, const double k)
   {
     nodeStiff[nodes[0]] += (1. - u) * k;

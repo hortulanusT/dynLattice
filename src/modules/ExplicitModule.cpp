@@ -240,6 +240,7 @@ Module::Status ExplicitModule::init
   Globdat::initTime(globdat);
   Globdat::initStep(globdat);
   model_->takeAction(Actions::INIT, params, globdat);
+  StateVector::updateOld(dofs_, globdat); // cancel() goes back to this state if the first step is rejected
   updateMass_(globdat);
   logMaxFrequency_(globdat);
 
@@ -415,7 +416,7 @@ bool ExplicitModule::commit(const Properties &globdat)
   else
   {
     dropCommittedForce_(globdat);
-    dtime_ = dtime_next;
+    dtime_ = jem::min(dtime_next, contactDtime_);
   }
 
   jem::System::info(myName_) << " ...Adapting time step size to " << dtime_ << "\n";
@@ -980,6 +981,22 @@ double ExplicitModule::getContactStep_(const Properties &globdat)
   }
 
   return jem::max(limit, minStep);
+}
+
+//-----------------------------------------------------------------------
+//   limitStartStep_
+//-----------------------------------------------------------------------
+
+void ExplicitModule::limitStartStep_(const Properties &globdat)
+{
+  const double contactStep = getContactStep_(globdat);
+  if (dtime_ <= contactStep)
+    return;
+
+  dtime_ = contactStep;
+  contactDtime_ = contactStep;
+  Globdat::advanceTime(dtime_, globdat);
+  Globdat::getVariables(globdat).set(jive::implict::PropNames::DELTA_TIME, dtime_);
 }
 
 //-----------------------------------------------------------------------
