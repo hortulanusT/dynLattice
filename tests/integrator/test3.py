@@ -19,13 +19,14 @@ LENGTH, YOUNG, NU, DENSITY = 1., 1e4, 0.3, 1.
 SHEAR = 6. * (1. + NU) / (7. + 6. * NU)    # Cowper (1966), solid circle
 MODES = 2
 
-# name, radius; the runs are listed in tests/testing.mk, each over ten periods of the first mode
-SLENDERNESS = [("slender", 0.02), ("stubby", 0.1)]
 SCHEMES = {"LeapFrog": "leap-frog", "Milne": "MilneDevice: Adams-Bashforth-Moulton",
            "ode23": "EmbeddedRK ode23: Bogacki-Shampine", "ode45": "EmbeddedRK ode45: Dormand-Prince"}
+# name, radius, integrators; the runs are listed in tests/testing.mk, each over ten periods of the first mode. The slender
+# beam needs long runs and shows the same for every integrator, so it runs with LeapFrog only
+SLENDERNESS = [("slender", 0.02, ["LeapFrog"]), ("stubby", 0.1, list(SCHEMES))]
 COLOURS = {"LeapFrog": "C0", "Milne": "C1", "ode23": "C2", "ode45": "C3"}
 MASSES = [("consistent", ""), ("lumped", "_lumped")]   # the runs of the lumped mass have the suffix _lumped
-# every integrator on 16 elements, per mode; the consistent mass overestimates mode 2 (+1 %), the lumped mass underestimates
+# the integrators on 16 elements, per mode; the consistent mass overestimates mode 2 (+1 %), the lumped mass underestimates
 # both modes by 0.1 %
 SCHEME_TOL = {"consistent": (0.002, 0.01), "lumped": (0.002, 0.002)}
 MESHES = [16, 32, 64]         # LeapFrog, for the convergence with the mesh
@@ -138,11 +139,11 @@ try:
   figures = []
   for mass, suffix in MASSES:
     mesh_errors = {}
-    for label, radius in SLENDERNESS:
+    for label, radius, schemes in SLENDERNESS:
       exact = timoshenko(radius, MODES)
       fig, axes = plt.subplots(figsize=(16 / 3, 6))
       figures.append(fig)
-      for name in SCHEMES:
+      for name in schemes:
         rows = read(f"{label}_{name}{suffix}", exact)
         found, freqs, spectrum = measured_frequencies(rows[:, 0], rows[:, 1], MODES)
         errors = found / exact - 1.

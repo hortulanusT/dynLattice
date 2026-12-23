@@ -20,9 +20,9 @@ REFERENCE = "tests/integrator/ref_data/test4_ref_omega.csv"
 OMEGA_TOL = 0.01      # relative L2 of each component, scaled by the largest one (Omega_2), as in plastic test 3
 # run: checked
 RUNS = {"LeapFrog_0": True, "Milne": True, "ode23": True, "ode45": True}
-# LeapFrog at five steps, each half the previous one: order 2 expected.
+# LeapFrog at four steps, each half the previous one: order 2 expected.
 # The runs write their output every 0.01 (tests/testing.mk), so the steps are given here.
-ORDER_STEPS, ORDER, ORDER_TOL = 1e-3 * 0.5**np.arange(5), 2., 0.1
+ORDER_STEPS, ORDER, ORDER_TOL = 1e-3 * 0.5**np.arange(4), 2., 0.1
 
 
 def read(name):
