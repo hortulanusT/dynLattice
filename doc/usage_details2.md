@@ -144,7 +144,8 @@ model.model.plateContact.ymax.penalty = 281250.;  // penalty stiffness (required
 - All other rod nodes closer to the surface than the contact `radius` are pushed back with `penalty` times the overlap. The opposite force acts on the plate nodes, so it is part of `ymax.resp.dy`. There is no friction.
 - The nodes of the group must lie in one plane at the start. A warning tells if other nodes already overlap with the plate then.
 - It works with and without `RodContact`.
-- The force acts along `dof` (at the edges and sides of a plate with a `width` also sideways). Constrain the other degrees of freedom of the plate nodes as your problem needs; a plate node that nothing else holds moves freely in them. If nothing holds `dof` itself and the plate has several nodes, a warning says so: the contact then pushes the plate away, which is only intended for a free plate with its own mass. The nodes of such a plate can also move apart, as nothing ties them together; the surface follows their mean position.
+- The force acts along `dof`; with a `width` also sideways, at the edges and sides. Constrain the other degrees of freedom of the plate nodes yourself, otherwise they move freely.
+- If nothing holds `dof` itself, the contact pushes the plate away. This is only intended for a free plate with its own mass. If such a plate has several nodes, they can move apart, as nothing ties them together; a warning says so.
 - `width` makes the plate finite: the front of a square block of this size, centred at the group's nodes, which reaches back without end. Rods can then also touch its edges and sides.
 - `touches` names a node group that the plate touches instead of the rods, without a contact radius. `tied` names one that belongs to the plate and is not checked.
 
@@ -180,7 +181,7 @@ model.model.impact.striker.penalty = 281250.;
 ```
 
 - The name of a body is also a node group, for example for `GroupOutput`: `striker.disp.dy`.
-- A body with a `penalty` is a plate as in \ref plates and takes the same settings `offset`, `width`, `touches`, and also `rods` for the whole model. A body without one touches nothing itself.
+- A body with a `penalty` is a plate as in \ref plates and takes the settings `offset`, `width` and `touches`. `rods` is given once for all bodies, next to `radius`. A body without a `penalty` touches nothing.
 - `tied` names a node group that is fixed to the body: it moves with it along `dof` and is held at zero in all other degrees of freedom. Do not prescribe other values for these nodes elsewhere.
 - Without `position` the body starts at the nodes tied to it, or at those it touches.
 - The time step takes the masses and the contact into account.

@@ -190,7 +190,7 @@ void EmbeddedRKModule::solve
   fres = getStartForce_(fint, fext, globdat);
   getAcce(a_cur, cons_, fres, globdat);
   if (!fintCacheValid_) // first step, or the step before was rejected
-    limitStartStep_(globdat);
+    limitStep_(globdat);
   // advance() has already moved the time to the end of the step; the stages start from the committed time
   globdat.get(t_cur, Globdat::OLD_TIME);
   globdat.get(t_end, Globdat::TIME);

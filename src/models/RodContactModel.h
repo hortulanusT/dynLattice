@@ -184,10 +184,8 @@ class RodContactModel : public Model
   /// @details The energy of a term is 1/2 k g^2 with the gap g; half of it goes to each rod, and
   /// within a rod to the two nodes with the shape functions at the contact point.
   ///
-  /// At a joint, every element finds the contact at the shared node. The springs beyond the two of a node inside
-  /// a rod are subtracted (inclusion-exclusion, see getJointShare_), so a joint is no stiffer than such a node,
-  /// however many rods meet there. Every term depends on a distance only, so the contact stays conservative and
-  /// without jumps.
+  /// At a joint, the springs beyond the two of a node inside a rod are subtracted (see getJointShare_), so a joint is
+  /// not stiffer. Every term depends on a distance only, so the contact conserves energy and has no jumps.
   /// The closed contacts replace the stored list (contactsA_, contactsB_).
   virtual void computeContacts_(double &energy,
                                 Vector &nodeEnergy,
@@ -267,7 +265,7 @@ class RodContactModel : public Model
                            const Matrix &possM,
                            const double uM) const;
 
-  /// @brief Whether a node belongs to a rod (see nodeRods_)
+  /// @brief Whether a node belongs to a rod
   /// @param[in] inode  Node index
   /// @param[in] iRod  Rod index
   bool nodeInRod_(const idx_t inode, const idx_t iRod) const;
@@ -300,7 +298,6 @@ class RodContactModel : public Model
   Assignable<ElementSet> allElems_;         ///< All elements in the model
   Array<Assignable<ElementGroup>> rodList_; ///< List of rod element groups
   Array<IdxVector> rodNodes_;               ///< Cached unique node indices of each rod
-  IdxMatrix nodeRods_;                      ///< Rods of every node, padded with -1 (column = node index; the topology is constant)
   mutable IdxMatrix nodeDofs_;              ///< Cached translational dof indices (globalRank x nodes, column = node index)
   mutable bool nodeDofsValid_;              ///< False after the DofSpace changed
   Ref<DofSpace> dofs_;                      ///< DOF space

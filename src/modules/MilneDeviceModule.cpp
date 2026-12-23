@@ -86,7 +86,7 @@ void MilneDeviceModule::solve(const Properties &info, const Properties &globdat)
   fres = getStartForce_(fint, fext, globdat);
   getAcce(a_cur, cons_, fres, globdat);
   if (!fintCacheValid_) // first step, or the step before was rejected
-    limitStartStep_(globdat);
+    limitStep_(globdat);
   globdat.get(step, Globdat::TIME_STEP);
 
   /////////////////////////////////////////////////

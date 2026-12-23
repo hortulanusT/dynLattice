@@ -239,11 +239,13 @@ class ExplicitModule : public SolverModule
   /// @return Time step
   double getContactStep_(const Properties &globdat);
 
-  /// @brief Shorten the current step if contacts are closed already at its start
-  /// @details For the first step: they must not open again within one long step. Later commit() does this. Call after
-  /// getStartForce_.
+  /// @brief Shorten the current step if it is too long for the closed contacts
+  /// @details commit() does this for the next step. Needed here for contacts closed at the very start (call after
+  /// getStartForce_), and for those that close during a step.
   /// @param[in] globdat  Global data container
-  void limitStartStep_(const Properties &globdat);
+  /// @param[in] factor  The step may be this much longer than getContactStep_
+  /// @return true if the step was shortened
+  bool limitStep_(const Properties &globdat, const double factor = 1.);
 
   /// @brief Smallest step getContactStep_ may return (minDTime)
   virtual double getMinContactStep_() const;

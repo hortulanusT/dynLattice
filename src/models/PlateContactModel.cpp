@@ -225,7 +225,6 @@ void PlateContactModel::initPlate_
      const Properties &globdat) const
 {
   const String context = getContext() + ", plate '" + plate.name + "'";
-  Properties plateConf = conf;
   String dofName;
   String groupName;
   double offset = 0.;
@@ -236,10 +235,10 @@ void PlateContactModel::initPlate_
   plate.penalty = jive_helpers::getPenalty(props, PENALTY_PROP, props.contains(TOUCHES_PROP) ? 0. : radius_, true, globdat);
   props.find(offset, OFFSET_PROP);
   if (props.find(plate.width, WIDTH_PROP, 0., NAN))
-    plateConf.set(WIDTH_PROP, plate.width);
-  plateConf.set(DOF_PROP, dofName);
-  plateConf.set(PENALTY_PROP, plate.penalty);
-  plateConf.set(OFFSET_PROP, offset);
+    conf.set(WIDTH_PROP, plate.width);
+  conf.set(DOF_PROP, dofName);
+  conf.set(PENALTY_PROP, plate.penalty);
+  conf.set(OFFSET_PROP, offset);
   plate.warned = false;
 
   // the translational dofs are the first types, in the order of the space directions
@@ -283,14 +282,14 @@ void PlateContactModel::initPlate_
   plate.radius = radius_;
   if (props.find(groupName, TOUCHES_PROP))
   {
-    plateConf.set(TOUCHES_PROP, groupName);
+    conf.set(TOUCHES_PROP, groupName);
     isChecked = 0;
     isChecked[NodeGroup::get(groupName, allNodes_, globdat, context).getIndices()] = 1;
     plate.radius = 0.;
   }
   if (props.find(groupName, TIED_PROP))
   {
-    plateConf.set(TIED_PROP, groupName);
+    conf.set(TIED_PROP, groupName);
     isChecked[NodeGroup::get(groupName, allNodes_, globdat, context).getIndices()] = 0;
   }
   ArrayBuffer<idx_t> nodes;
@@ -352,8 +351,9 @@ void PlateContactModel::computeContacts_
   dofStiff_.resize(disp.size());
   dofStiff_ = 0.;
 
-  // per direction, the normal first: position, force, stiffness and tangent of a plate, contact direction of a node
-  double pos[3], plateForce[3], plateStiff[3], plateTang[3][3], n[3];
+  // per direction, the normal first: position, force, stiffness and tangent of a plate; contact direction of a node and
+  // its position relative to the plate (x, only sideways)
+  double pos[3], plateForce[3], plateStiff[3], plateTang[3][3], n[3], x[3];
   bool fixed[3]; // no plate dof can move, not even through a link
 
   for (Plate &plate : plates_)
@@ -396,8 +396,8 @@ void PlateContactModel::computeContacts_
       n[0] = plate.side;
       for (idx_t i = 1; i < dirCount; i++)
       {
-        const double x = plate.nodeCoords(i, k) + disp[plate.nodeDofs(i, k)] - pos[i];
-        n[i] = jem::numeric::sign(jem::max(0., jem::numeric::abs(x) - 0.5 * plate.width), x);
+        x[i] = plate.nodeCoords(i, k) + disp[plate.nodeDofs(i, k)] - pos[i];
+        n[i] = jem::numeric::sign(jem::max(0., jem::numeric::abs(x[i]) - 0.5 * plate.width), x[i]);
         beside += n[i] * n[i];
       }
       double turn = 0.; // penetration / distance, for the change of n in the tangent
@@ -413,18 +413,19 @@ void PlateContactModel::computeContacts_
           n[i] /= distance;
       }
       else // a node that came in from the side leaves there, not through the front
+      {
         for (idx_t i = 1; i < dirCount; i++)
         {
-          const double x = plate.nodeCoords(i, k) + disp[plate.nodeDofs(i, k)] - pos[i];
-          const double depth = 0.5 * plate.width - jem::numeric::abs(x);
+          const double depth = 0.5 * plate.width - jem::numeric::abs(x[i]);
           if (plate.radius + depth < penetration)
           {
             penetration = plate.radius + depth;
             for (idx_t j = 0; j < dirCount; j++)
               n[j] = 0.;
-            n[i] = jem::numeric::sign(1., x);
+            n[i] = jem::numeric::sign(1., x[i]);
           }
         }
+      }
 
       const double force = plate.penalty * penetration;
       double nSum = 0.;
