@@ -20,6 +20,7 @@
 #include "models/MassModel.h"
 #include "models/NeumannModel.h"
 #include "models/PeriodicBCModel.h"
+#include "models/PlateContactModel.h"
 #include "models/RodContactModel.h"
 #include "models/SpecialCosseratRodModel.h"
 #include "models/SpringMassModel.h"
