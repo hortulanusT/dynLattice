@@ -915,11 +915,12 @@ void SpecialCosseratRodModel::getStrainRates_(const Matrix &rates, const Vector 
     skew(skewPhiP_, ipPhiP_[ip]);
     for (idx_t iNode = 0; iNode < inodes.size(); iNode++)
     {
-      const Vector nodeVelo(velo[nodeDofs_[rodNodes_[inodes[iNode]]]]);
-      rates[ip] += elemGrads_(iNode, ip, ie) * nodeVelo;
+      const IdxVector idofs = nodeDofs_[rodNodes_[inodes[iNode]]];
+      for (idx_t i = 0; i < 6; i++)
+        rates(i, ip) += elemGrads_(iNode, ip, ie) * velo[idofs[i]];
       for (idx_t i = 0; i < 3; i++)
         for (idx_t j = 0; j < 3; j++)
-          rates(i, ip) += shapes(iNode, ip) * skewPhiP_(i, j) * nodeVelo[3 + j];
+          rates(i, ip) += shapes(iNode, ip) * skewPhiP_(i, j) * velo[idofs[3 + j]];
     }
     mul3(rates[ip][TRANS_PART], ipLambda_[ip].transpose(), rates[ip][TRANS_PART]);
     mul3(rates[ip][ROT_PART], ipLambda_[ip].transpose(), rates[ip][ROT_PART]);
@@ -1433,8 +1434,9 @@ double SpecialCosseratRodModel::getMaxFrequency_(const bool lumped) const
 
     double omega2 = hasClosedFrequency_(materialC, ie) ? getClosedFrequencySquared_(materialC, ie, lumped)
                                                        : getEigenFrequencySquared_(materialC, ie, lumped);
-    if (material_->getDampingTime(ie) > 0.)
-      omega2 *= pow(jive_helpers::getDampedFactor(0.5 * sqrt(omega2) * material_->getDampingTime(ie)), 2);
+    const double dampTime = material_->getDampingTime(ie);
+    if (dampTime > 0.)
+      omega2 *= pow(jive_helpers::getDampedFactor(0.5 * sqrt(omega2) * dampTime), 2);
     omega2Max = jem::max(omega2Max, omega2);
   }
 

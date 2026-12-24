@@ -636,7 +636,7 @@ Vector ExplicitModule::getStartForce_(const Vector &fint,
               "the old time is not the start of the step");
 
   globdat.set(Globdat::TIME, t_old);
-  Vector fres = getForce(fint, fext, globdat);
+  Vector fres = getForce(fint, fext, globdat, true);
   globdat.set(Globdat::TIME, t_new);
 
   return fres;
@@ -780,8 +780,18 @@ void ExplicitModule::updateMass_(const Properties &globdat)
   if (mode_ == LUMPED)
     updBlocks_();
 
-  // lumped: a third of the bound for the consistent mass (linear elements)
-  globdat.set(SolverNames::INVERSE_MASS, mode_ == CONSISTENT ? Vector(getInvMass_() / 3.) : getInvMass_());
+  if (mode_ == CONSISTENT)
+  {
+    // the lumped mass of two-node elements is 3/2 of the diagonal of the consistent one
+    jive::algebra::SparseMatrixObject *sparse = dynamic_cast<jive::algebra::SparseMatrixObject *>(solver_->getMatrix());
+    massInv_.resize(sparse ? dofs_->dofCount() : idx_t(0));
+    if (sparse)
+      sparse->getDiagonal(massInv_);
+    for (idx_t idof = 0; idof < massInv_.size(); idof++)
+      massInv_[idof] = massInv_[idof] > 0. ? 2. / massInv_[idof] / 3. : 0.;
+  }
+
+  globdat.set(SolverNames::INVERSE_MASS, massInv_);
 
   valid_ = true;
 }
@@ -917,28 +927,6 @@ void ExplicitModule::initStepCap_(const Properties &conf, const Properties &prop
 }
 
 //-----------------------------------------------------------------------
-//   getInvMass_
-//-----------------------------------------------------------------------
-
-Vector ExplicitModule::getInvMass_() const
-{
-  if (mode_ != CONSISTENT)
-    return massInv_;
-
-  jive::algebra::SparseMatrixObject *sparse = dynamic_cast<jive::algebra::SparseMatrixObject *>(solver_->getMatrix());
-  if (!sparse)
-    return Vector();
-
-  // consistent mass of two-node elements: at least half of its diagonal, so 2 / diagonal is a safe inverse mass
-  Vector invMass(dofs_->dofCount());
-  sparse->getDiagonal(invMass);
-  for (idx_t idof = 0; idof < invMass.size(); idof++)
-    invMass[idof] = invMass[idof] > 0. ? 2. / invMass[idof] : 0.;
-
-  return invMass;
-}
-
-//-----------------------------------------------------------------------
 //   getContactStep_
 //-----------------------------------------------------------------------
 
@@ -957,15 +945,15 @@ double ExplicitModule::getContactStep_(const Properties &globdat)
   if (!model_->takeAction(SolverNames::GET_CONTACT_STIFFNESS, params, globdat))
     return noLimit; // no contact model
 
-  const Vector invMass = getInvMass_();
-  if (invMass.size() == 0)
+  if (massInv_.size() == 0)
     throw jem::IllegalInputException(getContext(), "contact time step: the consistent mass needs a sparse matrix");
 
-  // omega^2 of the contacts: largest stiffness / mass
+  // omega^2 of the contacts: largest stiffness / mass; the consistent mass is at least a third of the lumped one
+  const double bound = mode_ == CONSISTENT ? 3. : 1.;
   double omega2 = 0.;
   for (idx_t idof = 0; idof < contactStiff_.size(); idof++)
     if (contactStiff_[idof] > 0.)
-      omega2 = jem::max(omega2, contactStiff_[idof] * invMass[idof]);
+      omega2 = jem::max(omega2, contactStiff_[idof] * (bound * massInv_[idof]));
 
   if (omega2 <= 0.)
     return noLimit;

@@ -248,7 +248,7 @@ bool RodContactModel::takeAction
   {
     // of the last force evaluation; the same value for all directions of a node. The damping raises the frequency of the
     // contact for the time step, and the stiffness with its square
-    const double dampFact = damping_ > 0. ? pow(jive_helpers::getDampedFactor(damping_), 2) : 1.;
+    const double dampFact = pow(jive_helpers::getDampedFactor(damping_), 2);
     Vector stiff;
     params.get(stiff, SolverNames::CONTACT_STIFFNESS);
     if (!nodeDofsValid_)

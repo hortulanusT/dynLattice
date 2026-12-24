@@ -231,10 +231,6 @@ class ExplicitModule : public SolverModule
   /// @param[in] limit  Stability limit of the scheme, omega dt
   void initStepCap_(const Properties &conf, const Properties &props, const Properties &globdat, const double limit);
 
-  /// @brief Inverse mass per translational dof, for the contact time step
-  /// @return Consistent mass: a safe upper bound; empty if its matrix is not sparse
-  Vector getInvMass_() const;
-
   /// @brief Longest step for the closed contacts (infinity if there is no limit, or without cflFactor)
   /// @details Stability limit with omega^2 = omega_rods^2 + the largest contact stiffness / mass of a node, from the
   /// last force evaluation. At most CONTACT_FACTOR x 2 / omega_contact: with fewer steps per hit a stiff contact creates
@@ -298,13 +294,13 @@ class ExplicitModule : public SolverModule
   /// @param[out] fint  Internal force vector
   /// @param[out] fext  External force vector
   /// @param[in] globdat  Global data container
-  /// @param[in] mayReuse  Reuse the internal force of the committed state if the state is still the same
-  /// (the same force, summed in another order: a scheme that always evaluated afresh passes false)
+  /// @param[in] mayReuse  Reuse the internal force of the committed state if the displacements are still the same. Only for
+  /// the start of a step (getStartForce_): the damping also depends on the velocity
   /// @return Resulting force vector (external - internal)
   Vector getForce(const Vector &fint,
                   const Vector &fext,
                   const Properties &globdat,
-                  const bool mayReuse = true);
+                  const bool mayReuse = false);
 
   /// @brief getForce at the start of the step: with the time of the committed state, t_n
   /// @details advance() has already set the time to t_n + dt; it is set back to t_n for the evaluation only.
@@ -389,7 +385,8 @@ class ExplicitModule : public SolverModule
   /// @{
   Ref<Function> updCond_; ///< updateWhen: when to rebuild the mass matrix (default: every step; it changes only
                           ///< with rotation dofs, whose inertia follows the rotations)
-  Vector massInv_;        ///< DIAGONAL: 1/m; LUMPED: 1/m of the dofs outside the rotation blocks
+  Vector massInv_;        ///< DIAGONAL: 1/m; LUMPED: 1/m of the dofs outside the rotation blocks; CONSISTENT: as LUMPED,
+                          ///< for the contact only (empty if the matrix is not sparse)
   Cubix rotMass_;         ///< LUMPED: 3x3 rotational mass block of each node (node index as in rdofs_)
   IdxVector massless_;    ///< LUMPED: dofs without mass outside the rotation blocks (must be constrained when solving)
   idx_t masslessCount_;   ///< LUMPED: number of entries of massless_

@@ -229,8 +229,7 @@ void EmbeddedRKModule::solve
     if (updMassStep_)
       updateMass_(globdat);
 
-    // never the committed force: the damping changes with the velocity, even if nothing has moved yet
-    fres = getForce(fint, fext, globdat, false);
+    fres = getForce(fint, fext, globdat);
     getAcce(a_step, cons_, fres, globdat);
 
     // compute the k - values (F_j in the reference)

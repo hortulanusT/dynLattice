@@ -105,8 +105,8 @@ void MilneDeviceModule::solve(const Properties &info, const Properties &globdat)
   StateVector::store(u_pre, jive::model::STATE0, dofs_, globdat);
   StateVector::store(v_pre, jive::model::STATE1, dofs_, globdat);
 
-  // predict accelerations, at the end of the step (always evaluated afresh, as before)
-  fres = getForce(fint, fext, globdat, false);
+  // predict accelerations, at the end of the step
+  fres = getForce(fint, fext, globdat);
   getAcce(a_pre, cons_, fres, globdat);
 
   /////////////////////////////////////////////////
