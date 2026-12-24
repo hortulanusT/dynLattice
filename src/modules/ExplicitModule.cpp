@@ -780,7 +780,8 @@ void ExplicitModule::updateMass_(const Properties &globdat)
   if (mode_ == LUMPED)
     updBlocks_();
 
-  globdat.set(SolverNames::INVERSE_MASS, getInvMass_());
+  // lumped: a third of the bound for the consistent mass (linear elements)
+  globdat.set(SolverNames::INVERSE_MASS, mode_ == CONSISTENT ? Vector(getInvMass_() / 3.) : getInvMass_());
 
   valid_ = true;
 }

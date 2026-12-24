@@ -91,7 +91,7 @@ class RodContactModel : public Model
   static const char *PENALTY_STS_PROP; ///< Segment-to-segment penalty property
   static const char *PENALTY_NTS_PROP; ///< Node-to-segment penalty property
   static const char *RADIUS_PROP;      ///< Rod radius property
-  static const char *DAMPING_PROP;     ///< Damping property (fraction of critical damping)
+  static const char *DAMPING_PROP;     ///< Damping property (fraction of critical damping, 0 to 0.15)
   static const char *VERBOSE_PROP;     ///< Verbose output property
   /// @}
 

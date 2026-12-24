@@ -231,7 +231,7 @@ class ExplicitModule : public SolverModule
   /// @param[in] limit  Stability limit of the scheme, omega dt
   void initStepCap_(const Properties &conf, const Properties &props, const Properties &globdat, const double limit);
 
-  /// @brief Inverse mass per translational dof (published as SolverNames::INVERSE_MASS)
+  /// @brief Inverse mass per translational dof, for the contact time step
   /// @return Consistent mass: a safe upper bound; empty if its matrix is not sparse
   Vector getInvMass_() const;
 

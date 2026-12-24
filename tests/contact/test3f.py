@@ -16,7 +16,7 @@ OUT = "tests/contact/test3f"
 RHO_A = np.pi * 0.02**2
 # the input refers to the masses of the two contact nodes; each has half of its rod, so the damping of the rods as a whole
 # is smaller by sqrt(2)
-XI = 0.5 / np.sqrt(2.)
+XI = 0.15 / np.sqrt(2.)
 REBOUND_TOL = 0.01
 ENERGY_TOL = 2e-3  # whole run, with the penalty energy and the energy lost in the contact
 

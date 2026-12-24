@@ -128,9 +128,9 @@ RodContactModel::RodContactModel
   myConf.set(PENALTY_STS_PROP, penaltySTS_);
   myConf.set(PENALTY_NTS_PROP, penaltyNTS_);
 
-  // damping, as a fraction of critical
+  // damping, as a fraction of critical; above 0.15 the time step could be too long where nodes meet (it doubles there)
   damping_ = 0.;
-  myProps.find(damping_, DAMPING_PROP, 0., NAN);
+  myProps.find(damping_, DAMPING_PROP, 0., 0.15);
   myConf.set(DAMPING_PROP, damping_);
 
   // initialize the contact update conditions

@@ -21,7 +21,7 @@ struct SolverNames
   static const char *MAX_FREQUENCY; ///< highest element frequency [rad/s], see GET_MAX_FREQUENCY
   static const char *CONTACT_MODULUS; ///< globdat (double, set by LatticeModel): E / (1 - nu^2) of the rods, NAN if unknown
   static const char *CONTACT_STIFFNESS; ///< contact stiffness per dof, see GET_CONTACT_STIFFNESS
-  static const char *INVERSE_MASS; ///< globdat (Vector, set by ExplicitModule): inverse mass per translational dof
+  static const char *INVERSE_MASS; ///< globdat (Vector, set by ExplicitModule): inverse lumped mass per translational dof
 
   // actions
   static const char *CHECK_COMMIT;
