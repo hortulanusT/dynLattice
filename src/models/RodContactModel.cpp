@@ -10,9 +10,19 @@
 #include "utils/testing.h"
 
 #include <jem/base/ClassTemplate.h>
+#include <jem/base/Float.h>
 #include <limits>
 
 using jem::SliceTo;
+
+/// @brief Whether two of the given boxes overlap (column = box)
+static inline bool boxesOverlap(const Matrix &boxMin, const Matrix &boxMax, const idx_t i, const idx_t j)
+{
+  bool overlap = true;
+  for (idx_t idof = 0; idof < boxMin.size(0); idof++)
+    overlap &= boxMax(idof, i) >= boxMin(idof, j) && boxMax(idof, j) >= boxMin(idof, i);
+  return overlap;
+}
 
 JEM_DEFINE_CLASS(RodContactModel);
 
@@ -31,6 +41,7 @@ const char *RodContactModel::PENALTY_STS_PROP = "penaltySTS";
 const char *RodContactModel::RADIUS_PROP = "radius";
 const char *RodContactModel::DAMPING_PROP = "damping";
 const char *RodContactModel::VERBOSE_PROP = "verbose";
+const double RodContactModel::SEARCH_MARGIN = 1.;
 
 //-----------------------------------------------------------------------
 //   constructor
@@ -390,33 +401,78 @@ void RodContactModel::findContacts_
      IdxVector &elementsB,
      const Vector &disp) const
 {
-  IdxVector beamsA;
-  IdxVector beamsB;
-  // store the possible contact Pairs
-  ArrayBuffer<idx_t> beamAElements;
-  ArrayBuffer<idx_t> beamBElements;
+  // a diverged state (NaN or infinite, e.g. a trial step that will be rejected) has no contacts; the grid can not
+  // handle its boxes
+  if (!(jem::numeric::abs(sum(disp)) <= jem::Float::MAX_VALUE))
+    return;
 
   // the box of an element takes part in many rod pairs, so compute every box
-  // once per search and only compare boxes afterwards
+  // once per call and only compare boxes afterwards
   Matrix elemBoxMin;
   Matrix elemBoxMax;
   getElementBoxes_(elemBoxMin, elemBoxMax, disp);
 
-  findPossibleBeams_(beamsA, beamsB, elemBoxMin, elemBoxMax);
-
-  for (idx_t i = 0; i < beamsA.size(); i++)
+  if (!searchValid_(elemBoxMin, elemBoxMax))
   {
-    IdxVector contactAElements;
-    IdxVector contactBElements;
+    IdxVector beamsA;
+    IdxVector beamsB;
+    // store the possible contact Pairs
+    ArrayBuffer<idx_t> beamAElements;
+    ArrayBuffer<idx_t> beamBElements;
 
-    findPossibleElements_(contactAElements, contactBElements, beamsA[i], beamsB[i], elemBoxMin, elemBoxMax);
+    searchBoxMin_.ref(Matrix(elemBoxMin - 0.5 * SEARCH_MARGIN * radius_));
+    searchBoxMax_.ref(Matrix(elemBoxMax + 0.5 * SEARCH_MARGIN * radius_));
 
-    beamAElements.pushBack(contactAElements.begin(), contactAElements.end());
-    beamBElements.pushBack(contactBElements.begin(), contactBElements.end());
+    findPossibleBeams_(beamsA, beamsB, searchBoxMin_, searchBoxMax_);
+
+    for (idx_t i = 0; i < beamsA.size(); i++)
+    {
+      IdxVector contactAElements;
+      IdxVector contactBElements;
+
+      findPossibleElements_(contactAElements, contactBElements, beamsA[i], beamsB[i], searchBoxMin_, searchBoxMax_);
+
+      beamAElements.pushBack(contactAElements.begin(), contactAElements.end());
+      beamBElements.pushBack(contactBElements.begin(), contactBElements.end());
+    }
+
+    foundA_.ref(beamAElements.toArray());
+    foundB_.ref(beamBElements.toArray());
   }
 
-  elementsA.ref(beamAElements.toArray());
-  elementsB.ref(beamBElements.toArray());
+  // only the pairs whose current boxes overlap
+  elementsA.resize(foundA_.size());
+  elementsB.resize(foundB_.size());
+  idx_t count = 0;
+  for (idx_t i = 0; i < foundA_.size(); i++)
+    if (boxesOverlap(elemBoxMin, elemBoxMax, foundA_[i], foundB_[i]))
+    {
+      elementsA[count] = foundA_[i];
+      elementsB[count] = foundB_[i];
+      count++;
+    }
+  elementsA.ref(IdxVector(elementsA[SliceTo(count)]));
+  elementsB.ref(IdxVector(elementsB[SliceTo(count)]));
+}
+
+//-----------------------------------------------------------------------
+//   searchValid_
+//-----------------------------------------------------------------------
+bool RodContactModel::searchValid_
+
+    (const Matrix &elemBoxMin,
+     const Matrix &elemBoxMax) const
+{
+  if (searchBoxMin_.size(1) == 0)
+    return false; // no search yet
+
+  for (idx_t iElem = 0; iElem < elemRod_.size(); iElem++)
+    if (elemRod_[iElem] >= 0)
+      for (idx_t idof = 0; idof < elemBoxMin.size(0); idof++)
+        if (elemBoxMin(idof, iElem) < searchBoxMin_(idof, iElem) || elemBoxMax(idof, iElem) > searchBoxMax_(idof, iElem))
+          return false;
+
+  return true;
 }
 
 //-----------------------------------------------------------------------
@@ -481,8 +537,9 @@ void RodContactModel::findPossibleBeams_
 
   // the box of a rod encloses the boxes of its elements; this gives the same
   // numbers as a box around the rod nodes, since min(a - r, b - r) = min(a, b) - r
-  Matrix boxMin(globalRank, rodCount);
-  Matrix boxMax(globalRank, rodCount);
+  Matrix boxes(2 * globalRank, rodCount); // lower corner, upper corner
+  Matrix boxMin = boxes(SliceTo(globalRank), ALL);
+  Matrix boxMax = boxes(SliceFrom(globalRank), ALL);
 
   for (idx_t iRod = 0; iRod < rodCount; iRod++)
   {
@@ -500,21 +557,21 @@ void RodContactModel::findPossibleBeams_
     }
   }
 
+  Ref<GridBoxManager> grid = newInstance<GridBoxManager>(globalRank);
+  grid->addBoxes(boxes, 0);
+
+  IdxVector neighbors(rodCount);
   for (idx_t iRod = 0; iRod < rodCount; iRod++)
   {
-    for (idx_t jRod = rodCount - 1; jRod > iRod; jRod--)
-    {
-      bool cornerCheck = true;
-      for (idx_t idof = 0; idof < globalRank; idof++)
-      {
-        cornerCheck &= boxMax(idof, iRod) >= boxMin(idof, jRod) && boxMax(idof, jRod) >= boxMin(idof, iRod);
-      }
+    // the grid gives the neighbors in any order
+    const idx_t count = grid->findBoxNeighbors(neighbors, iRod);
+    IdxVector sorted = neighbors[SliceTo(count)];
+    jem::sort(sorted);
 
-      if (cornerCheck)
-      {
-        beamACandidates.pushBack(iRod);
-        beamBCandidates.pushBack(jRod);
-      }
+    for (idx_t k = count - 1; k >= 0 && sorted[k] > iRod; k--)
+    {
+      beamACandidates.pushBack(iRod);
+      beamBCandidates.pushBack(sorted[k]);
     }
   }
 
@@ -536,8 +593,6 @@ void RodContactModel::findPossibleElements_
      const Matrix &elemBoxMin,
      const Matrix &elemBoxMax) const
 {
-  const idx_t globalRank = shape_->globalRank();
-
   // store the possible contact Pairs
   ArrayBuffer<idx_t> beamACandidates;
   ArrayBuffer<idx_t> beamBCandidates;
@@ -564,13 +619,7 @@ void RodContactModel::findPossibleElements_
         continue;
 
       const idx_t jElemB = rodElemsB[jB];
-      bool cornerCheck = true;
-      for (idx_t idof = 0; idof < globalRank; idof++)
-      {
-        cornerCheck &= elemBoxMax(idof, iElemA) >= elemBoxMin(idof, jElemB) && elemBoxMax(idof, jElemB) >= elemBoxMin(idof, iElemA);
-      }
-
-      if (cornerCheck)
+      if (boxesOverlap(elemBoxMin, elemBoxMax, iElemA, jElemB))
       {
         beamACandidates.pushBack(iElemA);
         beamBCandidates.pushBack(jElemB);
@@ -677,10 +726,15 @@ void RodContactModel::computeContacts_
   double uA = 0; // local coordinates
   double uB = 0;
 
+  // the explicit integrators only need the forces
+  const bool tangent = mbld.getClass() != NullMatrixBuilder::getType();
+
   // segment-to-segment contact: forces and stiffness of the four nodes
   IdxVector dofsAB(2 * nodeCount * globalRank);
   Vector f_contrib(2 * nodeCount * globalRank);
-  Matrix k_contrib(2 * nodeCount * globalRank, 2 * nodeCount * globalRank);
+  Matrix k_contrib;
+  if (tangent)
+    k_contrib.resize(2 * nodeCount * globalRank, 2 * nodeCount * globalRank);
 
   ArrayBuffer<idx_t> closedA; // elements of the closed contacts
   ArrayBuffer<idx_t> closedB;
@@ -691,7 +745,9 @@ void RodContactModel::computeContacts_
   // node-to-segment contact between the node nodeS and the point uM of another element, times factor (1 for a
   // normal contact, other values for the joint correction below); false if they do not touch
   Vector f_node(3 * globalRank);
-  Matrix k_node(3 * globalRank, 3 * globalRank);
+  Matrix k_node;
+  if (tangent)
+    k_node.resize(3 * globalRank, 3 * globalRank);
   IdxVector dofsNode(3 * globalRank);
   const auto addNodeContact = [&](const double factor, const idx_t nodeS, const Vector &posS, const IdxVector &dofsS,
                                   const IdxVector &nodesM, const Matrix &possM, const IdxMatrix &dofsM, const double uM)
@@ -714,7 +770,8 @@ void RodContactModel::computeContacts_
     f_node *= factor;
     k_node *= factor;
     fint[dofsNode] += f_node;
-    mbld.addBlock(dofsNode, dofsNode, k_node);
+    if (tangent)
+      mbld.addBlock(dofsNode, dofsNode, k_node);
     return true;
   };
 
@@ -772,7 +829,8 @@ void RodContactModel::computeContacts_
 
       viscPower += addDamping(f_contrib, dofsAB, penaltySTS_, termEnergy);
       fint[dofsAB] += f_contrib;
-      mbld.addBlock(dofsAB, dofsAB, k_contrib);
+      if (tangent)
+        mbld.addBlock(dofsAB, dofsAB, k_contrib);
     }
     else // an end of one element is closest to the other: node-to-segment contact (possibly end to end)
     {
@@ -902,17 +960,28 @@ void RodContactModel::computeBlacklist_
     }
   } // end of loop over contacts
 
-  blacklistA_.resize(blacklistA.size());
-  blacklistB_.resize(blacklistB.size());
-
-  blacklistA_ = blacklistA.toArray();
-  blacklistB_ = blacklistB.toArray();
+  // both ways: every element gets the list of the others
+  IdxVector counts(allElems_.size());
+  counts = 0;
+  for (idx_t i = 0; i < blacklistA.size(); i++)
+  {
+    counts[blacklistA[i]]++;
+    counts[blacklistB[i]]++;
+  }
+  blacklist_.resize(max(counts), allElems_.size());
+  blacklist_ = -1;
+  counts = 0;
+  for (idx_t i = 0; i < blacklistA.size(); i++)
+  {
+    blacklist_(counts[blacklistA[i]]++, blacklistA[i]) = blacklistB[i];
+    blacklist_(counts[blacklistB[i]]++, blacklistB[i]) = blacklistA[i];
+  }
 
   if (verbose_)
   {
     jem::System::debug(myName_) << " > > > > Done computing blacklist\n";
-    jem::System::debug(myName_) << " > > blacklisted elements A: " << blacklistA_ << "\n";
-    jem::System::debug(myName_) << " > > blacklisted elements B: " << blacklistB_ << "\n";
+    jem::System::debug(myName_) << " > > blacklisted elements A: " << blacklistA.toArray() << "\n";
+    jem::System::debug(myName_) << " > > blacklisted elements B: " << blacklistB.toArray() << "\n";
   }
 }
 
@@ -925,7 +994,11 @@ bool RodContactModel::filterBlacklist_
      const idx_t elementB) const
 
 {
-  return (jem::testany(blacklistA_ == elementA && blacklistB_ == elementB) || jem::testany(blacklistA_ == elementB && blacklistB_ == elementA));
+  for (idx_t k = 0; k < blacklist_.size(0) && blacklist_(k, elementA) >= 0; k++)
+    if (blacklist_(k, elementA) == elementB)
+      return true;
+
+  return false;
 }
 
 //-----------------------------------------------------------------------
@@ -1084,12 +1157,7 @@ bool RodContactModel::computeSTS_
   if (f_contrib.size() == 0)
     return true;
 
-  Vector dpA(globalRank); // positions gradients
-  Vector dpB(globalRank);
-  Vector ddpA(globalRank); // positions second gradients
-  Vector ddpB(globalRank);
   Vector contact_normal(globalRank);
-
   Vector N_A(nodeCount); // shape functions
   Vector N_B(nodeCount);
   Vector dN_A(nodeCount); // shape function gradients
@@ -1098,10 +1166,33 @@ bool RodContactModel::computeSTS_
   Vector ddN_B(nodeCount);
   Matrix H_A(globalRank, globalRank * nodeCount); // shape function matrix
   Matrix H_B(globalRank, globalRank * nodeCount);
+  Matrix H_tilde(globalRank, globalRank * nodeCount * 2); // composed shape function matrix
+
+  contact_normal = (pB - pA) / distance;
+  shape_->evalShapeGradGrads(N_A, dN_A, ddN_A, Vector({uA}));
+  shape_->evalShapeGradGrads(N_B, dN_B, ddN_B, Vector({uB}));
+
+  for (idx_t iNode = 0; iNode < nodeCount; iNode++)
+  {
+    H_A(ALL, SliceFromTo(iNode * globalRank, (iNode + 1) * globalRank)) = N_A[iNode] * eye(globalRank);
+    H_B(ALL, SliceFromTo(iNode * globalRank, (iNode + 1) * globalRank)) = N_B[iNode] * eye(globalRank);
+  }
+  H_tilde(ALL, SliceTo(globalRank * nodeCount)) = -1. * H_A;
+  H_tilde(ALL, SliceFrom(globalRank * nodeCount)) = H_B;
+
+  energy = 0.5 * penaltySTS_ * (distance - 2. * radius_) * (distance - 2. * radius_);
+  f_contrib += penaltySTS_ * (distance - 2. * radius_) * matmul(H_tilde.transpose(), contact_normal);
+
+  if (k_contrib.size(0) == 0)
+    return true;
+
+  Vector dpA(globalRank); // positions gradients
+  Vector dpB(globalRank);
+  Vector ddpA(globalRank); // positions second gradients
+  Vector ddpB(globalRank);
   Matrix dH_A(globalRank, globalRank * nodeCount); // shape function gradient matrix
   Matrix dH_B(globalRank, globalRank * nodeCount);
 
-  Matrix H_tilde(globalRank, globalRank * nodeCount * 2);    // composed shape function matrix
   Matrix H_hat(globalRank * 2, globalRank * nodeCount * 2);  // composed shape function matrix
   Matrix dH_hat(globalRank * 2, globalRank * nodeCount * 2); // composed shape function gradient matrix
 
@@ -1113,10 +1204,6 @@ bool RodContactModel::computeSTS_
   // Matrix F(2 * nodeCount * globalRank, 2 * nodeCount * globalRank);
   Matrix G(2 * nodeCount * globalRank, 2 * nodeCount * globalRank);
 
-  contact_normal = (pB - pA) / distance;
-  shape_->evalShapeGradGrads(N_A, dN_A, ddN_A, Vector({uA}));
-  shape_->evalShapeGradGrads(N_B, dN_B, ddN_B, Vector({uB}));
-
   dpA = matmul(possA, dN_A);
   dpB = matmul(possB, dN_B);
   ddpA = matmul(possA, ddN_A);
@@ -1124,13 +1211,9 @@ bool RodContactModel::computeSTS_
 
   for (idx_t iNode = 0; iNode < nodeCount; iNode++)
   {
-    H_A(ALL, SliceFromTo(iNode * globalRank, (iNode + 1) * globalRank)) = N_A[iNode] * eye(globalRank);
-    H_B(ALL, SliceFromTo(iNode * globalRank, (iNode + 1) * globalRank)) = N_B[iNode] * eye(globalRank);
     dH_A(ALL, SliceFromTo(iNode * globalRank, (iNode + 1) * globalRank)) = dN_A[iNode] * eye(globalRank);
     dH_B(ALL, SliceFromTo(iNode * globalRank, (iNode + 1) * globalRank)) = dN_B[iNode] * eye(globalRank);
   }
-  H_tilde(ALL, SliceTo(globalRank * nodeCount)) = -1. * H_A;
-  H_tilde(ALL, SliceFrom(globalRank * nodeCount)) = H_B;
 
   H_hat = 0.;
   dH_hat = 0.;
@@ -1171,8 +1254,6 @@ bool RodContactModel::computeSTS_
           Matrix(H_tilde + matmul(D(1, ALL), dpB).transpose() - matmul(D(0, ALL), dpA).transpose())) /
       distance;
 
-  energy = 0.5 * penaltySTS_ * (distance - 2. * radius_) * (distance - 2. * radius_);
-  f_contrib += penaltySTS_ * (distance - 2. * radius_) * matmul(H_tilde.transpose(), contact_normal);
   k_contrib += penaltySTS_ * matmul(matmul(H_tilde.transpose(), matmul(contact_normal, contact_normal)), H_tilde);
   k_contrib += penaltySTS_ * (distance - 2. * radius_) * (E + E.transpose() + G);
 
@@ -1212,28 +1293,30 @@ bool RodContactModel::computeNTS_
 
   // Wriggers/Simo 1985
   Vector n(globalRank);
-  Vector t(globalRank);
-  n = (possS - pM) / distance;
-  t = (possM[1] - possM[0]) / norm2(possM[1] - possM[0]);
-
   Vector Ns(3 * globalRank);
-  Vector Ts(3 * globalRank);
-  Vector N(3 * globalRank);
-
+  n = (possS - pM) / distance;
   Ns[SliceTo(globalRank)] = n;
-  Ts[SliceTo(globalRank)] = t;
-  N[SliceTo(globalRank)] = 0.;
-
   Ns[SliceFromTo(globalRank, 2 * globalRank)] = -.5 * (1. - uM) * n; // change since uM is in [-1,1] and not [0,1]
-  Ts[SliceFromTo(globalRank, 2 * globalRank)] = -.5 * (1. - uM) * t;
-  N[SliceFromTo(globalRank, 2 * globalRank)] = -1. * n;
-
   Ns[SliceFrom(2 * globalRank)] = -.5 * (1. + uM) * n;
-  Ts[SliceFrom(2 * globalRank)] = -.5 * (1. + uM) * t;
-  N[SliceFrom(2 * globalRank)] = n;
 
   energy = 0.5 * penaltyNTS_ * (distance - 2. * radius_) * (distance - 2. * radius_);
   f_contrib += penaltyNTS_ * (distance - 2. * radius_) * Ns;
+
+  if (k_contrib.size(0) == 0)
+    return true;
+
+  Vector t(globalRank);
+  Vector Ts(3 * globalRank);
+  Vector N(3 * globalRank);
+  t = (possM[1] - possM[0]) / norm2(possM[1] - possM[0]);
+
+  Ts[SliceTo(globalRank)] = t;
+  Ts[SliceFromTo(globalRank, 2 * globalRank)] = -.5 * (1. - uM) * t;
+  Ts[SliceFrom(2 * globalRank)] = -.5 * (1. + uM) * t;
+
+  N[SliceTo(globalRank)] = 0.;
+  N[SliceFromTo(globalRank, 2 * globalRank)] = -1. * n;
+  N[SliceFrom(2 * globalRank)] = n;
 
   if (jem::numeric::abs(uM) < 1.)
   {
