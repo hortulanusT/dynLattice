@@ -22,7 +22,6 @@
 #include <jem/util/Properties.h>
 #include <jive/Array.h>
 #include <jive/algebra/MatrixBuilder.h>
-#include <jive/algebra/NullMatrixBuilder.h>
 #include <jive/app/Names.h>
 #include <jive/fem/ElementSet.h>
 #include <jive/geom/GridBoxManager.h>
@@ -47,7 +46,6 @@ using jive::Properties;
 using jive::String;
 using jive::Vector;
 using jive::algebra::MatrixBuilder;
-using jive::algebra::NullMatrixBuilder;
 using jive::fem::ElementSet;
 using jive::fem::NodeSet;
 using jive::geom::GridBoxManager;
@@ -140,18 +138,11 @@ class RodContactModel : public Model
   /// @param[in] disp  Displacement vector of all elements
   virtual void findContacts_(IdxVector &elementsA,
                              IdxVector &elementsB,
-                             const Vector &disp) const;
-
-  /// @brief Whether all elements are still inside the widened boxes of the last search
-  /// @param[in] elemBoxMin  Lower element box corners (see getElementBoxes_)
-  /// @param[in] elemBoxMax  Upper element box corners (see getElementBoxes_)
-  bool searchValid_(const Matrix &elemBoxMin,
-                    const Matrix &elemBoxMax) const;
+                             const Vector &disp);
 
   /// @brief Compute the bounding box of every rod element in the current configuration
-  /// @details Each box encloses the displaced element nodes and is widened by
-  /// the contact radius. Computed once per force evaluation, so that the
-  /// element-level search of every rod pair only compares boxes.
+  /// @details Each box encloses the displaced element nodes and is widened by the contact radius. Elements outside the
+  /// rods get zeros.
   /// @param[out] elemBoxMin  Lower box corners (globalRank x element count), column = element index
   /// @param[out] elemBoxMax  Upper box corners (globalRank x element count), column = element index
   /// @param[in] disp  Displacement vector of all elements
@@ -190,8 +181,7 @@ class RodContactModel : public Model
   /// @param[out] viscPower  Power lost in the damping
   /// @param[out] nodeEnergy  Penalty energy per node (all nodes), summing to energy
   /// @param[out] nodeStiff  Contact stiffness per node (all nodes), for the time step
-  /// @param[in,out] mbld  Stiffness matrix builder, updated with contact contributions (not computed for a
-  /// NullMatrixBuilder)
+  /// @param[in,out] mbld  Stiffness matrix builder, updated with contact contributions (may be NIL: no stiffness)
   /// @param[in,out] fint  Internal force vector, updated with contact contributions
   /// @param[in] elementsA  Element indices of one side of the contact
   /// @param[in] elementsB  Element indices of the other side
@@ -207,7 +197,7 @@ class RodContactModel : public Model
                                 double &viscPower,
                                 Vector &nodeEnergy,
                                 Vector &nodeStiff,
-                                MatrixBuilder &mbld,
+                                const Ref<MatrixBuilder> &mbld,
                                 const Vector &fint,
                                 const IdxVector &elementsA,
                                 const IdxVector &elementsB,
@@ -325,13 +315,13 @@ class RodContactModel : public Model
   IdxMatrix elemNodes_; ///< Nodes of every rod element (column = element index)
   IdxMatrix nodeElems_; ///< Rod elements of every node, padded with -1 (column = node index)
 
-  static const double SEARCH_MARGIN; ///< Margin of the contact search, in rod radii (half of it around every box)
-  mutable Matrix searchBoxMin_;      ///< Lower corners of the widened element boxes of the last search
-  mutable Matrix searchBoxMax_;      ///< Upper corners of the widened element boxes of the last search
-  mutable IdxVector foundA_;         ///< Elements A found in the last search
-  mutable IdxVector foundB_;         ///< Elements B found in the last search
+  static const double SEARCH_MARGIN; ///< Margin around every box in the contact search, in rod radii
+  Matrix searchBoxMin_;              ///< Lower corners of the widened element boxes of the last search
+  Matrix searchBoxMax_;              ///< Upper corners of the widened element boxes of the last search
+  ArrayBuffer<idx_t> foundA_;        ///< Elements A found in the last search
+  ArrayBuffer<idx_t> foundB_;        ///< Elements B found in the last search
 
-  IdxMatrix blacklist_; ///< Elements closed with an element at the start, ignored in the contact (column = element index, padded with -1)
+  IdxMatrix blacklist_; ///< Elements in contact with an element at the start, padded with -1 (column = element index)
 
   ArrayBuffer<idx_t> contactsA_; ///< Contact elements A
   ArrayBuffer<idx_t> contactsB_; ///< Contact elements B
