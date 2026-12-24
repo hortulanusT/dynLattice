@@ -91,6 +91,7 @@ class RodContactModel : public Model
   static const char *PENALTY_STS_PROP; ///< Segment-to-segment penalty property
   static const char *PENALTY_NTS_PROP; ///< Node-to-segment penalty property
   static const char *RADIUS_PROP;      ///< Rod radius property
+  static const char *DAMPING_PROP;     ///< Damping property (fraction of critical damping, 0 to 0.15)
   static const char *VERBOSE_PROP;     ///< Verbose output property
   /// @}
 
@@ -174,6 +175,7 @@ class RodContactModel : public Model
 
   /// @brief Compute the effects of the contact
   /// @param[out] energy  Penalty energy of all active contact terms
+  /// @param[out] viscPower  Power lost in the damping
   /// @param[out] nodeEnergy  Penalty energy per node (all nodes), summing to energy
   /// @param[out] nodeStiff  Contact stiffness per node (all nodes), for the time step
   /// @param[in,out] mbld  Stiffness matrix builder, updated with contact contributions
@@ -181,6 +183,7 @@ class RodContactModel : public Model
   /// @param[in] elementsA  Element indices of one side of the contact
   /// @param[in] elementsB  Element indices of the other side
   /// @param[in] disp  Displacement vector of all elements
+  /// @param[in] globdat  Global data container, with the velocities and masses for the damping
   /// @details The energy of a term is 1/2 k g^2 with the gap g; half of it goes to each rod, and
   /// within a rod to the two nodes with the shape functions at the contact point.
   ///
@@ -188,13 +191,15 @@ class RodContactModel : public Model
   /// not stiffer. Every term depends on a distance only, so the contact conserves energy and has no jumps.
   /// The closed contacts replace the stored list (contactsA_, contactsB_).
   virtual void computeContacts_(double &energy,
+                                double &viscPower,
                                 Vector &nodeEnergy,
                                 Vector &nodeStiff,
                                 MatrixBuilder &mbld,
                                 const Vector &fint,
                                 const IdxVector &elementsA,
                                 const IdxVector &elementsB,
-                                const Vector &disp);
+                                const Vector &disp,
+                                const Properties &globdat);
 
   /// @brief Build the list of nodes initially in contact
   /// @param[in] elementsA  Element indices A
@@ -325,5 +330,9 @@ class RodContactModel : public Model
   double penaltySTS_; ///< Segment-to-segment penalty parameter
   double penaltyNTS_; ///< Node-to-segment penalty parameter
   double radius_;     ///< Rod radius
+  double damping_;    ///< Damping as a fraction of critical (0: none)
+  double viscPower_ = 0.;    ///< Power lost in the damping, last force evaluation (the committed state at COMMIT)
+  double oldViscPower_ = 0.; ///< The same at the last committed state
+  double viscEnergy_ = 0.;   ///< Energy lost in the damping since the start
   bool verbose_;      ///< Verbose output flag
 };

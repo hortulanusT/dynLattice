@@ -93,10 +93,11 @@ void LeapFrogModule::solve(const Properties &info, const Properties &globdat)
     du = dtime_ * v_half;
     updateVec(u_new, u_old, du, true);
 
-    // predict v_{n+1} with a_n, for the gyroscopic force
+    // v_{n+1} is not known yet: the damping takes v_{n+1/2}, which costs less time step than a prediction;
+    // the gyroscopic force takes v_{n+1} predicted with a_n
     updateVec(v_new, v_half, dv);
     StateVector::store(u_new, STATE[0], dofs_, globdat);
-    StateVector::store(v_new, STATE[1], dofs_, globdat);
+    StateVector::store(v_half, STATE[1], dofs_, globdat);
 
     // rotational inertia at u_{n+1}
     if (updMassStep_)
@@ -106,7 +107,7 @@ void LeapFrogModule::solve(const Properties &info, const Properties &globdat)
     }
 
     // a_{n+1} at u_{n+1}, t_{n+1}
-    fres = getEndForce_(fint, fext, globdat);
+    fres = getEndForce_(fint, fext, v_new, globdat);
     getAcce(a_new, cons_, fres, globdat);
 
     // a contact closed that is much too stiff for this step: take the step again from t_n, shorter

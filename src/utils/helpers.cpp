@@ -9,6 +9,7 @@
 
 #include <jem/base/IllegalInputException.h>
 #include <jem/base/ObjectTraits.h>
+#include <jive/util/Globdat.h>
 
 namespace
 {
@@ -529,5 +530,20 @@ double getPenalty(const jem::util::Properties &props, const String &name, const 
 
   const double eStar = rigid ? modulus : modulus / 2.;
   return 0.75 * eStar * radius;
+}
+
+double getDampedFactor(const double xi)
+{
+  return sqrt(1. + xi * xi) + xi;
+}
+
+double getStepEnergy(const double oldPower, const double newPower, const jem::util::Properties &globdat)
+{
+  double t_new = 0.;
+  double t_old = 0.;
+  globdat.find(t_new, jive::util::Globdat::TIME);
+  globdat.find(t_old, jive::util::Globdat::OLD_TIME);
+
+  return 0.5 * (t_new - t_old) * (oldPower + newPower);
 }
 } // namespace jive_helpers

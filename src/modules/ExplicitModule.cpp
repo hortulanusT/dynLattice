@@ -636,7 +636,7 @@ Vector ExplicitModule::getStartForce_(const Vector &fint,
               "the old time is not the start of the step");
 
   globdat.set(Globdat::TIME, t_old);
-  Vector fres = getForce(fint, fext, globdat);
+  Vector fres = getForce(fint, fext, globdat, true);
   globdat.set(Globdat::TIME, t_new);
 
   return fres;
@@ -648,6 +648,7 @@ Vector ExplicitModule::getStartForce_(const Vector &fint,
 
 Vector ExplicitModule::getEndForce_(const Vector &fint,
                                     const Vector &fext,
+                                    const Vector &gyroVelo,
                                     const Properties &globdat)
 {
   Properties params;
@@ -669,6 +670,7 @@ Vector ExplicitModule::getEndForce_(const Vector &fint,
   fintCacheValid_ = false;
   fintCacheFresh_ = true;
 
+  StateVector::store(gyroVelo, jive::model::STATE1, dofs_, globdat);
   if (mode_ != DIAGONAL)
   {
     params.set(ActionParams::MATRIX2, solver_->getMatrix());
@@ -777,6 +779,19 @@ void ExplicitModule::updateMass_(const Properties &globdat)
 
   if (mode_ == LUMPED)
     updBlocks_();
+
+  if (mode_ == CONSISTENT)
+  {
+    // the lumped mass of two-node elements is 3/2 of the diagonal of the consistent one
+    jive::algebra::SparseMatrixObject *sparse = dynamic_cast<jive::algebra::SparseMatrixObject *>(solver_->getMatrix());
+    massInv_.resize(sparse ? dofs_->dofCount() : idx_t(0));
+    if (sparse)
+      sparse->getDiagonal(massInv_);
+    for (idx_t idof = 0; idof < massInv_.size(); idof++)
+      massInv_[idof] = massInv_[idof] > 0. ? 2. / massInv_[idof] / 3. : 0.;
+  }
+
+  globdat.set(SolverNames::INVERSE_MASS, massInv_);
 
   valid_ = true;
 }
@@ -930,33 +945,15 @@ double ExplicitModule::getContactStep_(const Properties &globdat)
   if (!model_->takeAction(SolverNames::GET_CONTACT_STIFFNESS, params, globdat))
     return noLimit; // no contact model
 
-  jive::algebra::SparseMatrixObject *sparse =
-      mode_ == CONSISTENT ? dynamic_cast<jive::algebra::SparseMatrixObject *>(solver_->getMatrix()) : nullptr;
-  if (mode_ == CONSISTENT && !sparse)
+  if (massInv_.size() == 0)
     throw jem::IllegalInputException(getContext(), "contact time step: the consistent mass needs a sparse matrix");
 
-  // consistent mass of two-node elements: at least half of its diagonal, so 2 / diagonal is a safe inverse mass
-  Vector massDiag;
-  if (sparse)
-  {
-    massDiag.resize(dofs_->dofCount());
-    sparse->getDiagonal(massDiag);
-  }
-
-  // omega^2 of the contacts: largest stiffness / mass
+  // omega^2 of the contacts: largest stiffness / mass; the consistent mass is at least a third of the lumped one
+  const double bound = mode_ == CONSISTENT ? 3. : 1.;
   double omega2 = 0.;
   for (idx_t idof = 0; idof < contactStiff_.size(); idof++)
-  {
-    if (contactStiff_[idof] <= 0.)
-      continue;
-
-    double invMass = 0.;
-    if (!sparse)
-      invMass = massInv_[idof];
-    else if (massDiag[idof] > 0.)
-      invMass = 2. / massDiag[idof];
-    omega2 = jem::max(omega2, contactStiff_[idof] * invMass);
-  }
+    if (contactStiff_[idof] > 0.)
+      omega2 = jem::max(omega2, contactStiff_[idof] * (bound * massInv_[idof]));
 
   if (omega2 <= 0.)
     return noLimit;

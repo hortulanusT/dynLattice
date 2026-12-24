@@ -282,4 +282,18 @@ void linkDofs(jive::util::Constraints &cons, const idx_t idof, const idx_t jdof,
 /// @returns penalty stiffness
 double getPenalty(const jem::util::Properties &props, const String &name, const double radius, const bool rigid,
                   const jem::util::Properties &globdat);
+
+/// @brief factor on a frequency such that 2 / omega stays the critical LeapFrog step with damping
+///
+/// LeapFrog takes the damping force from the velocity at the middle of the step: the critical step is
+/// 2 / omega (sqrt(1 + xi^2) - xi) (Belytschko et al. 2014). For the other integrators this is on the safe side.
+/// @param[in] xi  fraction of critical damping at this frequency
+/// @returns sqrt(1 + xi^2) + xi
+double getDampedFactor(const double xi);
+
+/// @brief energy of a power over the current step (trapezoidal rule), to be called at COMMIT
+/// @param[in] oldPower  power at the start of the step
+/// @param[in] newPower  power at its end
+/// @param[in] globdat  global data container with the times
+double getStepEnergy(const double oldPower, const double newPower, const jem::util::Properties &globdat);
 }; // namespace jive_helpers

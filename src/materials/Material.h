@@ -88,6 +88,31 @@ class Material : public NamedObject
   /// ElastoPlasticRodMaterial overrides for plastic state management
   virtual inline void getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic = true);
 
+  /// @name Rate dependence, explicit runs only. The defaults: none
+  /// A new law overrides these functions; the rod model gives the strain rate and needs no change.
+  /// @{
+
+  /// @brief Get the element lengths, once at the start of the run
+  /// @param[in] lengths  Length per element
+  virtual inline void setElemLengths(const Vector &lengths);
+
+  /// @brief Largest ratio of viscous to elastic stiffness [s]: switches the damping on and shortens the time step
+  /// @param[in] ielem  Element index
+  virtual inline double getDampingTime(const idx_t &ielem) const;
+
+  /// @brief Add the viscous stress to that of getStress(), only called if getDampingTime() is positive
+  /// @param[in,out] stress  Stress vector
+  /// @param[in] strainRate  Rate of the strain vector
+  /// @param[in] ielem  Element index
+  /// @param[in] ip  Integration point index
+  virtual inline void addViscousStress(const Vector &stress, const Vector &strainRate, const idx_t &ielem, const idx_t &ip);
+
+  /// @brief Power lost in the last addViscousStress(), per length
+  /// @param[in] ielem  Element index
+  /// @param[in] ip  Integration point index
+  virtual inline double getViscousPower(const idx_t &ielem, const idx_t &ip) const;
+  /// @}
+
   /// @brief Get the material stiffness matrix.
   ///
   /// Computes the material stiffness matrix relating stress to strain.
@@ -265,6 +290,28 @@ void Material::getMaterialStiff(const Matrix &stiff) const
 void Material::getMaterialStiff(const Matrix &stiff, const idx_t &ielem, const idx_t &ip) const
 {
   stiff = getMaterialStiff(ielem, ip);
+}
+
+/// @brief Default: lengths not needed
+void Material::setElemLengths(const Vector &)
+{
+}
+
+/// @brief Default: no damping
+double Material::getDampingTime(const idx_t &) const
+{
+  return 0.;
+}
+
+/// @brief Default: no viscous stress
+void Material::addViscousStress(const Vector &, const Vector &, const idx_t &, const idx_t &)
+{
+}
+
+/// @brief Default: no loss
+double Material::getViscousPower(const idx_t &, const idx_t &) const
+{
+  return 0.;
 }
 
 /// @brief Default element-specific mass matrix

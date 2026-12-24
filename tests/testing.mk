@@ -13,8 +13,8 @@ paraview = $(if $(PARAVIEW),,-p "Output.paraview.sampleWhen=false")
 beam_cases = 1 2 4 5 6 7
 transient_cases = 1 2 3 4
 plastic_cases = 1 2a 2b 3 4 5
-contact_cases = 1 2 3a 3b 3c 3d 3e 4a 4b
-integrator_cases = 1 2 3 4 5 6
+contact_cases = 1 2 3a 3b 3c 3d 3e 3f 4a 4b
+integrator_cases = 1 2 3 4 5 6 7
 
 # general dependency of .pro files on .geo files
 %.pro: %.geo
@@ -95,6 +95,7 @@ tests/contact/test3b.pro: tests/contact/test3a.pro
 tests/contact/test3c.pro: tests/contact/test3a.pro
 tests/contact/test3d.pro: tests/contact/test3a.pro
 tests/contact/test3e.pro: tests/contact/test3a.pro
+tests/contact/test3f.pro: tests/contact/test3a.pro
 tests/contact/test3c/result.pdf: tests/contact/test3a/disp.csv # 3c compares with 3a
 
 # INTEGRATOR TEST RESULTS
@@ -275,6 +276,14 @@ $(eval $(call integrator_run,test6,LeapFrog_1,$(leapfrog),5e-4,5.01,$(test6_no_s
 $(eval $(call integrator_run,test6,LeapFrog_2,$(leapfrog),2.5e-4,5.01,$(test6_no_state) $(call every,4)))
 $(eval $(call integrator_run,test6,LeapFrog_3,$(leapfrog),1.25e-4,5.01,$(test6_no_state) $(call every,8)))
 $(eval $(call integrator_run,test6,LeapFrog_4,$(leapfrog),6.25e-5,5.01,$(test6_no_state) $(call every,16)))
+
+# test 7, damped axial wave over one cycle: LeapFrog just below and above its critical step with damping
+test7_cfl = -p Solver.integrator.minDTime=0. -p Solver.integrator.maxDTime=1. -p Solver.integrator.cflFactor=$(1)
+$(eval $(call integrator_run,test7,LeapFrog,$(leapfrog),2.5e-4,4.,$(call test7_cfl,0.99)))
+$(eval $(call integrator_run,test7,cfl_101,$(leapfrog),2.5e-4,4.,$(call test7_cfl,1.01)))
+$(eval $(call integrator_run,test7,Milne,$(milne),2.5e-4,4.))
+$(eval $(call integrator_run,test7,ode23,$(ode23),2.5e-4,4.))
+$(eval $(call integrator_run,test7,ode45,$(ode45),2.5e-4,4.))
 
 # CLEAN UP THE TESTS
 clean-tests:

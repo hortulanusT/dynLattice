@@ -29,6 +29,8 @@ class ElasticRodMaterial : public Material
   static const char *POISSON_RATIO;  ///< Poisson's ratio property key
   static const char *AREA;           ///< Cross-sectional area property key
   static const char *DENSITY;        ///< Material density property key
+  static const char *DAMPING_TIME;   ///< Damping time of the material [s] property key
+  static const char *BULK_VISCOSITY; ///< Numerical damping, fraction of critical in the highest axial mode of an element, property key
   static const char *AREA_MOMENT;    ///< Area moment of inertia property key
   static const char *SHEAR_FACTOR;   ///< Shear correction factor property key
   static const char *POLAR_MOMENT;   ///< Polar moment of inertia property key
@@ -100,6 +102,16 @@ class ElasticRodMaterial : public Material
 
   virtual void getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic = false) override;
 
+  virtual void setElemLengths(const Vector &lengths) override;
+
+  /// @brief tau = dampingTime + bulkViscosity l / c, with the axial wave speed c (without the edge factor)
+  virtual double getDampingTime(const idx_t &ielem) const override;
+
+  /// @brief Kelvin-Voigt damping tau C dE/dt with the elastic stiffness C
+  virtual void addViscousStress(const Vector &stress, const Vector &strainRate, const idx_t &ielem, const idx_t &ip) override;
+
+  virtual double getViscousPower(const idx_t &ielem, const idx_t &ip) const override;
+
   virtual void getTable(XTable &strain_table, const Vector &weights, const String &name, const IdxVector &items) const override;
 
   virtual void applyDeform() override;
@@ -141,6 +153,10 @@ class ElasticRodMaterial : public Material
   Vector sideLength_;   ///< Side lengths for rectangular sections
 
   double density_; ///< Material density
+
+  double dampTime_; ///< Damping time of the material [s]
+  double bulkVisc_; ///< Numerical damping (b1 of Abaqus/Explicit)
+  Vector elemLengths_; ///< Element lengths
   /// @}
 
   /// @name Computed matrices and state
@@ -151,6 +167,7 @@ class ElasticRodMaterial : public Material
   Cubix oldStrains_;  ///< Strains from last converged step
   Cubix currStrains_; ///< Strains from current iteration
   Matrix energyPot_;  ///< Potential energy storage
+  Matrix viscPower_;  ///< Power lost in the damping, per length
 
   /// Matrix-vector products without creating new arrays; the result is valid
   /// until the next call (see the note in utils/helpers.h)

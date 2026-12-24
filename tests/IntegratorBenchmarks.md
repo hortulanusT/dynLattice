@@ -57,3 +57,8 @@ Flying spaghetti of [Simo, Vu-Quoc (1988)](https://doi.org/10.1016/0045-7825(88)
 ![Test 6a Results](integrator6a_result.png)
 ![Test 6b Results](integrator6b_result.png)
 ![Test 6c Results](integrator6c_result.png)
+
+## Test 7
+The bar of test 2 with Kelvin-Voigt damping (`dampingTime` and `bulkViscosity`), over one wave cycle, against the exact solution as a sum over the modes of the bar: displacement of the loaded end (left) and reaction at the fixed end (right). The work of the force must be the sum of the potential, kinetic and viscous energy. `LeapFrog` is stable at 0.99 and unstable at 1.01 times its critical step, which the damping shortens.
+
+![Test 7 Results](integrator7_result.png)

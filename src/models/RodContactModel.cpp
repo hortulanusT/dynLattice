@@ -29,6 +29,7 @@ const char *RodContactModel::PENALTY_PROP = "penalty";
 const char *RodContactModel::PENALTY_NTS_PROP = "penaltyNTS";
 const char *RodContactModel::PENALTY_STS_PROP = "penaltySTS";
 const char *RodContactModel::RADIUS_PROP = "radius";
+const char *RodContactModel::DAMPING_PROP = "damping";
 const char *RodContactModel::VERBOSE_PROP = "verbose";
 
 //-----------------------------------------------------------------------
@@ -127,6 +128,11 @@ RodContactModel::RodContactModel
   myConf.set(PENALTY_STS_PROP, penaltySTS_);
   myConf.set(PENALTY_NTS_PROP, penaltyNTS_);
 
+  // damping, as a fraction of critical; above 0.15 the time step could be too long where nodes meet (it doubles there)
+  damping_ = 0.;
+  myProps.find(damping_, DAMPING_PROP, 0., 0.15);
+  myConf.set(DAMPING_PROP, damping_);
+
   // initialize the contact update conditions
   if (myProps.contains(PropNames::UPDATE_COND))
     FuncUtils::configCond(updCond_, PropNames::UPDATE_COND, myProps,
@@ -203,6 +209,7 @@ bool RodContactModel::takeAction
 
     // the energy of this evaluation, zero if no contact is possible (before the early return)
     contactEnergy_ = 0.;
+    viscPower_ = 0.;
     nodeEnergy_ = 0.;
     nodeStiff_ = 0.;
 #ifndef NDEBUG
@@ -232,14 +239,16 @@ bool RodContactModel::takeAction
     }
 
     // Compute the contact effects
-    computeContacts_(contactEnergy_, nodeEnergy_, nodeStiff_, *mbld, fint, elemsA, elemsB, disp);
+    computeContacts_(contactEnergy_, viscPower_, nodeEnergy_, nodeStiff_, *mbld, fint, elemsA, elemsB, disp, globdat);
 
     return true;
   }
 
   if (action == SolverNames::GET_CONTACT_STIFFNESS)
   {
-    // of the last force evaluation; the same value for all directions of a node
+    // of the last force evaluation; the same value for all directions of a node. The damping raises the frequency of the
+    // contact for the time step, and the stiffness with its square
+    const double dampFact = pow(jive_helpers::getDampedFactor(damping_), 2);
     Vector stiff;
     params.get(stiff, SolverNames::CONTACT_STIFFNESS);
     if (!nodeDofsValid_)
@@ -249,7 +258,7 @@ bool RodContactModel::takeAction
     for (idx_t inode = 0; inode < nodeStiff_.size(); inode++)
       if (nodeStiff_[inode] > 0.)
         for (idx_t i = 0; i < shape_->globalRank(); i++)
-          stiff[nodeDofs_(i, inode)] += nodeStiff_[inode];
+          stiff[nodeDofs_(i, inode)] += dampFact * nodeStiff_[inode];
 
     return true;
   }
@@ -311,9 +320,10 @@ bool RodContactModel::takeAction
     {
       // the energy of this evaluation is not stored (it would count twice at COMMIT)
       double energy = 0.;
+      double viscPower = 0.;
       Vector nodeEnergy(allNodes_.size());
       Vector nodeStiff(allNodes_.size());
-      computeContacts_(energy, nodeEnergy, nodeStiff, *mbld, fint, contactsA_.toArray(), contactsB_.toArray(), disp);
+      computeContacts_(energy, viscPower, nodeEnergy, nodeStiff, *mbld, fint, contactsA_.toArray(), contactsB_.toArray(), disp, globdat);
     }
 
     // Add the contact forces to the table
@@ -349,6 +359,15 @@ bool RodContactModel::takeAction
     Properties vars = Globdat::getVariables(globdat);
     double E_contact = 0.;
     double E_pot = 0.;
+    double E_visc = 0.;
+    double E_contactVisc = 0.;
+
+    viscEnergy_ += jive_helpers::getStepEnergy(oldViscPower_, viscPower_, globdat);
+    oldViscPower_ = viscPower_;
+    vars.find(E_visc, "viscousEnergy");
+    vars.find(E_contactVisc, "contactDissipation");
+    vars.set("viscousEnergy", E_visc + viscEnergy_);
+    vars.set("contactDissipation", E_contactVisc + viscEnergy_);
 
     vars.find(E_contact, "contactEnergy");
     vars.find(E_pot, "potentialEnergy");
@@ -571,18 +590,21 @@ void RodContactModel::findPossibleElements_
 void RodContactModel::computeContacts_
 
     (double &energy,
+     double &viscPower,
      Vector &nodeEnergy,
      Vector &nodeStiff,
      MatrixBuilder &mbld,
      const Vector &fint,
      const IdxVector &elementsA,
      const IdxVector &elementsB,
-     const Vector &disp)
+     const Vector &disp,
+     const Properties &globdat)
 {
   const idx_t nodeCount = shape_->nodeCount();
   const idx_t globalRank = shape_->globalRank();
 
   energy = 0.;
+  viscPower = 0.;
   nodeEnergy = 0.;
   nodeStiff = 0.;
 
@@ -602,6 +624,34 @@ void RodContactModel::computeContacts_
   {
     nodeStiff[nodes[0]] += (1. - u) * k;
     nodeStiff[nodes[1]] += (1. + u) * k;
+  };
+
+  // damping: a dashpot c = 2 xi sqrt(k m) next to the spring k, with 1 / m = sum of h_i^2 / m_i over the nodes. The pair
+  // never pulls (Schwager, Poeschel 2007): F = max(0, k g + c dg/dt) with the overlap g. The force f of the spring is
+  // k g h, so it is scaled. Returns the power lost. Only for the explicit integrators, which give velocity and masses.
+  Vector velo;
+  Vector invMass;
+  const bool damped = damping_ > 0. && StateVector::find(velo, jive::model::STATE1, dofs_, globdat) &&
+                      globdat.find(invMass, SolverNames::INVERSE_MASS) && invMass.size() == velo.size();
+  const auto addDamping = [&](const Vector &f, const IdxVector &dofs, const double k, const double e)
+  {
+    const double spring = sqrt(2. * k * e); // k g
+    if (!damped || spring <= 0.)
+      return 0.;
+
+    double rate = 0.;
+    double massSum = 0.;
+    for (idx_t i = 0; i < f.size(); i++)
+    {
+      rate += f[i] / spring * velo[dofs[i]];
+      massSum += f[i] / spring * f[i] / spring * invMass[dofs[i]];
+    }
+    if (massSum <= 0.)
+      return 0.;
+
+    const double dashpot = jem::max(-spring, 2. * damping_ * sqrt(k / massSum) * rate);
+    f *= 1. + dashpot / spring;
+    return dashpot * rate;
   };
 
   if (verbose_)
@@ -660,6 +710,7 @@ void RodContactModel::computeContacts_
     dofsNode[SliceFromTo(0 * globalRank, 1 * globalRank)] = dofsS;
     dofsNode[SliceFromTo(1 * globalRank, 2 * globalRank)] = dofsM[0];
     dofsNode[SliceFromTo(2 * globalRank, 3 * globalRank)] = dofsM[1];
+    viscPower += factor * addDamping(f_node, dofsNode, penaltyNTS_, termEnergy);
     f_node *= factor;
     k_node *= factor;
     fint[dofsNode] += f_node;
@@ -719,6 +770,7 @@ void RodContactModel::computeContacts_
       dofsAB[SliceFromTo(2 * globalRank, 3 * globalRank)] = dofsB[0];
       dofsAB[SliceFromTo(3 * globalRank, 4 * globalRank)] = dofsB[1];
 
+      viscPower += addDamping(f_contrib, dofsAB, penaltySTS_, termEnergy);
       fint[dofsAB] += f_contrib;
       mbld.addBlock(dofsAB, dofsAB, k_contrib);
     }

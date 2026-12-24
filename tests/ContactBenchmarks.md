@@ -45,6 +45,11 @@ Test 3a with the default time step. In a stiff contact, a step that is only stab
 
 ![Test 3e Results](contact3e_result.png)
 
+## Test 3f
+Two free rods meet as in test 3a, with damping in a contact so soft that they move like rigid bodies. The momentum after the impact (left) must be that of two masses with a spring and a dashpot that never pulls ([Schwager, Pöschel (2007)](https://doi.org/10.1007/s10035-007-0065-z)). The energy is kept if the loss in the damping is counted (right).
+
+![Test 3f Results](contact3f_result.png)
+
 ## Test 4a
 A rigid striker (`ImpactBC`) with the mass of the rod hits the free end of an elastic rod, which is clamped at the other end. Until the wave in the rod returns from the clamp after 2 L / c, the rod resists with E A / c times the velocity of its tip, so the striker slows down as exp(-t c / L) (left, dashed). The energy is kept over the whole run (right).
 
