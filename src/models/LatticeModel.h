@@ -63,7 +63,8 @@ using jive::util::XTable;
 /// global variables kineticEnergy, momentum_x/y/z and angularMomentum_x/y/z.
 /// The potential energy is split like the internal energy of Abaqus: the global variables strainEnergy (rod elastic
 /// strain energy, added by the rod model) and contactEnergy (penalty energy, added by the contact models) are reset
-/// here at INIT and ADVANCE, and both are part of potentialEnergy (which is their sum). The node tables of the same
+/// here at INIT and ADVANCE, and both are part of potentialEnergy (which is their sum). Likewise viscousEnergy is the energy
+/// lost in the damping of rods and contact, and contactDissipation the contact part of it. The node tables of the same
 /// names (ParaView node_data) are distributed such that they sum to the global value.
 class LatticeModel : public Model
 {

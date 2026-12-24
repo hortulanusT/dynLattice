@@ -231,6 +231,10 @@ class ExplicitModule : public SolverModule
   /// @param[in] limit  Stability limit of the scheme, omega dt
   void initStepCap_(const Properties &conf, const Properties &props, const Properties &globdat, const double limit);
 
+  /// @brief Inverse mass per translational dof (published as SolverNames::INVERSE_MASS)
+  /// @return Consistent mass: a safe upper bound; empty if its matrix is not sparse
+  Vector getInvMass_() const;
+
   /// @brief Longest step for the closed contacts (infinity if there is no limit, or without cflFactor)
   /// @details Stability limit with omega^2 = omega_rods^2 + the largest contact stiffness / mass of a node, from the
   /// last force evaluation. At most CONTACT_FACTOR x 2 / omega_contact: with fewer steps per hit a stiff contact creates
@@ -317,10 +321,13 @@ class ExplicitModule : public SolverModule
   /// evalCommittedForce_ does not evaluate it again. The gyroscopic term is added as in getForce.
   /// @param[out] fint  Internal force vector
   /// @param[out] fext  External force vector
+  /// @param[in] gyroVelo  Velocity for the gyroscopic term, stored as the state; the internal force (damping) takes the
+  /// one stored before the call
   /// @param[in] globdat  Global data container
   /// @return Resulting force vector (external - internal)
   Vector getEndForce_(const Vector &fint,
                       const Vector &fext,
+                      const Vector &gyroVelo,
                       const Properties &globdat);
 
   /// @brief RMS over all dofs of (y_pre - y_cor) / lengthScale; rotation dofs times rotationScale

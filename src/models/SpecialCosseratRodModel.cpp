@@ -401,12 +401,13 @@ bool SpecialCosseratRodModel::takeAction
     // get the load case
     globdat.find(loadCase, jive::app::PropNames::LOAD_CASE);
 
-    // Get the current displacements.
+    // Get the current displacements, and the velocities for the damping (none in static runs).
     StateVector::get(disp, dofs_, globdat);
+    StateVector::find(velo, jive::model::STATE1, dofs_, globdat);
 
     // Assemble the global stiffness matrix together with
     // the internal vector.
-    assemble_(fint, disp, loadCase);
+    assemble_(fint, disp, loadCase, velo);
 
     if (params.find(mass, ActionParams::MATRIX2))
     {
@@ -453,7 +454,8 @@ bool SpecialCosseratRodModel::takeAction
     StateVector::get(disp, dofs_, globdat);
     double dE_pot = 0.;
     double dE_diss = 0.;
-    getEnergies_(dE_pot, dE_diss, disp);
+    double viscPower = 0.;
+    getEnergies_(dE_pot, dE_diss, viscPower, disp);
 #ifndef NDEBUG
     energiesStored_ = false;
 #endif
@@ -465,6 +467,12 @@ bool SpecialCosseratRodModel::takeAction
     vars.set("potentialEnergy", E_pot);
     vars.set("strainEnergy", E_strain);
     vars.set("dissipatedEnergy", E_diss);
+
+    double E_visc = 0.;
+    vars.find(E_visc, "viscousEnergy");
+    viscEnergy_ += jive_helpers::getStepEnergy(viscPower_, viscPower, globdat);
+    viscPower_ = viscPower;
+    vars.set("viscousEnergy", E_visc + viscEnergy_);
 
     return true;
   }
@@ -639,6 +647,7 @@ void SpecialCosseratRodModel::initShape_()
 
   elemGrads_.resize(shapeK_->shapeFuncCount(), ipCount, elemCount);
   elemWeights_.resize(ipCount, elemCount);
+  Vector lengths(elemCount);
 
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
@@ -647,7 +656,9 @@ void SpecialCosseratRodModel::initShape_()
     shapeK_->getShapeGradients(grads, weights, coords);
     elemGrads_[ie] = grads;
     elemWeights_[ie] = weights;
+    lengths[ie] = sum(weights) / (nodeCount - 1);
   }
+  material_->setElemLengths(lengths);
 
   curPhi_.resize(rank, nodeCount);
   ipPhiP_.resize(rank, ipCount);
@@ -891,10 +902,34 @@ void SpecialCosseratRodModel::getStrains_(
     }
 }
 
+void SpecialCosseratRodModel::getStrainRates_(const Matrix &rates, const Vector &velo, const idx_t ie) const
+{
+  const Matrix shapes = shapeK_->getShapeFunctions();
+  IdxVector inodes(shapeK_->nodeCount());
+  allElems_.getElemNodes(inodes, rodElems_.getIndex(ie));
+
+  // spatial rates Xi^T v (see getXi_), i.e. v' - omega x phi' and omega', then to the material frame with Pi^T
+  rates = 0.;
+  for (idx_t ip = 0; ip < shapeK_->ipointCount(); ip++)
+  {
+    skew(skewPhiP_, ipPhiP_[ip]);
+    for (idx_t iNode = 0; iNode < inodes.size(); iNode++)
+    {
+      const Vector nodeVelo(velo[nodeDofs_[rodNodes_[inodes[iNode]]]]);
+      rates[ip] += elemGrads_(iNode, ip, ie) * nodeVelo;
+      for (idx_t i = 0; i < 3; i++)
+        for (idx_t j = 0; j < 3; j++)
+          rates(i, ip) += shapes(iNode, ip) * skewPhiP_(i, j) * nodeVelo[3 + j];
+    }
+    mul3(rates[ip][TRANS_PART], ipLambda_[ip].transpose(), rates[ip][TRANS_PART]);
+    mul3(rates[ip][ROT_PART], ipLambda_[ip].transpose(), rates[ip][ROT_PART]);
+  }
+}
+
 void SpecialCosseratRodModel::getStresses_(
     const Matrix &stresses, const Vector &w, const Matrix &nodePhi_0,
     const Matrix &nodeU, const Cubix &nodeLambda, const idx_t ie,
-    const bool spatial, const String &loadCase) const
+    const bool spatial, const String &loadCase, const Vector &velo) const
 {
   const idx_t ipCount = shapeK_->ipointCount();
 
@@ -903,6 +938,13 @@ void SpecialCosseratRodModel::getStresses_(
 
   for (idx_t ip = 0; ip < ipCount; ip++)
     material_->getStress(stresses[ip], strainWork_[ip], ie, ip, loadCase != "output");
+
+  if (velo.size() > 0 && material_->getDampingTime(ie) > 0.)
+  {
+    getStrainRates_(strainWork_, velo, ie);
+    for (idx_t ip = 0; ip < ipCount; ip++)
+      material_->addViscousStress(stresses[ip], strainWork_[ip], ie, ip);
+  }
 
   // get the (spatial) stresses with Pi = diag(Lambda, Lambda); the rotations
   // ipLambda_ were computed with the strains
@@ -1149,7 +1191,8 @@ void SpecialCosseratRodModel::assemble_(MatrixBuilder &mbld,
 
 void SpecialCosseratRodModel::assemble_(const Vector &fint,
                                         const Vector &disp,
-                                        const String &loadCase) const
+                                        const String &loadCase,
+                                        const Vector &velo) const
 {
   if (!nodeDofsValid_)
     updNodeDofs_();
@@ -1185,7 +1228,7 @@ void SpecialCosseratRodModel::assemble_(const Vector &fint,
     // TEST_CONTEXT(nodeLambda)
 
     // spatial stresses; also fills ipPhiP_ and ipLambda_ of this element
-    getStresses_(stress, weights, nodePhi_0, nodeU, nodeLambda, ie, true, loadCase);
+    getStresses_(stress, weights, nodePhi_0, nodeU, nodeLambda, ie, true, loadCase, velo);
     // internal force with the test functions N_K (JC Eq. 4.3)
     getXi_(XI, elemGrads_[ie], ipPhiP_);
 
@@ -1388,10 +1431,11 @@ double SpecialCosseratRodModel::getMaxFrequency_(const bool lumped) const
   {
     material_->getMaterialStiff(materialC, ie, 0);
 
-    if (hasClosedFrequency_(materialC, ie))
-      omega2Max = jem::max(omega2Max, getClosedFrequencySquared_(materialC, ie, lumped));
-    else
-      omega2Max = jem::max(omega2Max, getEigenFrequencySquared_(materialC, ie, lumped));
+    double omega2 = hasClosedFrequency_(materialC, ie) ? getClosedFrequencySquared_(materialC, ie, lumped)
+                                                       : getEigenFrequencySquared_(materialC, ie, lumped);
+    if (material_->getDampingTime(ie) > 0.)
+      omega2 *= pow(jive_helpers::getDampedFactor(0.5 * sqrt(omega2) * material_->getDampingTime(ie)), 2);
+    omega2Max = jem::max(omega2Max, omega2);
   }
 
   return sqrt(omega2Max);
@@ -1570,7 +1614,7 @@ void SpecialCosseratRodModel::checkTwist_(const Properties &globdat)
   }
 }
 
-void SpecialCosseratRodModel::getEnergies_(double &E_pot, double &E_diss, const Vector &) const
+void SpecialCosseratRodModel::getEnergies_(double &E_pot, double &E_diss, double &viscPower, const Vector &) const
 {
   const idx_t elemCount = rodElems_.size();
   const idx_t ipCount = shapeK_->ipointCount();
@@ -1579,6 +1623,7 @@ void SpecialCosseratRodModel::getEnergies_(double &E_pot, double &E_diss, const 
 
   E_pot = 0.;
   E_diss = 0.;
+  viscPower = 0.;
 
   Matrix nodePhi_0(rank, nodeCount);
   Matrix grads(shapeK_->shapeFuncCount(), ipCount);
@@ -1598,6 +1643,7 @@ void SpecialCosseratRodModel::getEnergies_(double &E_pot, double &E_diss, const 
       {
         E_pot += weights[ip] * shapes(iNode, ip) * material_->getPotentialEnergy(ie, ip);
         E_diss += weights[ip] * shapes(iNode, ip) * material_->getDissipatedEnergy(ie, ip);
+        viscPower += weights[ip] * shapes(iNode, ip) * material_->getViscousPower(ie, ip);
       }
     }
   }

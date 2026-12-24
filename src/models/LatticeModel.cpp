@@ -158,6 +158,8 @@ bool LatticeModel::takeAction
     vars.set("strainEnergy", 0.);
     vars.set("contactEnergy", 0.);
     vars.set("dissipatedEnergy", 0.);
+    vars.set("viscousEnergy", 0.);
+    vars.set("contactDissipation", 0.);
     vars.set("kineticEnergy", 0.);
     vars.set("mass", 0.);
     for (idx_t i = 0; i < 3; i++)

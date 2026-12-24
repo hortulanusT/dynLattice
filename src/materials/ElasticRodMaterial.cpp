@@ -36,6 +36,8 @@ const char *ElasticRodMaterial::SHEAR_MODULUS = "shear_modulus";
 const char *ElasticRodMaterial::POISSON_RATIO = "poisson_ratio";
 const char *ElasticRodMaterial::AREA = "area";
 const char *ElasticRodMaterial::DENSITY = "density";
+const char *ElasticRodMaterial::DAMPING_TIME = "dampingTime";
+const char *ElasticRodMaterial::BULK_VISCOSITY = "bulkViscosity";
 const char *ElasticRodMaterial::AREA_MOMENT = "area_moment";
 const char *ElasticRodMaterial::POLAR_MOMENT = "polar_moment";
 const char *ElasticRodMaterial::SHEAR_FACTOR = "shear_correction";
@@ -248,6 +250,11 @@ void ElasticRodMaterial::configure(const Properties &props, const Properties &gl
   }
   calcMaterialMass_();
 
+  dampTime_ = 0.;
+  bulkVisc_ = 0.;
+  myProps.find(dampTime_, DAMPING_TIME, 0., NAN);
+  myProps.find(bulkVisc_, BULK_VISCOSITY, 0., NAN);
+
   double inertiaCorrect;
   if (myProps.find(inertiaCorrect, "inertia_correct"))
     for (idx_t i = 3; i < 6; i++)
@@ -276,6 +283,8 @@ void ElasticRodMaterial::configure(const Properties &props, const Properties &gl
 
   energyPot_.resize(ipCount, elemCount);
   energyPot_ = 0.;
+  viscPower_.resize(ipCount, elemCount);
+  viscPower_ = 0.;
 }
 
 void ElasticRodMaterial::getConfig(const Properties &conf, const Properties &globdat) const
@@ -320,6 +329,8 @@ void ElasticRodMaterial::getConfig(const Properties &conf, const Properties &glo
   }
 
   myConf.set(DENSITY, density_);
+  myConf.set(DAMPING_TIME, dampTime_);
+  myConf.set(BULK_VISCOSITY, bulkVisc_);
 
   if (jem::numeric::abs(edgeFact_ - 1.0) > jem::Float::EPSILON)
   {
@@ -451,6 +462,31 @@ void ElasticRodMaterial::getStress(const Vector &stress, const Vector &strain, c
   currStrains_(ALL, ip, ielem) = strain;
   getMaterialStiff(stiffWork_, ielem, ip);
   stress = matvec_.matmul(stiffWork_, strain);
+}
+
+void ElasticRodMaterial::setElemLengths(const Vector &lengths)
+{
+  elemLengths_.ref(lengths.clone());
+}
+
+double ElasticRodMaterial::getDampingTime(const idx_t &ielem) const
+{
+  return bulkVisc_ > 0. ? dampTime_ + bulkVisc_ * elemLengths_[ielem] * sqrt(materialM_(2, 2) / materialK_(2, 2)) : dampTime_;
+}
+
+void ElasticRodMaterial::addViscousStress(const Vector &stress, const Vector &strainRate, const idx_t &ielem, const idx_t &ip)
+{
+  getMaterialStiff(stiffWork_, ielem, ip);
+  const Vector elastic = matvec_.matmul(stiffWork_, strainRate);
+  const double dampTime = getDampingTime(ielem);
+
+  stress += dampTime * elastic;
+  viscPower_(ip, ielem) = dampTime * dotProduct(elastic, strainRate);
+}
+
+double ElasticRodMaterial::getViscousPower(const idx_t &ielem, const idx_t &ip) const
+{
+  return viscPower_(ip, ielem);
 }
 
 void ElasticRodMaterial::getTable(XTable &, const Vector &, const String &name, const IdxVector &) const

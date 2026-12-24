@@ -207,9 +207,11 @@ class SpecialCosseratRodModel : public Model
   /// @param[in,out] fint  Internal force vector
   /// @param[in] disp  Current DOF values
   /// @param[in] loadCase  Load case identifier
+  /// @param[in] velo  Current DOF velocities, for the damping (empty: none)
   void assemble_(const Vector &fint,
                  const Vector &disp,
-                 const String &loadCase = "") const;
+                 const String &loadCase,
+                 const Vector &velo) const;
 
   /// @brief Construct gyroscopic forces (omega x Theta*omega)
   /// @param[in,out] fint  Gyroscopic force vector
@@ -243,6 +245,7 @@ class SpecialCosseratRodModel : public Model
   /// @details Undeformed geometry, elastic section stiffness. (Flanagan, Belytschko 1984, J. Appl. Mech. 51)
   /// With curved 3D reference frames the element tangent is not symmetric; the bound uses its symmetric form
   /// (Xi C Xi^T), which can lie about 1 % below the spectral radius of the tangent (helix, 45 degrees per element).
+  /// Damping of the material raises it, so that 2 / omega is still the critical LeapFrog step (getDampedFactor).
   /// @param[in] lumped  Translational mass lumped
   /// @return Frequency [rad/s], infinite if an element has no mass
   double getMaxFrequency_(const bool lumped) const;
@@ -375,6 +378,12 @@ class SpecialCosseratRodModel : public Model
                    const idx_t ie,
                    const bool spatial = true) const;
 
+  /// @brief Get the rates of the material strains in the integration points of an element, after getStrains_
+  /// @param[out] rates  Strain rates, strain component by integration point
+  /// @param[in] velo  DOF velocities
+  /// @param[in] ie  Element index
+  void getStrainRates_(const Matrix &rates, const Vector &velo, const idx_t ie) const;
+
   /// @brief Get the stresses in the integration points of an element
   /// @param[out] stresses  Stress components at integration points, stress component by integration point
   /// @param[out] w  Integration point weights
@@ -384,6 +393,7 @@ class SpecialCosseratRodModel : public Model
   /// @param[in] ie  Element index
   /// @param[in] spatial  use inertial frame of reference (true) or spatial frame of reference (false)
   /// @param[in] loadCase  Load case identifier
+  /// @param[in] velo  DOF velocities; if given, the stresses include the viscous stress of the material
   void getStresses_(const Matrix &stresses,
                     const Vector &w,
                     const Matrix &nodePhi_0,
@@ -391,7 +401,8 @@ class SpecialCosseratRodModel : public Model
                     const Cubix &nodeLambda,
                     const idx_t ie,
                     const bool spatial = true,
-                    const String &loadCase = "") const;
+                    const String &loadCase = "",
+                    const Vector &velo = Vector()) const;
 
   /// @brief Rebuild the cached dof indices of the nodes of this rod
   void updNodeDofs_() const;
@@ -418,9 +429,11 @@ class SpecialCosseratRodModel : public Model
   /// @brief Calculate the potential and dissipated energy of the rod in a single pass
   /// @param[out] E_pot  Potential energy value (output)
   /// @param[out] E_diss  Dissipated energy value (output)
+  /// @param[out] viscPower  Power lost in the damping (output)
   /// @param[in] disp  Displacement vector (unused: the energies are read from the material, which stored them in applyDeform())
   void getEnergies_(double &E_pot,
                     double &E_diss,
+                    double &viscPower,
                     const Vector &disp) const;
 
   /// @brief Calculate the strain energy and fill table
@@ -474,6 +487,9 @@ class SpecialCosseratRodModel : public Model
   Array<bool> isTwisted_;    ///< Elements that were above TWIST_LIMIT
   idx_t twistedCount_ = 0;   ///< Their number
   double twistTime_ = 0.;    ///< Time of the first one
+
+  double viscPower_ = 0.;  ///< Power lost in the damping at the last committed state
+  double viscEnergy_ = 0.; ///< Energy lost in the damping since the start
 
   Vector materialYDir_; ///< Material y-direction
 

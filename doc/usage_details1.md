@@ -77,6 +77,14 @@ Two things to watch in runs with contact:
 
 **Mass matrix.** By default the translational mass is *lumped*: each node gets its share of the mass of the adjacent elements, so that the accelerations can be computed node by node, which is fast. `Solver.integrator.mass = "consistent";` uses the consistent mass matrix instead. Short waves travel slower than the exact wave speed with the lumped mass, and faster with the consistent mass; the difference vanishes as the mesh is refined.
 
+**Damping.** There is no damping by default. It can be switched on for the rods and for the contact between them, and acts in explicit runs only:
+
+- `model.model.rodMesh.child.material.dampingTime = 1e-8;` adds the stress \f$\tau\,\mathbf{C}\,\dot{\mathbf{E}}\f$ to all six section forces (Kelvin-Voigt damping, [Linn et al. (2013)](https://doi.org/10.5194/ms-4-79-2013)), with the elastic stiffness \f$\mathbf{C}\f$, the strain rate \f$\dot{\mathbf{E}}\f$ and the damping time \f$\tau\f$ in seconds. A vibration with the frequency \f$\omega\f$ gets \f$\omega\tau/2\f$ of critical damping.
+- `model.model.rodMesh.child.material.bulkViscosity = 0.06;` adds \f$0.06\,l/c\f$ to \f$\tau\f$ (element length \f$l\f$, axial wave speed \f$c\f$). This smooths the numerical ringing of the mesh and vanishes as the mesh is refined. The value is the fraction of critical damping in the highest axial mode of an element, like the linear bulk viscosity of Abaqus/Explicit.
+- `model.model.lattice.contact.damping = 0.05;` adds a dashpot to `RodContact`, as a fraction of critical damping for the masses of the nodes in contact. The contact never pulls.
+
+The viscous stress acts on top of the yield stress, also while a rod yields, so large values make a plastic rod too strong. Damping shortens the time step. The energy lost is in `viscousEnergy` (rods and contact) and `contactDissipation` (the contact part of it), not in `dissipatedEnergy`. The stress output does not contain the viscous stress, but the nodal forces do.
+
 \note With the lumped mass every node needs mass. A node that belongs to no rod element (e.g. the centre point of a gmsh `Circle`) must have all its degrees of freedom constrained, otherwise the run stops with an error.
 
 \section input input.pro

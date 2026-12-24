@@ -648,6 +648,7 @@ Vector ExplicitModule::getStartForce_(const Vector &fint,
 
 Vector ExplicitModule::getEndForce_(const Vector &fint,
                                     const Vector &fext,
+                                    const Vector &gyroVelo,
                                     const Properties &globdat)
 {
   Properties params;
@@ -669,6 +670,7 @@ Vector ExplicitModule::getEndForce_(const Vector &fint,
   fintCacheValid_ = false;
   fintCacheFresh_ = true;
 
+  StateVector::store(gyroVelo, jive::model::STATE1, dofs_, globdat);
   if (mode_ != DIAGONAL)
   {
     params.set(ActionParams::MATRIX2, solver_->getMatrix());
@@ -777,6 +779,8 @@ void ExplicitModule::updateMass_(const Properties &globdat)
 
   if (mode_ == LUMPED)
     updBlocks_();
+
+  globdat.set(SolverNames::INVERSE_MASS, getInvMass_());
 
   valid_ = true;
 }
@@ -912,6 +916,28 @@ void ExplicitModule::initStepCap_(const Properties &conf, const Properties &prop
 }
 
 //-----------------------------------------------------------------------
+//   getInvMass_
+//-----------------------------------------------------------------------
+
+Vector ExplicitModule::getInvMass_() const
+{
+  if (mode_ != CONSISTENT)
+    return massInv_;
+
+  jive::algebra::SparseMatrixObject *sparse = dynamic_cast<jive::algebra::SparseMatrixObject *>(solver_->getMatrix());
+  if (!sparse)
+    return Vector();
+
+  // consistent mass of two-node elements: at least half of its diagonal, so 2 / diagonal is a safe inverse mass
+  Vector invMass(dofs_->dofCount());
+  sparse->getDiagonal(invMass);
+  for (idx_t idof = 0; idof < invMass.size(); idof++)
+    invMass[idof] = invMass[idof] > 0. ? 2. / invMass[idof] : 0.;
+
+  return invMass;
+}
+
+//-----------------------------------------------------------------------
 //   getContactStep_
 //-----------------------------------------------------------------------
 
@@ -930,33 +956,15 @@ double ExplicitModule::getContactStep_(const Properties &globdat)
   if (!model_->takeAction(SolverNames::GET_CONTACT_STIFFNESS, params, globdat))
     return noLimit; // no contact model
 
-  jive::algebra::SparseMatrixObject *sparse =
-      mode_ == CONSISTENT ? dynamic_cast<jive::algebra::SparseMatrixObject *>(solver_->getMatrix()) : nullptr;
-  if (mode_ == CONSISTENT && !sparse)
+  const Vector invMass = getInvMass_();
+  if (invMass.size() == 0)
     throw jem::IllegalInputException(getContext(), "contact time step: the consistent mass needs a sparse matrix");
-
-  // consistent mass of two-node elements: at least half of its diagonal, so 2 / diagonal is a safe inverse mass
-  Vector massDiag;
-  if (sparse)
-  {
-    massDiag.resize(dofs_->dofCount());
-    sparse->getDiagonal(massDiag);
-  }
 
   // omega^2 of the contacts: largest stiffness / mass
   double omega2 = 0.;
   for (idx_t idof = 0; idof < contactStiff_.size(); idof++)
-  {
-    if (contactStiff_[idof] <= 0.)
-      continue;
-
-    double invMass = 0.;
-    if (!sparse)
-      invMass = massInv_[idof];
-    else if (massDiag[idof] > 0.)
-      invMass = 2. / massDiag[idof];
-    omega2 = jem::max(omega2, contactStiff_[idof] * invMass);
-  }
+    if (contactStiff_[idof] > 0.)
+      omega2 = jem::max(omega2, contactStiff_[idof] * invMass[idof]);
 
   if (omega2 <= 0.)
     return noLimit;

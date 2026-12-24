@@ -19,6 +19,7 @@ const char *SolverNames::LUMPED_MASS = "LumpedRodMass";
 const char *SolverNames::MAX_FREQUENCY = "MaxFrequency";
 const char *SolverNames::CONTACT_MODULUS = "ContactModulus";
 const char *SolverNames::CONTACT_STIFFNESS = "ContactStiffness";
+const char *SolverNames::INVERSE_MASS = "InverseMass";
 
 // actions
 const char *SolverNames::CHECK_COMMIT = "CheckCommit";
