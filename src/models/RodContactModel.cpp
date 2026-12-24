@@ -16,11 +16,12 @@
 using jem::SliceTo;
 
 /// @brief Whether two of the given boxes overlap (column = box)
-static inline bool boxesOverlap(const Matrix &boxMin, const Matrix &boxMax, const idx_t i, const idx_t j)
+static inline bool boxesOverlap(const Matrix &boxes, const idx_t i, const idx_t j)
 {
+  const idx_t rank = boxes.size(0) / 2;
   bool overlap = true;
-  for (idx_t idof = 0; idof < boxMin.size(0); idof++)
-    overlap &= boxMax(idof, i) >= boxMin(idof, j) && boxMax(idof, j) >= boxMin(idof, i);
+  for (idx_t idof = 0; idof < rank; idof++)
+    overlap &= boxes(rank + idof, i) >= boxes(idof, j) && boxes(rank + idof, j) >= boxes(idof, i);
   return overlap;
 }
 
@@ -87,6 +88,7 @@ RodContactModel::RodContactModel
   // Initialize the internal shape.
   myProps.makeProps("shape").set("numPoints", allElems_.maxElemNodeCount());
   shape_ = newInstance<Line3D>("shape", myConf, myProps);
+  searchBoxes_ = newInstance<SimpleBoxManager>(shape_->globalRank());
 
   // rod and nodes of every element, and the rod elements at every node (a joint node belongs to several rods)
   elemRod_.resize(allElems_.size());
@@ -397,20 +399,24 @@ void RodContactModel::findContacts_
   if (!(jem::numeric::abs(sum(disp)) <= jem::Float::MAX_VALUE))
     return;
 
-  Matrix elemBoxMin;
-  Matrix elemBoxMax;
-  getElementBoxes_(elemBoxMin, elemBoxMax, disp);
+  Matrix elemBoxes;
+  getElementBoxes_(elemBoxes, disp);
 
-  // search again when an element has left its widened box
-  if (searchBoxMin_.size(1) != elemBoxMin.size(1) || jem::testany(elemBoxMin < searchBoxMin_) || jem::testany(elemBoxMax > searchBoxMax_))
+  // search again when an element has left its widened box (this is what "changed" means here)
+  IdxVector changed(elemBoxes.size(1)); // only the number is used
+  if (searchBoxes_->size() == 0 || searchBoxes_->findChangedBoxes(changed, elemBoxes) > 0)
   {
+    const idx_t globalRank = shape_->globalRank();
     IdxVector beamsA;
     IdxVector beamsB;
 
-    searchBoxMin_.ref(Matrix(elemBoxMin - SEARCH_MARGIN * radius_));
-    searchBoxMax_.ref(Matrix(elemBoxMax + SEARCH_MARGIN * radius_));
+    Matrix wideBoxes(elemBoxes.clone());
+    wideBoxes(SliceTo(globalRank), ALL) -= SEARCH_MARGIN * radius_;
+    wideBoxes(SliceFrom(globalRank), ALL) += SEARCH_MARGIN * radius_;
+    searchBoxes_->clear();
+    searchBoxes_->addBoxes(wideBoxes, 0);
 
-    findPossibleBeams_(beamsA, beamsB, searchBoxMin_, searchBoxMax_);
+    findPossibleBeams_(beamsA, beamsB, wideBoxes);
 
     foundA_.clear();
     foundB_.clear();
@@ -419,7 +425,7 @@ void RodContactModel::findContacts_
       IdxVector contactAElements;
       IdxVector contactBElements;
 
-      findPossibleElements_(contactAElements, contactBElements, beamsA[i], beamsB[i], searchBoxMin_, searchBoxMax_);
+      findPossibleElements_(contactAElements, contactBElements, beamsA[i], beamsB[i], wideBoxes);
 
       foundA_.pushBack(contactAElements.begin(), contactAElements.end());
       foundB_.pushBack(contactBElements.begin(), contactBElements.end());
@@ -430,7 +436,7 @@ void RodContactModel::findContacts_
   ArrayBuffer<idx_t> overlapA;
   ArrayBuffer<idx_t> overlapB;
   for (idx_t i = 0; i < foundA_.size(); i++)
-    if (boxesOverlap(elemBoxMin, elemBoxMax, foundA_[i], foundB_[i]))
+    if (boxesOverlap(elemBoxes, foundA_[i], foundB_[i]))
     {
       overlapA.pushBack(foundA_[i]);
       overlapB.pushBack(foundB_[i]);
@@ -446,8 +452,7 @@ void RodContactModel::findContacts_
 
 void RodContactModel::getElementBoxes_
 
-    (Matrix &elemBoxMin,
-     Matrix &elemBoxMax,
+    (Matrix &elemBoxes,
      const Vector &disp) const
 {
   const idx_t nodeCount = shape_->nodeCount();
@@ -459,10 +464,8 @@ void RodContactModel::getElementBoxes_
   IdxVector nodes(nodeCount);
   Matrix poss(globalRank, nodeCount);
 
-  elemBoxMin.resize(globalRank, allElems_.size());
-  elemBoxMax.resize(globalRank, allElems_.size());
-  elemBoxMin = 0.; // stays for elements outside the rods
-  elemBoxMax = 0.;
+  elemBoxes.resize(2 * globalRank, allElems_.size());
+  elemBoxes = 0.; // stays for elements outside the rods
 
   for (idx_t iRod = 0; iRod < rodList_.size(); iRod++)
   {
@@ -476,8 +479,8 @@ void RodContactModel::getElementBoxes_
 
       for (idx_t idof = 0; idof < globalRank; idof++)
       {
-        elemBoxMin(idof, iElem) = min(poss(idof, ALL)) - radius_;
-        elemBoxMax(idof, iElem) = max(poss(idof, ALL)) + radius_;
+        elemBoxes(idof, iElem) = min(poss(idof, ALL)) - radius_;
+        elemBoxes(globalRank + idof, iElem) = max(poss(idof, ALL)) + radius_;
       }
     }
   }
@@ -491,8 +494,7 @@ void RodContactModel::findPossibleBeams_
 
     (IdxVector &beamsA,
      IdxVector &beamsB,
-     const Matrix &elemBoxMin,
-     const Matrix &elemBoxMax) const
+     const Matrix &elemBoxes) const
 {
   const idx_t globalRank = shape_->globalRank();
   const idx_t rodCount = rodList_.size();
@@ -510,14 +512,13 @@ void RodContactModel::findPossibleBeams_
   {
     const IdxVector elems = rodList_[iRod].getIndices();
 
-    boxMin[iRod] = elemBoxMin[elems[0]];
-    boxMax[iRod] = elemBoxMax[elems[0]];
+    boxes[iRod] = elemBoxes[elems[0]];
     for (idx_t iElem : elems)
     {
       for (idx_t idof = 0; idof < globalRank; idof++)
       {
-        boxMin(idof, iRod) = jem::min(boxMin(idof, iRod), elemBoxMin(idof, iElem));
-        boxMax(idof, iRod) = jem::max(boxMax(idof, iRod), elemBoxMax(idof, iElem));
+        boxMin(idof, iRod) = jem::min(boxMin(idof, iRod), elemBoxes(idof, iElem));
+        boxMax(idof, iRod) = jem::max(boxMax(idof, iRod), elemBoxes(globalRank + idof, iElem));
       }
     }
   }
@@ -554,8 +555,7 @@ void RodContactModel::findPossibleElements_
      IdxVector &elemsB,
      const idx_t &beamA,
      const idx_t &beamB,
-     const Matrix &elemBoxMin,
-     const Matrix &elemBoxMax) const
+     const Matrix &elemBoxes) const
 {
   // store the possible contact Pairs
   ArrayBuffer<idx_t> beamACandidates;
@@ -583,7 +583,7 @@ void RodContactModel::findPossibleElements_
         continue;
 
       const idx_t jElemB = rodElemsB[jB];
-      if (boxesOverlap(elemBoxMin, elemBoxMax, iElemA, jElemB))
+      if (boxesOverlap(elemBoxes, iElemA, jElemB))
       {
         beamACandidates.pushBack(iElemA);
         beamBCandidates.pushBack(jElemB);

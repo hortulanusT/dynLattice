@@ -25,6 +25,7 @@
 #include <jive/app/Names.h>
 #include <jive/fem/ElementSet.h>
 #include <jive/geom/GridBoxManager.h>
+#include <jive/geom/SimpleBoxManager.h>
 #include <jive/implict/Names.h>
 #include <jive/model/Actions.h>
 #include <jive/model/Model.h>
@@ -49,6 +50,7 @@ using jive::algebra::MatrixBuilder;
 using jive::fem::ElementSet;
 using jive::fem::NodeSet;
 using jive::geom::GridBoxManager;
+using jive::geom::SimpleBoxManager;
 using jive::model::ActionParams;
 using jive::model::Actions;
 using jive::model::Model;
@@ -72,7 +74,7 @@ using jive::util::XTable;
 ///
 /// Features:
 /// - Segment-to-segment (STS) and node-to-segment (NTS) contact formulations
-/// - Automatic contact pair detection and filtering
+/// - Automatic contact pair detection and filtering, searched again only when needed (see findContacts_)
 /// - Blacklist system to exclude initial contacts
 /// - Joints are not stiffer than the nodes inside a rod
 /// - One penalty parameter (different values for the two contact types make the energy jump)
@@ -130,9 +132,15 @@ class RodContactModel : public Model
 
  protected:
   /// @brief Find pairs of contacts
-  /// @details The search uses boxes widened by a margin and is only repeated when an element has left its widened box
-  /// (Verlet 1967, https://doi.org/10.1103/PhysRev.159.98). The found pairs are then checked with the current boxes. So
-  /// the pairs and their order are those of a search in every call: the same pair always has the same A and B.
+  /// @details The search is not repeated in every call (Verlet 1967, https://doi.org/10.1103/PhysRev.159.98):
+  /// 1. A search uses element boxes widened by SEARCH_MARGIN. These boxes and the pairs found with them are kept.
+  /// 2. Every call compares the current boxes with the kept ones (BoxManager::findChangedBoxes). A box only counts as
+  ///    changed when it reaches outside its widened box, not when it moves inside it. One changed box is enough to
+  ///    search again.
+  /// 3. The kept pairs whose current boxes overlap are returned.
+  ///
+  /// As long as no element has left its widened box, no pair can be missing in the kept ones. So the pairs and their
+  /// order are those of a search in every call: the same pair always has the same A and B.
   /// @param[out] elementsA  Element indices of one side of the contact
   /// @param[out] elementsB  Element indices of the other side
   /// @param[in] disp  Displacement vector of all elements
@@ -142,12 +150,11 @@ class RodContactModel : public Model
 
   /// @brief Compute the bounding box of every rod element in the current configuration
   /// @details Each box encloses the displaced element nodes and is widened by the contact radius. Elements outside the
-  /// rods get zeros.
-  /// @param[out] elemBoxMin  Lower box corners (globalRank x element count), column = element index
-  /// @param[out] elemBoxMax  Upper box corners (globalRank x element count), column = element index
+  /// rods get zeros, so they never leave their widened box. The layout (lower corner, then upper corner) is the one of
+  /// the JIVE box managers.
+  /// @param[out] elemBoxes  Lower and upper box corners (2 globalRank x element count), column = element index
   /// @param[in] disp  Displacement vector of all elements
-  void getElementBoxes_(Matrix &elemBoxMin,
-                        Matrix &elemBoxMax,
+  void getElementBoxes_(Matrix &elemBoxes,
                         const Vector &disp) const;
 
   /// @brief Find beams of possible contact pairs
@@ -155,26 +162,22 @@ class RodContactModel : public Model
   /// B descending), since the order of the contacts changes the round-off of the forces.
   /// @param[out] beamsA  Indices of the beams in contact
   /// @param[out] beamsB  Indices of corresponding beams
-  /// @param[in] elemBoxMin  Lower element box corners (see getElementBoxes_)
-  /// @param[in] elemBoxMax  Upper element box corners (see getElementBoxes_)
+  /// @param[in] elemBoxes  Element boxes (see getElementBoxes_)
   virtual void findPossibleBeams_(IdxVector &beamsA,
                                   IdxVector &beamsB,
-                                  const Matrix &elemBoxMin,
-                                  const Matrix &elemBoxMax) const;
+                                  const Matrix &elemBoxes) const;
 
   /// @brief Get the contacting point between two beams in possible contact
   /// @param[out] elemsA  Element index of one side of the contact
   /// @param[out] elemsB  Corresponding element index on the other side
   /// @param[in] beamA  Possible beam on side A
   /// @param[in] beamB  Possible beam on side B
-  /// @param[in] elemBoxMin  Lower element box corners (see getElementBoxes_)
-  /// @param[in] elemBoxMax  Upper element box corners (see getElementBoxes_)
+  /// @param[in] elemBoxes  Element boxes (see getElementBoxes_)
   virtual void findPossibleElements_(IdxVector &elemsA,
                                      IdxVector &elemsB,
                                      const idx_t &beamA,
                                      const idx_t &beamB,
-                                     const Matrix &elemBoxMin,
-                                     const Matrix &elemBoxMax) const;
+                                     const Matrix &elemBoxes) const;
 
   /// @brief Compute the effects of the contact
   /// @param[out] energy  Penalty energy of all active contact terms
@@ -315,11 +318,10 @@ class RodContactModel : public Model
   IdxMatrix elemNodes_; ///< Nodes of every rod element (column = element index)
   IdxMatrix nodeElems_; ///< Rod elements of every node, padded with -1 (column = node index)
 
-  static const double SEARCH_MARGIN; ///< Margin around every box in the contact search, in rod radii
-  Matrix searchBoxMin_;              ///< Lower corners of the widened element boxes of the last search
-  Matrix searchBoxMax_;              ///< Upper corners of the widened element boxes of the last search
-  ArrayBuffer<idx_t> foundA_;        ///< Elements A found in the last search
-  ArrayBuffer<idx_t> foundB_;        ///< Elements B found in the last search
+  static const double SEARCH_MARGIN;  ///< Margin around every box in the contact search, in rod radii
+  Ref<SimpleBoxManager> searchBoxes_; ///< Widened element boxes of the last search (empty: no search yet)
+  ArrayBuffer<idx_t> foundA_;         ///< Elements A found in the last search
+  ArrayBuffer<idx_t> foundB_;         ///< Elements B found in the last search
 
   IdxMatrix blacklist_; ///< Elements in contact with an element at the start, padded with -1 (column = element index)
 
