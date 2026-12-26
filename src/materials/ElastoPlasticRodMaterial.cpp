@@ -370,7 +370,7 @@ void ElastoPlasticRodMaterial::getStress(const Vector &stress, const Vector &str
   double deltaFlow = 0.;
   double dissipation = 0.;
 
-  const bool elastic = !inelastic || ((jem::numeric::abs(edgeFact_ - 1.0) > jem::Float::EPSILON) && (ielem < edgeElems_ || ielem > nElem_ - edgeElems_ - 1));
+  const bool elastic = !inelastic || isEdgeElem_(ielem);
 
   idx_t subCount = 0; // elastic
   double trial = 0.;
@@ -425,8 +425,7 @@ void ElastoPlasticRodMaterial::getStress(const Vector &stress, const Vector &str
 
 double ElastoPlasticRodMaterial::evalYield_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip)
 {
-  for (idx_t i = 0; i < dofCount_; i++)
-    elasticStrain_[i] = strain[i] - plastStrain_[i];
+  elasticStrain_ = strain - plastStrain_;
   calcElasticStress_(stress, elasticStrain_, ielem, ip);
 
   for (idx_t i = 0; i < dofCount_; i++)
@@ -457,6 +456,7 @@ void ElastoPlasticRodMaterial::returnMap_(const Vector &stress, const Vector &st
 
     getYieldGrad_(yieldGrad_, yieldArgs_);
 
+    // materialK_ as it is: edge elements are elastic (see getStress) and never get here
     if (diagStiff_)
       mulDiagStiff_(stiffGrad_, stressGrad_);
     else
@@ -466,10 +466,8 @@ void ElastoPlasticRodMaterial::returnMap_(const Vector &stress, const Vector &st
     const double deltaDeltaFlow = yieldValue / (dotProduct(stressGrad_, stiffGrad_) + dotProduct(hardGrad_, hardStiffGrad_));
 
     // SUBHEADER2("Step 4", liter)
-    for (idx_t i = 0; i < dofCount_; i++)
-      plastStrain_[i] += deltaDeltaFlow * stressGrad_[i];
-    for (idx_t i = 0; i < hardParams_.size(); i++)
-      hardParams_[i] += deltaDeltaFlow * hardGrad_[i];
+    plastStrain_ += deltaDeltaFlow * stressGrad_;
+    hardParams_ += deltaDeltaFlow * hardGrad_;
     deltaFlow += deltaDeltaFlow;
 
     liter++;

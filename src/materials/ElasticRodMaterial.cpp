@@ -373,22 +373,17 @@ Matrix ElasticRodMaterial::getLumpedMass(const double l) const
 
 Matrix ElasticRodMaterial::getLumpedMass(const double l, const idx_t &ielem) const
 {
-  if (jem::numeric::abs(edgeFact_ - 1.0) < jem::Float::EPSILON)
+  if (!isEdgeElem_(ielem))
     return getLumpedMass(l);
 
   // same edge elements and block scaling as getMaterialMass(ielem, ip)
-  if (ielem < edgeElems_ || ielem > nElem_ - edgeElems_ - 1)
-  {
-    Matrix mass = getLumpedMass(l);
-    mass(jem::SliceTo(3), jem::SliceTo(3)) *= pow(2. - edgeFact_, 2);
-    mass(jem::SliceTo(3), jem::SliceFrom(3)) *= pow(2. - edgeFact_, 3);
-    mass(jem::SliceFrom(3), jem::SliceTo(3)) *= pow(2. - edgeFact_, 3);
-    mass(jem::SliceFrom(3), jem::SliceFrom(3)) *= pow(2. - edgeFact_, 4);
+  Matrix mass = getLumpedMass(l);
+  mass(jem::SliceTo(3), jem::SliceTo(3)) *= pow(2. - edgeFact_, 2);
+  mass(jem::SliceTo(3), jem::SliceFrom(3)) *= pow(2. - edgeFact_, 3);
+  mass(jem::SliceFrom(3), jem::SliceTo(3)) *= pow(2. - edgeFact_, 3);
+  mass(jem::SliceFrom(3), jem::SliceFrom(3)) *= pow(2. - edgeFact_, 4);
 
-    return mass;
-  }
-
-  return getLumpedMass(l);
+  return mass;
 }
 
 Matrix ElasticRodMaterial::getMaterialStiff() const
@@ -412,16 +407,13 @@ void ElasticRodMaterial::getMaterialStiff(const Matrix &stiff, const idx_t &iele
 {
   stiff = materialK_;
 
-  if (jem::numeric::abs(edgeFact_ - 1.0) < jem::Float::EPSILON)
+  if (!isEdgeElem_(ielem))
     return;
 
-  if (ielem < edgeElems_ || ielem > nElem_ - edgeElems_ - 1)
-  {
-    stiff(jem::SliceTo(3), jem::SliceTo(3)) *= pow(edgeFact_, 2);
-    stiff(jem::SliceTo(3), jem::SliceFrom(3)) *= pow(edgeFact_, 3);
-    stiff(jem::SliceFrom(3), jem::SliceTo(3)) *= pow(edgeFact_, 3);
-    stiff(jem::SliceFrom(3), jem::SliceFrom(3)) *= pow(edgeFact_, 4);
-  }
+  stiff(jem::SliceTo(3), jem::SliceTo(3)) *= pow(edgeFact_, 2);
+  stiff(jem::SliceTo(3), jem::SliceFrom(3)) *= pow(edgeFact_, 3);
+  stiff(jem::SliceFrom(3), jem::SliceTo(3)) *= pow(edgeFact_, 3);
+  stiff(jem::SliceFrom(3), jem::SliceFrom(3)) *= pow(edgeFact_, 4);
 }
 
 Matrix ElasticRodMaterial::getMaterialMass() const
@@ -445,16 +437,13 @@ void ElasticRodMaterial::getMaterialMass(const Matrix &mass, const idx_t &ielem,
 {
   mass = materialM_;
 
-  if (jem::numeric::abs(edgeFact_ - 1.0) < jem::Float::EPSILON)
+  if (!isEdgeElem_(ielem))
     return;
 
-  if (ielem < edgeElems_ || ielem > nElem_ - edgeElems_ - 1)
-  {
-    mass(jem::SliceTo(3), jem::SliceTo(3)) *= pow(2. - edgeFact_, 2);
-    mass(jem::SliceTo(3), jem::SliceFrom(3)) *= pow(2. - edgeFact_, 3);
-    mass(jem::SliceFrom(3), jem::SliceTo(3)) *= pow(2. - edgeFact_, 3);
-    mass(jem::SliceFrom(3), jem::SliceFrom(3)) *= pow(2. - edgeFact_, 4);
-  }
+  mass(jem::SliceTo(3), jem::SliceTo(3)) *= pow(2. - edgeFact_, 2);
+  mass(jem::SliceTo(3), jem::SliceFrom(3)) *= pow(2. - edgeFact_, 3);
+  mass(jem::SliceFrom(3), jem::SliceTo(3)) *= pow(2. - edgeFact_, 3);
+  mass(jem::SliceFrom(3), jem::SliceFrom(3)) *= pow(2. - edgeFact_, 4);
 }
 
 void ElasticRodMaterial::getStress(const Vector &stress, const Vector &strain)
@@ -471,9 +460,7 @@ void ElasticRodMaterial::getStress(const Vector &stress, const Vector &strain, c
 
 void ElasticRodMaterial::calcElasticStress_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip)
 {
-  const bool edge = jem::numeric::abs(edgeFact_ - 1.0) >= jem::Float::EPSILON && (ielem < edgeElems_ || ielem > nElem_ - edgeElems_ - 1);
-
-  if (diagStiff_ && !edge)
+  if (diagStiff_ && !isEdgeElem_(ielem))
   {
     mulDiagStiff_(stress, strain);
     return;

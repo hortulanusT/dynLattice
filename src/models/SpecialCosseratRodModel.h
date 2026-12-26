@@ -419,7 +419,8 @@ class SpecialCosseratRodModel : public Model
   /// @param[in] disp  Displacement vector
   void updNodeRotations_(const Vector &disp) const;
 
-  /// @brief Format the displacements nicely
+  /// @brief Gather the node positions, displacements and rotations of one element
+  /// @details The rotations come from nodeLambda_, so updNodeRotations_ must have run with the same disp
   /// @param[out] nodePhi_0  Node positions, 3 x nodeCount
   /// @param[out] nodeU  Node displacements, 3 x nodeCount
   /// @param[out] nodeLambda  Node rotations, 3 x 3 x nodeCount

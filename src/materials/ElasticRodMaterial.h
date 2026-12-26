@@ -6,7 +6,9 @@
 
 #pragma once
 #include "materials/Material.h"
+#include <jem/base/Float.h>
 #include <jem/numeric/algebra/MatmulChain.h>
+#include <jem/numeric/utilities.h>
 
 // Forward declarations
 class MaterialFactory;
@@ -143,6 +145,12 @@ class ElasticRodMaterial : public Material
 
   /// @brief y = K x for a diagonal stiffness (without edge factor)
   void mulDiagStiff_(const Vector &y, const Vector &x) const;
+
+  /// @brief Whether the edge factor applies to this element (it is not 1 and the element is one of the edge elements)
+  bool isEdgeElem_(const idx_t &ielem) const
+  {
+    return jem::numeric::abs(edgeFact_ - 1.0) >= jem::Float::EPSILON && (ielem < edgeElems_ || ielem > nElem_ - edgeElems_ - 1);
+  }
 
   /// @name Material properties
   /// @{

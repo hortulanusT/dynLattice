@@ -130,7 +130,8 @@ SpecialCosseratRodModel::SpecialCosseratRodModel
   jtypes_[TRANS_PART] = transTypes_;
   jtypes_[ROT_PART] = rotTypes_;
 
-  // Assign the DOFs to the inodes (all of them: usually the first rod does it, the others find nothing missing)
+  // Assign the DOFs to the inodes (all of them, not only those of this rod: the numbering must stay as it was;
+  // usually the first rod does it, the others find nothing missing)
   if (dofs->dofCount() < allNodes_.size() * dofs->typeCount())
     for (idx_t inode = 0; inode < allNodes_.size(); inode++)
     {
@@ -702,11 +703,12 @@ void SpecialCosseratRodModel::initMass_()
       material_->getMaterialMass(materialM, ie, ip);
       ipMass_(ip, ie) = materialM(0, 0);
 
+      // (written so that a NaN is caught too)
       for (idx_t i = 0; i < rank; i++)
         for (idx_t j = 0; j < rank; j++)
-          JEM_ASSERT2(jem::numeric::abs(materialM(i, j) - (i == j ? ipMass_(ip, ie) : 0.)) <=
-                          1e-14 * jem::numeric::abs(ipMass_(ip, ie)),
-                      "translational material mass must be a scalar times the identity");
+          if (!(jem::numeric::abs(materialM(i, j) - (i == j ? ipMass_(ip, ie) : 0.)) <=
+                1e-14 * jem::numeric::abs(ipMass_(ip, ie))))
+            throw jem::IllegalInputException(getContext(), "translational material mass must be a scalar times the identity");
     }
 
     const double l = sum(massWeights_[ie]) / (nodeCount - 1);
@@ -801,9 +803,17 @@ void SpecialCosseratRodModel::initRotation_()
   }
 
   for (idx_t igiven = 0; igiven < givenNodes_.size(); igiven++)
+  {
+    bool found = false;
     for (idx_t in = 0; in < nodeCount; in++)
       if (rodNodeIdx_[in] == givenNodes_[igiven])
+      {
         node_dirs[in] = givenDirs_[igiven];
+        found = true;
+      }
+    if (!found)
+      throw jem::IllegalInputException(getContext(), "given direction node " + String(givenNodes_[igiven]) + " is not a node of this rod");
+  }
 
   for (idx_t in = 0; in < nodeCount; in++)
   {
@@ -1316,7 +1326,7 @@ void SpecialCosseratRodModel::assembleGyro_(const Vector &fgyro,
   if (!nodeDofsValid_)
     updNodeDofs_();
   IdxVector idofs;
-  Vector temp(velo.size());
+  Vector temp; // M*velo, only without the sparse structure
   Vector omega(ROT_DOF_COUNT);
   Vector Theta_omega(ROT_DOF_COUNT);
   Vector gyro(ROT_DOF_COUNT);
@@ -1337,6 +1347,7 @@ void SpecialCosseratRodModel::assembleGyro_(const Vector &fgyro,
   }
   else
   {
+    temp.resize(velo.size());
     mass->matmul(temp, velo);
   }
 
@@ -1380,8 +1391,6 @@ void SpecialCosseratRodModel::assembleM_(MatrixBuilder &mbld, Vector &disp, bool
   IdxVector idofs(dofCount);
   IdxVector jdofs(dofCount);
 
-  Matrix nodePhi_0(rank, nodeCount);
-  Matrix nodeU(rank, nodeCount);
   Cubix nodeLambda(rank, rank, nodeCount);
   Quadix elemMass(dofCount, dofCount, nodeCount, nodeCount);
 
@@ -1390,7 +1399,8 @@ void SpecialCosseratRodModel::assembleM_(MatrixBuilder &mbld, Vector &disp, bool
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
     inodes.ref(elemNodes_[ie]);
-    getDisplacments_(nodePhi_0, nodeU, nodeLambda, disp, inodes);
+    for (idx_t inode = 0; inode < nodeCount; inode++)
+      nodeLambda[inode] = nodeLambda_[inodes[inode]];
     getElemMass_(elemMass, nodeLambda, ie, lumped);
 
     for (idx_t inode = 0; inode < nodeCount; inode++)
