@@ -1,7 +1,9 @@
 #######################################################################
 ##   Run this makefile with the maximum number of cores              ##
 #######################################################################
+ifeq ($(MAKELEVEL),0) # an inner make keeps the number of the outer one
 MAKEFLAGS := --jobs=$(shell nproc)
+endif
 
 #######################################################################
 ##   Name of the Programm																	           ##

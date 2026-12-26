@@ -19,9 +19,9 @@ integrator_cases = 1 2 3 4 5 6 7
 check_cases = $(addprefix beam/test, 1 2 5 6 7) $(addprefix plastic/test, $(plastic_cases)) \
 	$(addprefix contact/test, $(contact_cases)) transient/test2 integrator/test5
 
-# QUICK CHECK for every change: clean build without warnings from src/, then the short tests
+# QUICK CHECK for every change: clean build without warnings from src/, then the short tests without old output
 check:
-	@$(RM_R) $(OBJDIR) $(program)
+	@$(RM_R) $(OBJDIR) $(program) $(addprefix tests/, $(check_cases))
 	@$(MAKE) HYGIENE=1 $(program) > bin/check.log 2>&1 || { tail -n 30 bin/check.log; exit 1; }
 	@! grep "warning:" bin/check.log | grep "^src/"
 	@$(MAKE) $(foreach c, $(check_cases), tests/$(c)/result.pdf)
