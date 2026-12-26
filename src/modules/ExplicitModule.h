@@ -95,6 +95,37 @@ using jive_helpers::mul3;
 /// (dofs_SO3, or if not given those the model reports with SolverNames::GET_ROT_DOFS) are
 /// rotation vectors; they are updated with the exponential map, Lambda_new = exp(dt omega) Lambda_old,
 /// their velocities being spatial angular velocities. All other dofs are updated additively.
+///
+/// One time step, from t_n to t_n + dt (called by JIVE's SolverModule::run in this order):
+/// 1. advance: removes the published force of the last step, rebuilds the mass if it is outdated and moves the time
+///    to t_n + dt.
+/// 2. solve: the scheme. Takes the state at t_n from StateVector, stores the one at t_n + dt there, and gives its error
+///    estimate as SolverInfo::RESIDUAL (0: none).
+/// 3. commit: accepts the step or not and chooses the next dt. An accepted step is committed in all models; before that
+///    the internal force is evaluated at the new state (unless getEndForce_ has done it), so that energies, contacts
+///    and outputs belong to it.
+/// 4. cancel: only after a rejected step. Back to the state at t_n; JIVE then starts again with advance.
+///
+/// The flags, when they become true and false:
+///
+/// flag            | true                                    | false
+/// ----------------|-----------------------------------------|------------------------------------------------------
+/// massValid_      | updateMass_                             | new dof space; advance with updMassStep_, unless massAtState_
+/// massAtState_    | solve, if it built the mass at t_n + dt | next advance, rejected step
+/// updMassStep_    | advance, if updateWhen holds            | advance, if not
+/// fintCacheFresh_ | getEndForce_                            | commit, rejected step
+/// fintCacheValid_ | commit                                  | getEndForce_, rejected step, new dof space
+/// rotDofsValid_   | updateMass_                             | new dof space
+///
+/// A new scheme overrides init and solve (MilneDeviceModule is the shortest example):
+/// - constructor: order_ and errorPower_; init: Super::init, then initStepCap_ with the stability limit
+/// - start of solve: warnAboveCrit_, getStartForce_, getAcce; then limitStep_ if fintCacheValid_ is false, for
+///   contacts that are closed at the start
+/// - stages: updateVec (with rot = true for the displacements), StateVector::store, updateMass_ if updMassStep_ is set,
+///   then getForce, which reads the stored state, and getAcce. A stage before the end of the step also sets
+///   Globdat::TIME (EmbeddedRKModule)
+/// - a scheme whose last evaluation is at the new state can use getEndForce_ for it (then commit does not evaluate the
+///   force again), and sets massAtState_ if it built the mass there (then advance does not build it again)
 class ExplicitModule : public SolverModule
 {
  public:
@@ -187,7 +218,7 @@ class ExplicitModule : public SolverModule
   /// @param[in] globdat  Global data container
   void updateMass_(const Properties &globdat);
 
-  /// @brief invalidate_ current state
+  /// @brief Mass, stored force and rotation dofs are outdated (connected to the DofSpace events)
   void invalidate_();
 
   /// @brief Evaluate the internal force at the committed state
@@ -216,6 +247,8 @@ class ExplicitModule : public SolverModule
   /// @param[in] globdat  Global data container
   void checkDiverged_(const Properties &globdat) const;
 
+  /// @name Time step size
+  /// @{
   /// @brief Compute and log the highest element frequency of the rods (omegaMax_)
   /// @details Once at the start, from the undeformed rods. Springs and added masses are ignored; contact is added
   /// during the run (getContactStep_).
@@ -229,6 +262,16 @@ class ExplicitModule : public SolverModule
   /// @param[in] globdat  Global data container
   /// @param[in] limit  Stability limit of the scheme, omega dt
   void initStepCap_(const Properties &conf, const Properties &props, const Properties &globdat, const double limit);
+
+  /// @brief Warn if a step that is fixed or set with cflFactor is above the critical step
+  /// @param[in] scheme  Name of the scheme
+  void warnAboveCrit_(const String &scheme) const;
+
+  /// @brief Next step from the error estimate, within minDTime and maxDTime
+  /// @param[in] error  Error of this step
+  /// @param[in] accept  Whether this step is accepted
+  /// @return Time step
+  double getErrorStep_(const double error, const bool accept) const;
 
   /// @brief Longest step for the closed contacts (infinity if there is no limit, or without cflFactor)
   /// @details Stability limit with omega^2 = omega_rods^2 + the largest contact stiffness / mass of a node, from the
@@ -248,10 +291,7 @@ class ExplicitModule : public SolverModule
 
   /// @brief Smallest step getContactStep_ may return (minDTime)
   virtual double getMinContactStep_() const;
-
-  /// @brief Warn if a step that is fixed or set with cflFactor is above the critical step
-  /// @param[in] scheme  Name of the scheme
-  void warnAboveCrit_(const String &scheme) const;
+  /// @}
 
   /// @brief Adams-Bashforth 2-step update
   /// @param[out] delta_y  Displacement increment
@@ -350,7 +390,7 @@ class ExplicitModule : public SolverModule
  protected:
   /// @name Module state
   /// @{
-  bool valid_;       ///< State validity flag
+  bool massValid_;   ///< The mass matrix is up to date
   bool updMassStep_; ///< updateWhen held at the start of this step: schemes rebuild the mass at their stage states too
   bool massAtState_; ///< The mass was built at the state of the step end; advance() need not rebuild it
   /// @}

@@ -58,7 +58,7 @@ ExplicitModule::ExplicitModule
   omegaMax_ = 0.;
   critDtime_ = 0.;
   contactDtime_ = std::numeric_limits<double>::infinity();
-  valid_ = false;
+  massValid_ = false;
   updMassStep_ = false;
   massAtState_ = false;
   fintCacheValid_ = false;
@@ -344,8 +344,8 @@ void ExplicitModule::advance(const Properties &globdat)
 
   // check if mass needs to be updated (not if the last step already built it at its end state)
   updMassStep_ = FuncUtils::evalCond(*updCond_, globdat);
-  valid_ = valid_ && (!updMassStep_ || massAtState_);
-  if (!valid_)
+  massValid_ = massValid_ && (!updMassStep_ || massAtState_);
+  if (!massValid_)
     updateMass_(globdat);
   massAtState_ = false;
 
@@ -382,9 +382,6 @@ bool ExplicitModule::commit(const Properties &globdat)
 
   SolverInfo::get(globdat).get(error, SolverInfo::RESIDUAL);
 
-  // Hairer, Norsett, Wanner (1993), Eq. (4.12)
-  double dtime_opt = dtime_ * pow(prec_ / error, 1. / static_cast<double>(errorPower_));
-
   accept = true;
   if (model_->takeAction(Actions::CHECK_COMMIT, params, globdat))
   {
@@ -402,12 +399,7 @@ bool ExplicitModule::commit(const Properties &globdat)
     minStepCount_++;
   }
 
-  // next step from the error estimate: after an accepted step at most incrFact_ times larger, never below
-  // decrFact_ times the old one, within [minDtime_, maxDtime_] (a step rejected by the model can have a small error)
-  double dtime_next = saftey_ * dtime_opt;
-  if (accept)
-    dtime_next = jem::min(dtime_next, incrFact_ * dtime_);
-  dtime_next = jem::min(jem::max(dtime_next, decrFact_ * dtime_, minDtime_), maxDtime_);
+  const double dtime_next = getErrorStep_(error, accept);
 
   if (accept)
   {
@@ -437,6 +429,31 @@ bool ExplicitModule::commit(const Properties &globdat)
                                      dtime_);
 
   return accept;
+}
+
+//-----------------------------------------------------------------------
+//   checkDiverged_
+//-----------------------------------------------------------------------
+
+void ExplicitModule::checkDiverged_(const Properties &globdat) const
+{
+  Vector disp;
+  StateVector::get(disp, dofs_, globdat);
+
+  for (idx_t idof = 0; idof < disp.size(); idof++)
+  {
+    const bool isRot = idof < isRotDof_.size() && isRotDof_[idof];
+
+    // also true for NaN
+    if (!(jem::numeric::abs(disp[idof]) <= (isRot ? std::numeric_limits<double>::max() : maxDisp_)))
+    {
+      double time;
+      globdat.get(time, Globdat::TIME);
+      throw jem::ArithmeticException(getContext(), String("the run has diverged: ") + (isRot ? "rotation " : "displacement ") +
+                                                       String(disp[idof]) + " at t = " + String(time) +
+                                                       ", the size of the model is " + String(maxDisp_ / DIVERGED));
+    }
+  }
 }
 
 //-----------------------------------------------------------------------
@@ -809,7 +826,7 @@ void ExplicitModule::updateMass_(const Properties &globdat)
 
   globdat.set(SolverNames::INVERSE_MASS, massInv_);
 
-  valid_ = true;
+  massValid_ = true;
 }
 
 //-----------------------------------------------------------------------
@@ -886,6 +903,35 @@ void ExplicitModule::updBlocks_()
 }
 
 //-----------------------------------------------------------------------
+//   logMaxFrequency_
+//-----------------------------------------------------------------------
+
+void ExplicitModule::logMaxFrequency_(const Properties &globdat)
+{
+  Properties params;
+  double omega = 0.;
+
+  if (!model_->takeAction(SolverNames::GET_MAX_FREQUENCY, params, globdat))
+    return; // no rods
+
+  params.get(omega, SolverNames::MAX_FREQUENCY);
+
+  if (omega <= 0.)
+    return;
+
+  if (std::isinf(omega))
+  {
+    jem::System::warn() << myName_ << " : an element of the rods has no mass: no bound for the time step from the rods\n";
+    return;
+  }
+
+  omegaMax_ = omega;
+
+  jem::System::info(myName_) << " ...highest element frequency of the rods " << omega
+                             << " rad/s, critical LeapFrog step 2/omega = " << 2. / omega << " s\n";
+}
+
+//-----------------------------------------------------------------------
 //   initStepCap_
 //-----------------------------------------------------------------------
 
@@ -940,6 +986,33 @@ void ExplicitModule::initStepCap_(const Properties &conf, const Properties &prop
 
   jem::System::info(myName_) << " ...largest time step " << maxDtime_ << " s = " << maxDtime_ / critDtime_
                              << " x critical step, set by " << setBy << "\n";
+}
+
+//-----------------------------------------------------------------------
+//   warnAboveCrit_
+//-----------------------------------------------------------------------
+
+void ExplicitModule::warnAboveCrit_(const String &scheme) const
+{
+  if (critDtime_ > 0. && dtime_ > critDtime_ && (cflFactor_ > 0. || minDtime_ >= maxDtime_))
+    jem::System::warn() << myName_ << " : time step " << dtime_ << " is above the critical " << scheme << " step "
+                        << critDtime_ << " (from the frequency of the rods): unstable\n";
+}
+
+//-----------------------------------------------------------------------
+//   getErrorStep_
+//-----------------------------------------------------------------------
+
+double ExplicitModule::getErrorStep_(const double error, const bool accept) const
+{
+  // Hairer, Norsett, Wanner (1993), Eq. (4.12)
+  double dtime_next = saftey_ * (dtime_ * pow(prec_ / error, 1. / static_cast<double>(errorPower_)));
+
+  // after an accepted step at most incrFact_ times larger, never below decrFact_ times the old one, within
+  // [minDtime_, maxDtime_] (a step rejected by the model can have a small error)
+  if (accept)
+    dtime_next = jem::min(dtime_next, incrFact_ * dtime_);
+  return jem::min(jem::max(dtime_next, decrFact_ * dtime_, minDtime_), maxDtime_);
 }
 
 //-----------------------------------------------------------------------
@@ -1017,71 +1090,6 @@ double ExplicitModule::getMinContactStep_() const
 }
 
 //-----------------------------------------------------------------------
-//   warnAboveCrit_
-//-----------------------------------------------------------------------
-
-void ExplicitModule::warnAboveCrit_(const String &scheme) const
-{
-  if (critDtime_ > 0. && dtime_ > critDtime_ && (cflFactor_ > 0. || minDtime_ >= maxDtime_))
-    jem::System::warn() << myName_ << " : time step " << dtime_ << " is above the critical " << scheme << " step "
-                        << critDtime_ << " (from the frequency of the rods): unstable\n";
-}
-
-//-----------------------------------------------------------------------
-//   checkDiverged_
-//-----------------------------------------------------------------------
-
-void ExplicitModule::checkDiverged_(const Properties &globdat) const
-{
-  Vector disp;
-  StateVector::get(disp, dofs_, globdat);
-
-  for (idx_t idof = 0; idof < disp.size(); idof++)
-  {
-    const bool isRot = idof < isRotDof_.size() && isRotDof_[idof];
-
-    // also true for NaN
-    if (!(jem::numeric::abs(disp[idof]) <= (isRot ? std::numeric_limits<double>::max() : maxDisp_)))
-    {
-      double time;
-      globdat.get(time, Globdat::TIME);
-      throw jem::ArithmeticException(getContext(), String("the run has diverged: ") + (isRot ? "rotation " : "displacement ") +
-                                                       String(disp[idof]) + " at t = " + String(time) +
-                                                       ", the size of the model is " + String(maxDisp_ / DIVERGED));
-    }
-  }
-}
-
-//-----------------------------------------------------------------------
-//   logMaxFrequency_
-//-----------------------------------------------------------------------
-
-void ExplicitModule::logMaxFrequency_(const Properties &globdat)
-{
-  Properties params;
-  double omega = 0.;
-
-  if (!model_->takeAction(SolverNames::GET_MAX_FREQUENCY, params, globdat))
-    return; // no rods
-
-  params.get(omega, SolverNames::MAX_FREQUENCY);
-
-  if (omega <= 0.)
-    return;
-
-  if (std::isinf(omega))
-  {
-    jem::System::warn() << myName_ << " : an element of the rods has no mass: no bound for the time step from the rods\n";
-    return;
-  }
-
-  omegaMax_ = omega;
-
-  jem::System::info(myName_) << " ...highest element frequency of the rods " << omega
-                             << " rad/s, critical LeapFrog step 2/omega = " << 2. / omega << " s\n";
-}
-
-//-----------------------------------------------------------------------
 //   updRotMask_
 //-----------------------------------------------------------------------
 
@@ -1105,7 +1113,7 @@ void ExplicitModule::updRotMask_()
 
 void ExplicitModule::invalidate_()
 {
-  valid_ = false;
+  massValid_ = false;
   fintCacheValid_ = false;
   rotDofsValid_ = false;
 }
