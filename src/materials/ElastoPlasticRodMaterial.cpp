@@ -341,14 +341,6 @@ void ElastoPlasticRodMaterial::getHardVals(const Vector &hardVals, const Vector 
   hardVals *= -1.;
 }
 
-void ElastoPlasticRodMaterial::getStress(const Vector &, const Vector &)
-{
-  throw jem::Exception(
-      JEM_FUNC,
-      "ElastoPlasticRodMaterial requires element and integration-point indices; "
-      "use getStress(stress, strain, ielem, ip, inelastic)");
-}
-
 void ElastoPlasticRodMaterial::getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic)
 {
   if (verbosity_ > 1)
@@ -582,13 +574,6 @@ double ElastoPlasticRodMaterial::getDissipatedEnergy(const idx_t &ielem, const i
 double ElastoPlasticRodMaterial::getPotentialEnergy(const idx_t &ielem, const idx_t &ip) const
 {
   return energyPot_(ip, ielem);
-}
-
-double ElastoPlasticRodMaterial::getHardeningPotential(const idx_t &ielem, const idx_t &ip) const
-{
-  // of the last converged step, as the other energies
-  const Vector hardParams = oldHardParams_(ALL, ip, ielem);
-  return 0.5 * dotProduct(hardParams, matmul(materialH_, hardParams));
 }
 
 Ref<Material> ElastoPlasticRodMaterial::makeNew

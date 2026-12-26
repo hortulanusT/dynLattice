@@ -82,10 +82,6 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   /// @param[in] hardParams  Hardening parameters
   virtual void getHardVals(const Vector &hardVals, const Vector &hardParams) const;
 
-  /// @brief Elastic stress computation based on elastic rod material model
-  /// @throws jem::Exception as this method should not be called directly for elasto-plastic materials
-  virtual void getStress(const Vector &stress, const Vector &strain) override;
-
   /// @brief Plastic stress update (convex cutting plane)
   /// @details The cutting plane is inaccurate for large strain increments, so these are split into
   /// n = ceil(f_trial / (substepYield |f_0|)) equal parts (Sloan 1987), f_0: yield value without stress.
@@ -95,7 +91,7 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   /// @param[in] ip  Integration point index
   /// @param[in] inelastic  Whether to compute the inelastic stress update
   /// @see [Computational Inelasticity](https://doi.org/10.1007/b98904) Box 3.6
-  virtual void getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic = true) override;
+  virtual void getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic) override;
 
   virtual void applyDeform() override;
 
@@ -104,8 +100,6 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   virtual void getTable(XTable &strain_table, const Vector &weights, const String &name, const IdxVector &items) const override;
 
   virtual double getDissipatedEnergy(const idx_t &ielem, const idx_t &ip) const override;
-
-  virtual double getHardeningPotential(const idx_t &ielem, const idx_t &ip) const override;
 
   virtual double getPotentialEnergy(const idx_t &ielem, const idx_t &ip) const override;
 

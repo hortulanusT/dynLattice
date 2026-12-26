@@ -82,27 +82,13 @@ class ElasticRodMaterial : public Material
 
   virtual Matrix getMaterialStiff() const override;
 
-  virtual Matrix getMaterialStiff(const idx_t &ielem, const idx_t &ip) const override;
-
-  virtual void getMaterialStiff(const Matrix &stiff) const override;
-
   virtual void getMaterialStiff(const Matrix &stiff, const idx_t &ielem, const idx_t &ip) const override;
-
-  virtual Matrix getMaterialMass() const override;
-
-  virtual Matrix getMaterialMass(const idx_t &ielem, const idx_t &ip) const override;
-
-  virtual void getMaterialMass(const Matrix &mass) const override;
 
   virtual void getMaterialMass(const Matrix &mass, const idx_t &ielem, const idx_t &ip) const override;
 
-  virtual Matrix getLumpedMass(const double l) const override;
-
   virtual Matrix getLumpedMass(const double l, const idx_t &ielem) const override;
 
-  virtual void getStress(const Vector &stress, const Vector &strain) override;
-
-  virtual void getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic = false) override;
+  virtual void getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic) override;
 
   virtual void setElemLengths(const Vector &lengths) override;
 
@@ -124,8 +110,6 @@ class ElasticRodMaterial : public Material
 
   virtual double getPotentialEnergy(const idx_t &ielem, const idx_t &ip) const override;
 
-  virtual double getHardeningPotential(const idx_t &ielem, const idx_t &ip) const override;
-
  protected:
   /// @brief Destroy the elastic rod material
   ~ElasticRodMaterial();
@@ -145,6 +129,11 @@ class ElasticRodMaterial : public Material
 
   /// @brief y = K x for a diagonal stiffness (without edge factor)
   void mulDiagStiff_(const Vector &y, const Vector &x) const;
+
+  /// @brief Scale a stiffness or mass matrix like the section of an edge element
+  /// @param[in,out] mat  6 x 6 matrix; its blocks are multiplied by factor^2 (forces), factor^3 (coupling) and factor^4 (moments)
+  /// @param[in] factor  Edge factor f for the stiffness, 2 - f for the mass
+  void scaleEdge_(const Matrix &mat, const double factor) const;
 
   /// @brief Whether the edge factor applies to this element (it is not 1 and the element is one of the edge elements)
   bool isEdgeElem_(const idx_t &ielem) const

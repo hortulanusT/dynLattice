@@ -65,28 +65,18 @@ class Material : public NamedObject
   /// @param[in] globdat  Global data container with simulation context
   virtual void getConfig(const Properties &conf, const Properties &globdat) const;
 
-  /// @brief Compute stress vector from strain vector.
+  /// @brief Compute the stress of an integration point.
   ///
   /// Fundamental constitutive relationship defining material response to deformation.
-  /// All derived material classes must implement this method.
-  ///
-  /// @param[out] stress  Computed stress vector at current state
-  /// @param[in] strain  Input strain vector for stress computation
-  ///
-  /// @note For rod elements: 6-dimensional vectors (axial, shear, bending, torsion)
-  virtual void getStress(const Vector &stress, const Vector &strain) = 0;
-
-  /// @brief Compute stress with element and integration point context.
   ///
   /// @param[out] stress  Computed stress vector
   /// @param[in] strain  Input strain vector
   /// @param[in] ielem  Element index for state tracking
   /// @param[in] ip  Integration point index
-  /// @param[in] inelastic  Enable inelastic behavior (default: true)
+  /// @param[in] inelastic  Enable inelastic behavior
   ///
-  /// @note Default delegates to getStress(stress, strain)
-  /// ElastoPlasticRodMaterial overrides for plastic state management
-  virtual inline void getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic = true);
+  /// @note For rod elements: 6-dimensional vectors (axial, shear, bending, torsion)
+  virtual void getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic) = 0;
 
   /// @name Rate dependence, explicit runs only. The defaults: none
   /// A new law overrides these functions; the rod model gives the strain rate and needs no change.
@@ -113,82 +103,27 @@ class Material : public NamedObject
   virtual inline double getViscousPower(const idx_t &ielem, const idx_t &ip) const;
   /// @}
 
-  /// @brief Get the material stiffness matrix.
-  ///
-  /// Computes the material stiffness matrix relating stress to strain.
-  /// This matrix represents the tangent modulus of the material at the current state.
-  ///
+  /// @brief Get the elastic stiffness matrix of the section, without the edge factor.
   /// @returns Material stiffness matrix
   virtual Matrix getMaterialStiff() const = 0;
 
-  /// @brief Get the material stiffness matrix for specific element and integration point.
-  ///
-  /// Enhanced version that allows state-dependent stiffness computation.
-  ///
-  /// @param[in] ielem  Element index for state tracking
-  /// @param[in] ip  Integration point index within the element
-  /// @returns Material stiffness matrix for the specified location
-  ///
-  /// @note Default implementation delegates to getMaterialStiff()
-  virtual inline Matrix getMaterialStiff(const idx_t &ielem, const idx_t &ip) const;
-
-  /// @brief Write the material stiffness matrix into an existing matrix (no allocation, for hot code)
-  /// @param[out] stiff  Material stiffness matrix, overwritten
-  /// @note Default implementation copies getMaterialStiff()
-  virtual inline void getMaterialStiff(const Matrix &stiff) const;
-
-  /// @brief Write the material stiffness matrix for an element and integration point into an existing matrix
+  /// @brief Write the elastic stiffness matrix of an integration point into an existing matrix (no allocation, for hot code)
   /// @param[out] stiff  Material stiffness matrix, overwritten
   /// @param[in] ielem  Element index
   /// @param[in] ip  Integration point index
-  /// @note Default implementation copies getMaterialStiff(ielem, ip)
-  virtual inline void getMaterialStiff(const Matrix &stiff, const idx_t &ielem, const idx_t &ip) const;
+  virtual void getMaterialStiff(const Matrix &stiff, const idx_t &ielem, const idx_t &ip) const = 0;
 
-  /// @brief Get the material mass matrix per unit length.
-  ///
-  /// Computes the material mass density matrix used in dynamic analysis.
-  /// The translational part of the mass matrix is typically diagonal with density values.
-  ///
-  /// @returns Mass matrix per unit length
-  virtual Matrix getMaterialMass() const = 0;
-
-  /// @brief Get the material mass matrix for specific element and integration point.
-  ///
-  /// Enhanced version for element-specific mass computation.
-  ///
-  /// @param[in] ielem  Element index for potential state tracking
-  /// @param[in] ip  Integration point index within the element
-  /// @returns Material mass matrix for the specified location
-  virtual inline Matrix getMaterialMass(const idx_t &ielem, const idx_t &ip) const;
-
-  /// @brief Write the material mass matrix per unit length into an existing matrix (no allocation, for hot code)
-  /// @param[out] mass  Material mass matrix, overwritten
-  /// @note Default implementation copies getMaterialMass()
-  virtual inline void getMaterialMass(const Matrix &mass) const;
-
-  /// @brief Write the material mass matrix for an element and integration point into an existing matrix
+  /// @brief Write the mass matrix per unit length of an integration point into an existing matrix
   /// @param[out] mass  Material mass matrix, overwritten
   /// @param[in] ielem  Element index
   /// @param[in] ip  Integration point index
-  /// @note Default implementation copies getMaterialMass(ielem, ip)
-  virtual inline void getMaterialMass(const Matrix &mass, const idx_t &ielem, const idx_t &ip) const;
+  virtual void getMaterialMass(const Matrix &mass, const idx_t &ielem, const idx_t &ip) const = 0;
 
-  /// @brief Get the lumped mass matrix for a given element length.
-  ///
-  /// Computes a lumped (diagonal) mass matrix for the given element length.
-  ///
-  /// @param[in] l  Element length
-  /// @returns Lumped mass matrix for the element
-  virtual Matrix getLumpedMass(const double l) const;
-
-  /// @brief Get the lumped mass matrix for specific element and length.
-  ///
-  /// Element-specific version of lumped mass computation.
-  ///
-  /// @param[in] l  Element length
-  /// @param[in] ielem  Element index for potential customization
-  /// @returns Lumped mass matrix for the specified element
-  virtual inline Matrix getLumpedMass(const double l, const idx_t &ielem) const;
+  /// @brief Get the mass matrix of a piece of an element, lumped into one point.
+  /// @param[in] l  Length of the piece
+  /// @param[in] ielem  Element index
+  /// @returns Mass matrix per unit length times l
+  virtual Matrix getLumpedMass(const double l, const idx_t &ielem) const = 0;
 
   /// @brief Apply computed deformation to the material state.
   ///
@@ -221,7 +156,7 @@ class Material : public NamedObject
   ///
   /// @param[in] ielem  Element index
   /// @param[in] ip  Integration point index within the element
-  /// @returns Total dissipated energy at the specified location
+  /// @returns Total dissipated energy at the specified location (0 for purely elastic materials)
   /// @note Contract: must return the value of the last committed state, i.e. it has
   ///       to be stored in applyDeform(). SpecialCosseratRodModel::getEnergies_ reads
   ///       it right after applyDeform() without re-evaluating strains/stresses.
@@ -238,23 +173,11 @@ class Material : public NamedObject
   /// @note Contract: must return the value of the last committed state, i.e. it has
   ///       to be stored in applyDeform(). SpecialCosseratRodModel::getEnergies_ reads
   ///       it right after applyDeform() without re-evaluating strains/stresses.
-  /// @note 0 for purely elastic materials
   virtual double getPotentialEnergy(const idx_t &ielem, const idx_t &ip) const = 0;
-
-  /// @brief Get the hardening potential energy at a specific integration point.
-  ///
-  /// Computes the energy stored in hardening variables for plasticity models.
-  /// This represents the energy associated with the evolution of the yield surface.
-  ///
-  /// @param[in] ielem  Element index
-  /// @param[in] ip  Integration point index within the element
-  /// @returns Hardening potential energy at the specified location
-  virtual double getHardeningPotential(const idx_t &ielem, const idx_t &ip) const = 0;
 
   /// @brief Get the context string for error reporting and debugging.
   ///
   /// @returns Context string identifying this material instance
-  /// @note 0 for purely elastic materials
   virtual String getContext() const override;
 
  protected:
@@ -267,30 +190,6 @@ class Material : public NamedObject
   /// @brief Verbosity level for material output and debugging
   idx_t verbosity_;
 };
-
-/// @brief Default element-specific stress computation
-void Material::getStress(const Vector &stress, const Vector &strain, const idx_t &, const idx_t &, const bool)
-{
-  getStress(stress, strain);
-}
-
-/// @brief Default element-specific stiffness matrix
-Matrix Material::getMaterialStiff(const idx_t &, const idx_t &) const
-{
-  return getMaterialStiff();
-}
-
-/// @brief Default stiffness matrix in output form
-void Material::getMaterialStiff(const Matrix &stiff) const
-{
-  stiff = getMaterialStiff();
-}
-
-/// @brief Default element-specific stiffness matrix in output form
-void Material::getMaterialStiff(const Matrix &stiff, const idx_t &ielem, const idx_t &ip) const
-{
-  stiff = getMaterialStiff(ielem, ip);
-}
 
 /// @brief Default: lengths not needed
 void Material::setElemLengths(const Vector &)
@@ -312,28 +211,4 @@ void Material::addViscousStress(const Vector &, const Vector &, const idx_t &, c
 double Material::getViscousPower(const idx_t &, const idx_t &) const
 {
   return 0.;
-}
-
-/// @brief Default element-specific mass matrix
-Matrix Material::getMaterialMass(const idx_t &, const idx_t &) const
-{
-  return getMaterialMass();
-}
-
-/// @brief Default mass matrix in output form
-void Material::getMaterialMass(const Matrix &mass) const
-{
-  mass = getMaterialMass();
-}
-
-/// @brief Default element-specific mass matrix in output form
-void Material::getMaterialMass(const Matrix &mass, const idx_t &ielem, const idx_t &ip) const
-{
-  mass = getMaterialMass(ielem, ip);
-}
-
-/// @brief Default element-specific lumped mass
-Matrix Material::getLumpedMass(const double l, const idx_t &) const
-{
-  return getLumpedMass(l);
 }
