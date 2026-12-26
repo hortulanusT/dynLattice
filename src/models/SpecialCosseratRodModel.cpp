@@ -84,16 +84,8 @@ SpecialCosseratRodModel::SpecialCosseratRodModel
   myConf.set(TRANS_DOF_NAMES, trans_dofs);
   myConf.set(ROT_DOF_NAMES, rot_dofs);
 
-  // create hinges in the first step (if neccessary)
   if (myProps.contains(HINGES))
-  {
-    Properties hingeProps = myProps.getProps(HINGES);
-    hingeProps.set("material", material_);
-    hingeProps.set("elements", jive::util::joinNames(elementsName, HINGES));
-    hinges_ = jive::model::ModelFactory::newInstance(HINGES, myConf, myProps, globdat);
-  }
-  else
-    hinges_ = nullptr;
+    throw jem::IllegalInputException(getContext(), String(HINGES) + " in a rod are not implemented");
 
   // Get the elements and nodes from the global database
   allElems_ = ElementSet::get(globdat, getContext()); // all the elements
@@ -253,8 +245,6 @@ bool SpecialCosseratRodModel::takeAction
     initStrain_();
     // TEST_CONTEXT(LambdaN_)
     // TEST_CONTEXT(matStrain0_)
-    // if (hinges_)
-    //   hinges_->takeAction(action, params, globdat);
     return true;
   }
 
@@ -339,9 +329,6 @@ bool SpecialCosseratRodModel::takeAction
     // TEST_CONTEXT(D)
     // TEST_CONTEXT(K)
     // TEST_CONTEXT(F)
-
-    // if (hinges_)
-    //   hinges_->takeAction(action, params, globdat);
     return true;
   }
 
@@ -421,9 +408,6 @@ bool SpecialCosseratRodModel::takeAction
     // Matrix      F ( dofs_->typeCount(), nodes_.size() );
     // vec2mat( F.transpose(), fint );
     // TEST_CONTEXT ( F )
-
-    // if (hinges_)
-    //   hinges_->takeAction(action, params, globdat);
     return true;
   }
 
@@ -493,9 +477,6 @@ bool SpecialCosseratRodModel::takeAction
     return true;
   }
 
-  // if (hinges_)
-  //   return hinges_->takeAction(action, params, globdat);
-  // else
   return false;
 }
 //-----------------------------------------------------------------------

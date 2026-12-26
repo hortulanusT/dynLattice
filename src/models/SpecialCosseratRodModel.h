@@ -109,7 +109,6 @@ using jive_helpers::vec2mat;
 /// - Geometrically exact rod kinematics with 6 DOF per node
 /// - Large deformation and rotation capabilities
 /// - Material integration with plasticity support
-/// - Hinge connection modeling
 /// - Gyroscopic effects for dynamic analysis
 /// - Initial strain and rotation specification
 /// - Energy calculation (potential and dissipated)
@@ -145,7 +144,7 @@ class SpecialCosseratRodModel : public Model
   static const char *MATERIAL_Y_DIR;    ///< Material y-direction property
   static const char *GIVEN_NODES;       ///< Given direction nodes property
   static const char *GIVEN_DIRS;        ///< Given directions property
-  static const char *HINGES;            ///< Hinges property
+  static const char *HINGES;            ///< Hinges property (not implemented)
   /// @}
 
   /// @name DOF constants
@@ -475,7 +474,6 @@ class SpecialCosseratRodModel : public Model
   Ref<Line3D> shapeK_;     ///< Shape functions for stiffness
   Ref<Line3D> shapeM_;     ///< Shape functions for mass
   Ref<Material> material_; ///< Material model
-  Ref<Model> hinges_;      ///< Hinge model
 
   IdxVector transTypes_; ///< Translational DOF types
   IdxVector rotTypes_;   ///< Rotational DOF types
