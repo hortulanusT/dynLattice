@@ -22,9 +22,10 @@
 #include <jem/util/Properties.h>
 #include <jive/Array.h>
 #include <jive/algebra/MatrixBuilder.h>
-#include <jive/algebra/NullMatrixBuilder.h>
 #include <jive/app/Names.h>
 #include <jive/fem/ElementSet.h>
+#include <jive/geom/GridBoxManager.h>
+#include <jive/geom/SimpleBoxManager.h>
 #include <jive/implict/Names.h>
 #include <jive/model/Actions.h>
 #include <jive/model/Model.h>
@@ -46,9 +47,10 @@ using jive::Properties;
 using jive::String;
 using jive::Vector;
 using jive::algebra::MatrixBuilder;
-using jive::algebra::NullMatrixBuilder;
 using jive::fem::ElementSet;
 using jive::fem::NodeSet;
+using jive::geom::GridBoxManager;
+using jive::geom::SimpleBoxManager;
 using jive::model::ActionParams;
 using jive::model::Actions;
 using jive::model::Model;
@@ -72,7 +74,7 @@ using jive::util::XTable;
 ///
 /// Features:
 /// - Segment-to-segment (STS) and node-to-segment (NTS) contact formulations
-/// - Automatic contact pair detection and filtering
+/// - Automatic contact pair detection and filtering, searched again only when needed (see findContacts_)
 /// - Blacklist system to exclude initial contacts
 /// - Joints are not stiffer than the nodes inside a rod
 /// - One penalty parameter (different values for the two contact types make the energy jump)
@@ -130,55 +132,60 @@ class RodContactModel : public Model
 
  protected:
   /// @brief Find pairs of contacts
+  /// @details The pairs of a search with a margin are kept and reused, as in Verlet (1967, p. 99),
+  /// https://doi.org/10.1103/PhysRev.159.98. There they are renewed after a fixed number of steps, here when needed:
+  /// 1. A search uses element boxes widened by SEARCH_MARGIN. These boxes and the pairs found with them are kept.
+  /// 2. Every call compares the current boxes with the kept ones (BoxManager::findChangedBoxes). A box only counts as
+  ///    changed when it reaches outside its widened box, not when it moves inside it. One changed box is enough to
+  ///    search again.
+  /// 3. The kept pairs whose current boxes overlap are returned.
+  ///
+  /// As long as no element has left its widened box, no pair can be missing in the kept ones. So the pairs and their
+  /// order are those of a search in every call: the same pair always has the same A and B.
   /// @param[out] elementsA  Element indices of one side of the contact
   /// @param[out] elementsB  Element indices of the other side
   /// @param[in] disp  Displacement vector of all elements
   virtual void findContacts_(IdxVector &elementsA,
                              IdxVector &elementsB,
-                             const Vector &disp) const;
+                             const Vector &disp);
 
   /// @brief Compute the bounding box of every rod element in the current configuration
-  /// @details Each box encloses the displaced element nodes and is widened by
-  /// the contact radius. Computed once per contact search, so that the
-  /// element-level search of every rod pair only compares boxes.
-  /// @param[out] elemBoxMin  Lower box corners (globalRank x element count), column = element index
-  /// @param[out] elemBoxMax  Upper box corners (globalRank x element count), column = element index
+  /// @details Each box encloses the displaced element nodes and is widened by the contact radius. Elements outside the
+  /// rods get zeros, so they never leave their widened box. The layout (lower corner, then upper corner) is the one of
+  /// the JIVE box managers.
+  /// @param[out] elemBoxes  Lower and upper box corners (2 globalRank x element count), column = element index
   /// @param[in] disp  Displacement vector of all elements
-  void getElementBoxes_(Matrix &elemBoxMin,
-                        Matrix &elemBoxMax,
+  void getElementBoxes_(Matrix &elemBoxes,
                         const Vector &disp) const;
 
   /// @brief Find beams of possible contact pairs
-  /// @details The box of a rod is the union of the boxes of its elements.
+  /// @details The box of a rod is the union of the boxes of its elements. The pairs come in a fixed order (A ascending,
+  /// B descending), since the order of the contacts changes the round-off of the forces.
   /// @param[out] beamsA  Indices of the beams in contact
   /// @param[out] beamsB  Indices of corresponding beams
-  /// @param[in] elemBoxMin  Lower element box corners (see getElementBoxes_)
-  /// @param[in] elemBoxMax  Upper element box corners (see getElementBoxes_)
+  /// @param[in] elemBoxes  Element boxes (see getElementBoxes_)
   virtual void findPossibleBeams_(IdxVector &beamsA,
                                   IdxVector &beamsB,
-                                  const Matrix &elemBoxMin,
-                                  const Matrix &elemBoxMax) const;
+                                  const Matrix &elemBoxes) const;
 
   /// @brief Get the contacting point between two beams in possible contact
   /// @param[out] elemsA  Element index of one side of the contact
   /// @param[out] elemsB  Corresponding element index on the other side
   /// @param[in] beamA  Possible beam on side A
   /// @param[in] beamB  Possible beam on side B
-  /// @param[in] elemBoxMin  Lower element box corners (see getElementBoxes_)
-  /// @param[in] elemBoxMax  Upper element box corners (see getElementBoxes_)
+  /// @param[in] elemBoxes  Element boxes (see getElementBoxes_)
   virtual void findPossibleElements_(IdxVector &elemsA,
                                      IdxVector &elemsB,
                                      const idx_t &beamA,
                                      const idx_t &beamB,
-                                     const Matrix &elemBoxMin,
-                                     const Matrix &elemBoxMax) const;
+                                     const Matrix &elemBoxes) const;
 
   /// @brief Compute the effects of the contact
   /// @param[out] energy  Penalty energy of all active contact terms
   /// @param[out] viscPower  Power lost in the damping
   /// @param[out] nodeEnergy  Penalty energy per node (all nodes), summing to energy
   /// @param[out] nodeStiff  Contact stiffness per node (all nodes), for the time step
-  /// @param[in,out] mbld  Stiffness matrix builder, updated with contact contributions
+  /// @param[in,out] mbld  Stiffness matrix builder, updated with contact contributions (may be NIL: no stiffness)
   /// @param[in,out] fint  Internal force vector, updated with contact contributions
   /// @param[in] elementsA  Element indices of one side of the contact
   /// @param[in] elementsB  Element indices of the other side
@@ -194,7 +201,7 @@ class RodContactModel : public Model
                                 double &viscPower,
                                 Vector &nodeEnergy,
                                 Vector &nodeStiff,
-                                MatrixBuilder &mbld,
+                                const Ref<MatrixBuilder> &mbld,
                                 const Vector &fint,
                                 const IdxVector &elementsA,
                                 const IdxVector &elementsB,
@@ -238,7 +245,7 @@ class RodContactModel : public Model
   /// @brief Compute the force and stiffness contributions of a segment-to-segment contact
   /// @param[out] energy  Penalty energy of the contact (0 if not active)
   /// @param[out] f_contrib  Force contribution
-  /// @param[out] k_contrib  Stiffness contribution
+  /// @param[out] k_contrib  Stiffness contribution (empty: not computed)
   /// @param[in] possA  Positions of Beam A
   /// @param[in] possB  Positions of Beam B
   /// @param[in] uA  Local coordinate Beam A
@@ -257,7 +264,7 @@ class RodContactModel : public Model
   /// @details With uM = -1 or 1 the contact is between two nodes.
   /// @param[out] energy  Penalty energy of the contact (0 if not active)
   /// @param[out] f_contrib  Force contribution
-  /// @param[out] k_contrib  Stiffness contribution
+  /// @param[out] k_contrib  Stiffness contribution (empty: not computed)
   /// @param[in] possS  Position of the secondary node
   /// @param[in] possM  Positions of the main beam
   /// @param[in] uM  Local coordinate of the main beam
@@ -312,8 +319,12 @@ class RodContactModel : public Model
   IdxMatrix elemNodes_; ///< Nodes of every rod element (column = element index)
   IdxMatrix nodeElems_; ///< Rod elements of every node, padded with -1 (column = node index)
 
-  IdxVector blacklistA_; ///< Blacklisted elements A
-  IdxVector blacklistB_; ///< Blacklisted elements B
+  static const double SEARCH_MARGIN;  ///< Margin around every box in the contact search, in rod radii
+  Ref<SimpleBoxManager> searchBoxes_; ///< Widened element boxes of the last search (empty: no search yet)
+  ArrayBuffer<idx_t> foundA_;         ///< Elements A found in the last search
+  ArrayBuffer<idx_t> foundB_;         ///< Elements B found in the last search
+
+  IdxMatrix blacklist_; ///< Elements in contact with an element at the start, padded with -1 (column = element index)
 
   ArrayBuffer<idx_t> contactsA_; ///< Contact elements A
   ArrayBuffer<idx_t> contactsB_; ///< Contact elements B

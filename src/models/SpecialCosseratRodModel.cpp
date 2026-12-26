@@ -1366,7 +1366,6 @@ void SpecialCosseratRodModel::getElemMass_(const Quadix &elemMass,
                                            const bool lumped) const
 {
   const idx_t nodeCount = shapeM_->nodeCount();
-  const idx_t rank = shapeM_->globalRank();
   const idx_t ipCount = shapeM_->ipointCount();
 
   shapeM_->getIntegrationWeights(massWeights_, nodePhi_0);
@@ -1380,6 +1379,7 @@ void SpecialCosseratRodModel::getElemMass_(const Quadix &elemMass,
     ipMass_[ip] = materialM_(TRANS_PART, TRANS_PART);
 
 #ifndef NDEBUG
+    const idx_t rank = shapeM_->globalRank();
     const double scalarMass = ipMass_[ip](0, 0);
     for (idx_t i = 0; i < rank; i++)
       for (idx_t j = 0; j < rank; j++)
