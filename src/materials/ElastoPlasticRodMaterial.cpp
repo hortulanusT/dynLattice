@@ -101,21 +101,14 @@ void ElastoPlasticRodMaterial::configure(const Properties &props, const Properti
     }
   }
 
+  // hardening parameters: h_0 (if isoHard_), then h_i (if kinHard_)
+  const idx_t kinOffset = isoHard_ ? 1 : 0;
   materialH_.resize(argCount_ - dofCount_, argCount_ - dofCount_);
-  if (argCount_ == 7)
-  {
-    materialH_ = isoCoeff;
-  }
-  if (argCount_ == 12)
-  {
-    materialH_ = kinFacts;
-  }
-  if (argCount_ == 13)
-  {
-    materialH_ = 0.;
+  materialH_ = 0.;
+  if (isoHard_)
     materialH_(0, 0) = isoCoeff;
-    materialH_(jem::SliceFrom(1), jem::SliceFrom(1)) = kinFacts;
-  }
+  if (kinHard_)
+    materialH_(jem::SliceFrom(kinOffset), jem::SliceFrom(kinOffset)) = kinFacts;
 
   if (verbosity_ > 0)
     jem::System::debug(myName_)
@@ -243,23 +236,15 @@ void ElastoPlasticRodMaterial::getConfig(const Properties &conf, const Propertie
     break;
   }
 
-  if (argCount_ == 7)
-  {
+  if (isoHard_)
     myConf.set(ISO_HARD_PROP, materialH_(0, 0));
-  }
-  if (argCount_ == 12)
+  if (kinHard_)
   {
-    Vector kinHard(materialH_.size(0) * materialH_.size(1));
-    jive_helpers::mat2vec(kinHard, materialH_);
-    myConf.set(KIN_HARD_PROP, kinHard);
-  }
-  if (argCount_ == 13)
-  {
-    myConf.set(ISO_HARD_PROP, materialH_(0, 0));
-
-    Vector kinHard((materialH_.size(0) - 1) * (materialH_.size(1) - 1));
-    Matrix kinFacts((materialH_.size(0) - 1), (materialH_.size(1) - 1));
-    jive_helpers::vec2mat(kinFacts.transpose(), kinHard);
+    // in the order of the input, see configure
+    const idx_t kinOffset = isoHard_ ? 1 : 0;
+    const Matrix kinFacts = materialH_(jem::SliceFrom(kinOffset), jem::SliceFrom(kinOffset));
+    Vector kinHard(dofCount_ * dofCount_);
+    jive_helpers::mat2vec(kinHard, kinFacts.transpose());
     myConf.set(KIN_HARD_PROP, kinHard);
   }
 
