@@ -61,7 +61,7 @@ using jive::util::XTable;
 /// global properties like kinetic energy and total mass. At every commit of a dynamic run it adds the kinetic
 /// energy, the linear momentum and the angular momentum about the origin, all from the assembled mass matrix, to the
 /// global variables kineticEnergy, momentum_x/y/z and angularMomentum_x/y/z.
-/// The potential energy is split like the internal energy of Abaqus: the global variables strainEnergy (rod elastic
+/// The potential energy is split in two parts: the global variables strainEnergy (rod elastic
 /// strain energy, added by the rod model) and contactEnergy (penalty energy, added by the contact models) are reset
 /// here at INIT and ADVANCE, and both are part of potentialEnergy (which is their sum). Likewise viscousEnergy is the energy
 /// lost in the damping of rods and contact, and contactDissipation the contact part of it. The node tables of the same
@@ -107,11 +107,6 @@ class LatticeModel : public Model
       (const String &action,
        const Properties &params,
        const Properties &globdat) override;
-
-  /// @brief Calculate total kinetic energy of the lattice
-  /// @param[in] globdat  Global data container
-  /// @return Total kinetic energy
-  double getKineticEnergy(const Properties &globdat) const;
 
   /// @brief Calculate kinetic energy and store in table
   /// @param[out] energy_table  Output energy table with one scalar value per node

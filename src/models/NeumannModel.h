@@ -173,7 +173,6 @@ class NeumannModel : public Model
   Assignable<NodeSet> nodes_; ///< Node set
 
   idx_t ngroups_;   ///< Number of node groups
-  IntVector idofs_; ///< DOF indices
 
   double loadScale0_; ///< Previous load scale
   double loadScale_;  ///< Current load scale

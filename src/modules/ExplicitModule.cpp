@@ -32,7 +32,6 @@ JEM_DEFINE_CLASS(ExplicitModule);
 //-----------------------------------------------------------------------
 
 const char *ExplicitModule::TYPE_NAME = "Explicit";
-const char *ExplicitModule::STEP_COUNT = "stepCount";
 const char *ExplicitModule::SO3_DOFS = "dofs_SO3";
 const char *ExplicitModule::LEN_SCALE = "lengthScale";
 const char *ExplicitModule::ROT_SCALE = "rotationScale";
@@ -1177,27 +1176,3 @@ ExplicitModule::getQuality(const Vector &y_pre, const Vector &y_cor, const bool 
       y_diff[i] /= rotDiv;
   return norm2(y_diff) / sqrt(static_cast<double>(y_diff.size()));
 }
-
-// //-----------------------------------------------------------------------
-// //   makeNew
-// //-----------------------------------------------------------------------
-
-// Ref<Module> ExplicitModule::makeNew
-
-//     (const String &name, const Properties &conf, const Properties &props,
-//      const Properties &globdat)
-
-// {
-//   return newInstance<Self>(name);
-// }
-
-// //-----------------------------------------------------------------------
-// //   declare
-// //-----------------------------------------------------------------------
-
-// void ExplicitModule::declare()
-// {
-//   using jive::app::ModuleFactory;
-
-//   ModuleFactory::declare(TYPE_NAME, &ExplicitModule::makeNew);
-// }

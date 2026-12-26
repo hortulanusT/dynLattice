@@ -276,21 +276,6 @@ void LatticeModel::getKineticEnergy(XTable &energy_table, const Vector &table_we
   }
 }
 
-double LatticeModel::getKineticEnergy(const Properties &globdat) const
-{
-  Vector velo, temp;
-  double E_kin = 0.0;
-
-  if (StateVector::find(velo, jive::model::STATE1, DofSpace::get(globdat, getContext()), globdat) && M_)
-  {
-    temp.resize(velo.size());
-    M_->matmul(temp, velo);
-    E_kin = getKineticEnergy_(velo, temp, globdat);
-  }
-
-  return E_kin;
-}
-
 double LatticeModel::getKineticEnergy_(const Vector &velo, const Vector &massVelo, const Properties &globdat) const
 {
   Assignable<jive::fem::NodeSet> allNodes = jive::fem::NodeSet::get(globdat, getContext());
@@ -379,9 +364,6 @@ void LatticeModel::getMass(XTable &mass_table, const Vector &table_weights, cons
     IdxVector iNodes(allNodes.size());
     IdxVector idofs(allNodes.size());
 
-    for (idx_t iNode = 0; iNode > allNodes.size(); iNode++)
-      iNodes[iNode] = iNode;
-
     dofs->getDofsForType(idofs, iNodes, jtype);
 
     tempA[idofs] = 1.;
@@ -412,9 +394,6 @@ double LatticeModel::getMass(const Properties &globdat) const
 
     IdxVector iNodes(allNodes.size());
     IdxVector idofs(allNodes.size());
-
-    for (idx_t iNode = 0; iNode > allNodes.size(); iNode++)
-      iNodes[iNode] = iNode;
 
     dofs->getDofsForType(idofs, iNodes, jtype);
 

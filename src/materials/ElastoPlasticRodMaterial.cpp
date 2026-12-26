@@ -368,7 +368,6 @@ void ElastoPlasticRodMaterial::getStress(const Vector &stress, const Vector &str
 {
   if (verbosity_ > 1)
     jem::System::debug(myName_) << "elastoplastic material behavior for element " << ielem << " and integration point " << ip << "\n";
-  // REPORT("Step 1")
   // start from the old state of this integration point (copied into the work arrays)
   plastStrain_ = oldPlastStrains_(ALL, ip, ielem);
   hardParams_ = oldHardParams_(ALL, ip, ielem);
@@ -457,8 +456,8 @@ void ElastoPlasticRodMaterial::returnMap_(const Vector &stress, const Vector &st
         jem::System::debug(myName_) << "        converged after " << liter << " iterations\n";
       break;
     }
-    // SUBHEADER2("Step 3", liter)
 
+    // step 3: increment of the plastic multiplier
     getYieldGrad_(yieldGrad_, yieldArgs_);
 
     // materialK_ as it is: edge elements are elastic (see getStress) and never get here
@@ -470,13 +469,13 @@ void ElastoPlasticRodMaterial::returnMap_(const Vector &stress, const Vector &st
 
     const double deltaDeltaFlow = yieldValue / (dotProduct(stressGrad_, stiffGrad_) + dotProduct(hardGrad_, hardStiffGrad_));
 
-    // SUBHEADER2("Step 4", liter)
+    // step 4: plastic strain and hardening parameters
     plastStrain_ += deltaDeltaFlow * stressGrad_;
     hardParams_ += deltaDeltaFlow * hardGrad_;
     deltaFlow += deltaDeltaFlow;
 
     liter++;
-    // SUBHEADER2("Step 2", liter)
+    // step 2: stress and yield value of the new state
     yieldValue = evalYield_(stress, strain, ielem, ip);
   }
 }

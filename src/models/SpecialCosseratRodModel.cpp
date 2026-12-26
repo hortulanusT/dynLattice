@@ -207,10 +207,6 @@ bool SpecialCosseratRodModel::takeAction
   using jive::model::Actions;
   using jive::model::StateVector;
 
-  // REPORT(action)
-  // TEST_CONTEXT(myName_)
-  // TEST_CONTEXT(params)
-
   if (action == SolverNames::GET_ROT_DOFS)
   {
     // the rotation dofs of this rod are rotation vectors: tell the explicit integrators (dofs_SO3)
@@ -243,8 +239,6 @@ bool SpecialCosseratRodModel::takeAction
     initShape_();
     initMass_();
     initStrain_();
-    // TEST_CONTEXT(LambdaN_)
-    // TEST_CONTEXT(matStrain0_)
     return true;
   }
 
@@ -302,33 +296,17 @@ bool SpecialCosseratRodModel::takeAction
     // Get the action-specific parameters.
     params.get(mbld, ActionParams::MATRIX0);
     params.get(fint, ActionParams::INT_VECTOR);
-    // TEST_CONTEXT ( fint )
 
     // get the load case
     globdat.find(loadCase, jive::app::PropNames::LOAD_CASE);
 
     // Get the current displacements.
     StateVector::get(disp, dofs_, globdat);
-    // TEST_CONTEXT( disp )
 
     // Assemble the global stiffness matrix together with
     // the internal vector.
     assemble_(*mbld, fint, disp, loadCase);
 
-    // // DEBUGGING
-    // IdxVector dofList(fint.size());
-    // Matrix K(fint.size(), fint.size());
-    // Matrix D(dofs_->typeCount(), allNodes_.size());
-    // Matrix F(dofs_->typeCount(), allNodes_.size());
-    // for (idx_t i = 0; i < dofList.size(); i++)
-    //   dofList[i] = i;
-    // mbld->getBlock(K, dofList, dofList);
-    // vec2mat(D.transpose(), disp);
-    // vec2mat(F.transpose(), fint);
-    // REPORT(action)
-    // TEST_CONTEXT(D)
-    // TEST_CONTEXT(K)
-    // TEST_CONTEXT(F)
     return true;
   }
 
@@ -344,16 +322,6 @@ bool SpecialCosseratRodModel::takeAction
     globdat.find(lumped, SolverNames::LUMPED_MASS);
 
     assembleM_(*mbld, disp, lumped);
-
-    // // DEBUGGING
-    // IdxVector dofList(dofs_->dofCount());
-    // Matrix M(dofList.size(), dofList.size());
-    // for (idx_t i = 0; i < dofList.size(); i++)
-    //   dofList[i] = i;
-    // mbld->getBlock(M, dofList, dofList);
-    // REPORT(action)
-    // TEST_CONTEXT(mbld->toString())
-    // TEST_CONTEXT(M)
 
     return true;
   }
@@ -404,10 +372,6 @@ bool SpecialCosseratRodModel::takeAction
       assembleGyro_(fint, velo, mass);
     }
 
-    // //DEBUGGING
-    // Matrix      F ( dofs_->typeCount(), nodes_.size() );
-    // vec2mat( F.transpose(), fint );
-    // TEST_CONTEXT ( F )
     return true;
   }
 
@@ -422,9 +386,6 @@ bool SpecialCosseratRodModel::takeAction
   {
     checkTwist_(globdat);
     material_->applyDeform();
-#ifndef NDEBUG
-    energiesStored_ = true;
-#endif
 
     Properties vars = Globdat::getVariables(globdat);
     double E_pot = 0.;
@@ -439,9 +400,6 @@ bool SpecialCosseratRodModel::takeAction
     double dE_diss = 0.;
     double viscPower = 0.;
     getEnergies_(dE_pot, dE_diss, viscPower);
-#ifndef NDEBUG
-    energiesStored_ = false;
-#endif
     E_diss += dE_diss;
     E_pot += dE_pot;
     E_strain += dE_pot;
@@ -520,7 +478,6 @@ void SpecialCosseratRodModel::getStrainTable_
   IdxVector inodes;
 
   Vector ipWeights(ipCount);
-  Matrix Lambda_r(TRANS_DOF_COUNT, TRANS_DOF_COUNT);
   Matrix nodePhi_0(TRANS_DOF_COUNT, nodeCount);
   Matrix nodeU(TRANS_DOF_COUNT, nodeCount);
   Cubix nodeLambda(TRANS_DOF_COUNT, TRANS_DOF_COUNT, nodeCount);
@@ -575,7 +532,6 @@ void SpecialCosseratRodModel::getStressTable_
   IdxVector inodes;
 
   Vector ipWeights(ipCount);
-  Matrix Lambda_r(TRANS_DOF_COUNT, TRANS_DOF_COUNT);
   Matrix nodePhi_0(TRANS_DOF_COUNT, nodeCount);
   Matrix nodeU(TRANS_DOF_COUNT, nodeCount);
   Cubix nodeLambda(TRANS_DOF_COUNT, TRANS_DOF_COUNT, nodeCount);
@@ -728,8 +684,6 @@ void SpecialCosseratRodModel::initStrain_()
   {
     inodes.ref(elemNodes_[ie]);
     coords = nodeCoords_[inodes];
-    // TEST_CONTEXT(coords)
-    // TEST_CONTEXT((Cubix(LambdaN_[inodes])))
     getStrains_(strains, weights, coords, null_mat,
                 Cubix(LambdaN_[inodes]), ie, false);
     matStrain0_[ie] = strains;
@@ -744,17 +698,10 @@ void SpecialCosseratRodModel::initRotation_()
   const idx_t nodeCount = rodNodeIdx_.size();
   const idx_t elemCount = rodElems_.size();
   const idx_t elemNodes = shapeK_->nodeCount();
-  const idx_t ipCount = shapeK_->ipointCount();
   IdxVector inodes;
   Matrix node_dirs(TRANS_DOF_COUNT, nodeCount);
-  Matrix ip_dirs(TRANS_DOF_COUNT, ipCount);
   Matrix coords(TRANS_DOF_COUNT, nodeCount);
   Matrix rotMat(TRANS_DOF_COUNT, TRANS_DOF_COUNT);
-  Matrix oldMat(TRANS_DOF_COUNT, TRANS_DOF_COUNT);
-  Matrix newMat(TRANS_DOF_COUNT, TRANS_DOF_COUNT);
-  Cubix nodeLambda(TRANS_DOF_COUNT, TRANS_DOF_COUNT, nodeCount);
-  Vector turnRot(ROT_DOF_COUNT);
-  Vector delta_phi(TRANS_DOF_COUNT);
   Vector v(TRANS_DOF_COUNT);
   Vector e_x(TRANS_DOF_COUNT);
   Vector e_y(TRANS_DOF_COUNT);
@@ -771,10 +718,8 @@ void SpecialCosseratRodModel::initRotation_()
   // NON-STRAIGHT ELEMENTS
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
-    // REPORT(ie)
     inodes.ref(elemNodes_[ie]);
 
-    // TEST_CONTEXT(inodes)
     node_dirs(ALL, inodes[0]) +=
         coords(ALL, inodes[1]) - coords(ALL, inodes[0]);
     for (idx_t in = 1; in < elemNodes - 1; in++)
@@ -1034,8 +979,6 @@ void SpecialCosseratRodModel::getDisplacments_(const Matrix &nodePhi_0,
                                                const Vector &disp,
                                                const IdxVector &inodes) const
 {
-  // TEST_CONTEXT(inodes)
-
   for (idx_t inode = 0; inode < inodes.size(); inode++)
   {
     nodePhi_0[inode] = nodeCoords_[inodes[inode]];
@@ -1254,7 +1197,6 @@ void SpecialCosseratRodModel::assemble_(const Vector &fint,
   const idx_t elemCount = rodElems_.size();
   const idx_t dofCount = dofs_->typeCount();
   const idx_t rank = shapeK_->globalRank();
-  MatmulChain<double, 3> mc3;
 
   // PER ELEMENT VALUES
   Matrix nodeU(rank, nodeCount);
@@ -1274,11 +1216,6 @@ void SpecialCosseratRodModel::assemble_(const Vector &fint,
     inodes.ref(elemNodes_[ie]);
     // get the nice positions
     getDisplacments_(nodePhi_0, nodeU, nodeLambda, disp, inodes);
-
-    // TEST_CONTEXT(inodes)
-    // TEST_CONTEXT(nodePhi_0)
-    // TEST_CONTEXT(nodeU)
-    // TEST_CONTEXT(nodeLambda)
 
     // spatial stresses; also fills ipPhiP_ and ipLambda_ of this element
     getStresses_(stress, weights, nodePhi_0, nodeU, nodeLambda, ie, true, loadCase, velo);
@@ -1368,7 +1305,6 @@ void SpecialCosseratRodModel::assembleGyro_(const Vector &fgyro,
 
 void SpecialCosseratRodModel::assembleM_(MatrixBuilder &mbld, Vector &disp, bool lumped) const
 {
-  // REPORT(JEM_FUNC)
   const idx_t dofCount = dofs_->typeCount();
   const idx_t nodeCount = shapeM_->nodeCount();
   const idx_t elemCount = rodElems_.size();

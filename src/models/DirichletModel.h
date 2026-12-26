@@ -177,7 +177,6 @@ class DirichletModel : public Model
   /// @name DOF management
   /// @{
   idx_t ngroups_;   ///< Number of node groups
-  IdxVector idofs_; ///< DOF indices for constraints
   /// @}
 
   /// @name Displacement control state
@@ -201,7 +200,6 @@ class DirichletModel : public Model
   double dispIncr0_;    ///< Initial displacement increment
   double maxDispVal_;   ///< Maximum absolute displacement value
   double initDisp_;     ///< Initial displacement value
-  Properties lbcProps_; ///< Boundary condition properties
   String varName_;      ///< Variable name for load factor
                         /// @}
 };

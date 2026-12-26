@@ -173,7 +173,7 @@ class ElasticRodMaterial : public Material
   double density_; ///< Material density
 
   double dampTime_; ///< Damping time of the material [s]
-  double bulkVisc_; ///< Numerical damping (b1 of Abaqus/Explicit)
+  double bulkVisc_; ///< Numerical damping, fraction of critical in the highest axial mode of an element
   Vector elemLengths_; ///< Element lengths
   /// @}
 

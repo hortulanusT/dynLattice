@@ -54,7 +54,6 @@ class Line3D : public Shape
  public:
   static const String PROP_NODES; ///< Property name for number of nodes
   static const String PROP_INT;   ///< Property name for integration scheme
-  static const String PROP_LOCAL; ///< Property name for local coordinates
   static const idx_t GLOB_RANK;   ///< Global rank (always 3 for 3D space)
 
   /// @brief Constructs a new Line3D shape object.
@@ -176,14 +175,6 @@ class Line3D : public Shape
   inline void evalShapeFunctions(const Vector &h,
                                  const Vector &u) const override;
 
-  /// @brief Evaluate shape functions and their gradients at local coordinates.
-  /// @param[out] h Shape function value vector
-  /// @param[out] g Shape function gradient vector
-  /// @param[in] u Local coordinate vector
-  inline void evalShapeGradients(const Vector &h,
-                                 const Vector &g,
-                                 const Vector &u) const;
-
   /// @brief Evaluate shape functions, gradients, and second derivatives.
   /// @param[out] h Shape function value vector
   /// @param[out] g Shape function gradient vector
@@ -220,18 +211,6 @@ class Line3D : public Shape
   mutable Matrix ipLocalRotVecs_;         ///< psi at the integration points, 3 x ipointCount
   mutable Matrix ipLocalRotVecsP_;        ///< psi' at the integration points, 3 x ipointCount
   mutable Matrix rotWork_;                ///< 3 x 3 work matrix for relative rotations
-
-  /// @name Memo of the last getShapeGradients() call
-  /// @details The gradients only depend on the node coordinates, and the same
-  /// coordinates are requested several times in a row (strains, Xi, rotation
-  /// gradients of one element). A hit needs bit-identical coordinates, so the
-  /// results are exactly those of a fresh evaluation. Not thread safe.
-  /// @{
-  mutable bool gradMemoValid_ = false;
-  mutable Matrix gradMemoCoords_;
-  mutable Matrix gradMemoGrads_;
-  mutable Vector gradMemoWeights_;
-  /// @}
 };
 
 //=====================================================================
@@ -316,20 +295,6 @@ void Line3D::evalShapeFunctions(const Vector &h,
 {
   JEM_ASSERT2(u.size() == localRank(), "internal coordinates do not match the rank");
   intLine_->evalShapeFunctions(h, u);
-}
-
-/// @brief Evaluate shape functions and their gradients at local coordinates.
-/// @param[out] h Shape function value vector
-/// @param[out] g Shape function gradient vector
-/// @param[in] u Local coordinate vector
-void Line3D::evalShapeGradients(const Vector &h,
-                                const Vector &g,
-                                const Vector &u) const
-{
-  JEM_ASSERT2(u.size() == localRank(), "internal coordinates do not match the rank");
-  Matrix g_dummy(1, g.size());
-  intLine_->getSShape()->evalShapeGradients(h, g_dummy, u);
-  g = g_dummy(0, ALL);
 }
 
 /// @brief Evaluate shape functions, gradients, and second derivatives.

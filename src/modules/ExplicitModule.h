@@ -111,7 +111,6 @@ class ExplicitModule : public SolverModule
   /// @name Property identifiers
   /// @{
   static const char *TYPE_NAME;  ///< Module type name
-  static const char *STEP_COUNT; ///< Step count property
   static const char *SO3_DOFS;   ///< SO(3) DOF types property (default: the rotation dofs reported by the model)
   static const char *LEN_SCALE;  ///< Length scale property
   static const char *ROT_SCALE;  ///< Rotation scale property (length; default: the length scale)
@@ -175,13 +174,6 @@ class ExplicitModule : public SolverModule
   /// @brief Get current convergence precision
   /// @return Current convergence tolerance
   virtual double getPrecision() const override;
-
-  // static Ref<Module> makeNew
-
-  //     (const String &name, const Properties &conf,
-  //      const Properties &props, const Properties &globdat);
-
-  // static void declare();
 
  protected:
   /// @brief Protected constructor

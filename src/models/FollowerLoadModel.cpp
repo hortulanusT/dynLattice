@@ -129,8 +129,6 @@ void FollowerLoadModel::get_ext_vec_(const Vector &fext,
   IdxVector inodes(group_.size());
   IdxVector if_dofs(iForceDOFs_.size());
 
-  Matrix Lambda(iForceDOFs_.size(), iForceDOFs_.size());
-
   // get the node group indices
   inodes = group_.getIndices();
 
@@ -153,8 +151,6 @@ void FollowerLoadModel::advance_rots_(const Vector &d, const Properties &globdat
   IdxVector inodes(group_.size());
   IdxVector ir_dofs(iRotDOFs_.size());
 
-  Matrix Lambda(iForceDOFs_.size(), iForceDOFs_.size());
-
   // get the node group indices
   inodes = group_.getIndices();
 
@@ -163,10 +159,8 @@ void FollowerLoadModel::advance_rots_(const Vector &d, const Properties &globdat
   {
     dofs_->getDofIndices(ir_dofs, inodes[inode], iRotDOFs_);
 
-    // TEST_CONTEXT(d[ir_dofs])
     expVec(rotMats_[inode], shift.size() > 0 ? Vector(d[ir_dofs] - shift[ir_dofs]) : Vector(d[ir_dofs]));
   }
-  // TEST_CONTEXT(rotMats_)
 }
 
 //-----------------------------------------------------------------------

@@ -304,10 +304,6 @@ void ParaViewModule::writePiece_
 
   nodeNums = -1;
 
-  // TEST_CONTEXT(groupNodes)
-  // TEST_CONTEXT(nodeNums)
-  // TEST_CONTEXT(groupElems)
-
   *file << "<Piece "
         << "NumberOfPoints=\"" << groupNodes.size() << "\" "
         << "NumberOfCells=\"" << group.size() << "\""
@@ -584,12 +580,10 @@ void ParaViewModule::writePiece_
 
     Ref<XTable> datumTable =
         newInstance<SparseTable>(info.elemData[iElDatum], cellSet);
-    // TEST_CONTEXT(datumTable->rowCount())
     Vector weights(datumTable->rowCount());
     Properties params("actionParams");
 
     weights = 0.;
-    // REPORT(info.elemData[iElDatum])
 
     params.set(ActionParams::TABLE_NAME, info.elemData[iElDatum]);
     params.set(ActionParams::TABLE, datumTable);
@@ -656,18 +650,6 @@ void ParaViewModule::writeDataArray_
   data->findAllValues(mat);
   writeDataArray_(file, Matrix(mat.transpose()[rows]).transpose(), type,
                   name);
-}
-
-void ParaViewModule::writeDataArray_
-
-    (const Ref<PrintWriter> &file, const Vector &data, const String &type,
-     const String &name)
-{
-  Matrix mat(data.size(), 1);
-
-  mat(ALL, 0) = data;
-
-  writeDataArray_(file, mat, type, name);
 }
 
 //-----------------------------------------------------------------------

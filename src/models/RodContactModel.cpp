@@ -1160,7 +1160,6 @@ bool RodContactModel::computeSTS_
   Matrix C(2, 2 * globalRank);
   Matrix D(2, 2 * nodeCount * globalRank);
   Matrix E(2 * nodeCount * globalRank, 2 * nodeCount * globalRank);
-  // Matrix F(2 * nodeCount * globalRank, 2 * nodeCount * globalRank);
   Matrix G(2 * nodeCount * globalRank, 2 * nodeCount * globalRank);
 
   shape_->evalShapeGradGrads(N_A, dN_A, ddN_A, Vector({uA}));

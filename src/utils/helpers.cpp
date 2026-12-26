@@ -98,57 +98,6 @@ Vector evalFuncs(const FuncUtils::FuncArray funcs, const Vector &args)
   return res;
 }
 
-Matrix funcHessian(const Ref<Function> func, const Vector &args)
-{
-  const idx_t argc = func->argCount();
-
-  Matrix res(argc, argc);
-  Vector g1(argc), g2(argc);
-  Vector x1(argc), x2(argc);
-  double dx;
-
-  for (idx_t iarg = 0; iarg < argc; iarg++)
-  {
-    dx = 1.0e-6 * args[iarg];
-
-    if (jem::isTiny(dx))
-    {
-      res[iarg] = 0.0;
-      continue;
-    }
-
-    x1 = args;
-    x2 = args;
-    x1[iarg] -= dx;
-    x2[iarg] += dx;
-    dx = x2[iarg] - x1[iarg];
-
-    g1 = funcGrad(func, x1);
-    g2 = funcGrad(func, x2);
-
-    res[iarg] = (g2 - g1) / dx;
-  }
-
-  return res;
-}
-
-Matrix gradFuncs(const FuncUtils::FuncArray funcs, const Vector &args)
-{
-  const idx_t argc = funcs.size();
-
-  Matrix res(argc, argc);
-
-  for (idx_t iarg = 0; iarg < argc; iarg++)
-  {
-    for (idx_t jarg = 0; jarg < argc; jarg++)
-    {
-      res(iarg, jarg) = funcs[iarg]->getDeriv(jarg, args.addr());
-    }
-  }
-
-  return res;
-}
-
 Matrix eye(const idx_t dim)
 {
   Matrix ret(dim, dim);
@@ -397,26 +346,6 @@ double trace(const Matrix &mat)
     ret += mat(i, i);
   }
   return ret;
-}
-
-idx_t factorial(const idx_t n)
-{
-  JEM_PRECHECK2(n >= 0,
-                "Cannot calculate the factorial of a negative number");
-
-  if (n == 0)
-    return 1;
-  else
-    return n * factorial(n - 1);
-}
-
-idx_t binom(const idx_t n, const idx_t k)
-{
-  JEM_PRECHECK2(
-      n >= k,
-      "Cannot compute the binomial coefficient for n smaller than k");
-
-  return factorial(n) / factorial(k) / factorial(n - k);
 }
 
 double matrixNorm2(const Matrix &mat)
