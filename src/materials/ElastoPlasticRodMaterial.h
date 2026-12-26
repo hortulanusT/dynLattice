@@ -119,22 +119,31 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
 
   /// @brief Gradient of the yield condition with respect to args
   /// @param[out] grad  Gradient
-  /// @param[in] args  Stresses, [isotropic hardening stress], [kinematic hardening stresses]
+  /// @param[in] args  The arguments of the last getYield_ (the super-ellipse reuses its powers)
   void getYieldGrad_(const Vector &grad, const Vector &args) const;
 
-  /// @brief Cutting plane iterations to `strain` (Simo, Hughes 1998, Box 3.6)
+  /// @brief Stress, hardening stress and yield value for plastStrain_ and hardParams_
+  /// @param[out] stress  Stress
+  /// @param[in] strain  Total strain
+  /// @param[in] ielem  Element index
+  /// @param[in] ip  Integration point index
+  /// @return Yield value
+  double evalYield_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip);
+
+  /// @brief Cutting plane iterations to `strain` (Simo, Hughes 1998, Box 3.6), after evalYield_
   /// @details Updates plastStrain_ and hardParams_
-  /// @param[out] stress  Stress at the end
+  /// @param[in,out] stress  Stress of the elastic trial, then at the end
   /// @param[in] strain  Total strain
   /// @param[in] ielem  Element index
   /// @param[in] ip  Integration point index
   /// @param[in,out] deltaFlow  Accumulated plastic multiplier
-  /// @param[in] elastic  Only the elastic stress, no plastic correction
-  void returnMap_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, double &deltaFlow, const bool elastic);
+  /// @param[in] yieldValue  Yield value of the elastic trial
+  void returnMap_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, double &deltaFlow, double yieldValue);
 
-  /// @brief Number of sub-increments needed to reach `strain`
-  /// @details 0: the step is elastic, `stress` already holds the result
-  idx_t countSubsteps_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip);
+  /// @brief Number of sub-increments of a strain increment
+  /// @details 0: the step is elastic, the trial is the result
+  /// @param[in] trial  Yield value of the elastic trial
+  idx_t countSubsteps_(const double trial) const;
 
   /// @brief Super-ellipse yield condition f = sum_i |s_i/(c_i-h_i)|^p_i - (1+h_0)
   /// @details Kinematic hardening h_i shifts the strengths c_i (Herrnböck et al., Comput. Mech. 2023,
@@ -142,6 +151,7 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   double getSuperEllipse_(const Vector &args) const;
 
   /// @brief Gradient of the super-ellipse yield condition (zero stress derivative for |s_i| < EPS)
+  /// @details Uses the powers of the last getSuperEllipse_, which must have had the same arguments
   void getSuperEllipseGrad_(const Vector &grad, const Vector &args) const;
 
  protected:
@@ -185,19 +195,24 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   /// @{
   Vector plastStrain_;   ///< Plastic strain iterate
   Vector hardParams_;    ///< Hardening parameter iterate
-  Vector hardStress_;    ///< Hardening stresses
   Vector elasticStrain_; ///< Elastic strain
   Vector yieldArgs_;     ///< Arguments of the yield condition
+  Vector hardStress_;    ///< Hardening stresses (part of yieldArgs_)
   Vector yieldGrad_;     ///< Gradient of the yield condition
+  Vector stressGrad_;    ///< Its derivatives by the stresses (part of yieldGrad_)
+  Vector hardGrad_;      ///< Its derivatives by the hardening stresses (part of yieldGrad_)
+  Vector stiffGrad_;     ///< Stiffness times stressGrad_
+  Vector hardStiffGrad_; ///< Hardening matrix times hardGrad_
   Vector subStrain_;     ///< Strain at the end of a sub-increment
   Vector subStrainOld_;  ///< Committed strain (start of the first sub-increment)
   Vector subStress_;     ///< Stress at the start of a sub-increment
   Vector subPlast_;      ///< Plastic strain at the start of a sub-increment
+  /// Powers |s_i/d_i|^p_i of the last getSuperEllipse_ (read by getSuperEllipseGrad_)
+  mutable Vector yieldPow_;
   /// @}
 
   Matrix currDeltaFlow_;    ///< Current plastic flow increment
   Matrix currDissipation_;  ///< Current dissipated energy increment (trapezoid over every sub-increment)
   Matrix energyDiss_;    ///< Dissipated energy storage
-  Matrix energyHardPot_; ///< Hardening potential energy storage
   /// @}
 };

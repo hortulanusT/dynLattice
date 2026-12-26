@@ -231,12 +231,10 @@ class SpecialCosseratRodModel : public Model
 
   /// @brief Mass of one element, used by assembleM_ and getEigenFrequencySquared_
   /// @param[out] elemMass  Blocks of the node pairs, elemMass[jnode][inode], 6 x 6
-  /// @param[in] nodePhi_0  Reference node positions
   /// @param[in] nodeLambda  Node rotations
   /// @param[in] ie  Element index
   /// @param[in] lumped  Translational mass lumped, blocks of different nodes are zero
   void getElemMass_(const Quadix &elemMass,
-                    const Matrix &nodePhi_0,
                     const Cubix &nodeLambda,
                     const idx_t ie,
                     const bool lumped) const;
@@ -321,6 +319,10 @@ class SpecialCosseratRodModel : public Model
   /// the work arrays (see the note in utils/helpers.h).
   void initShape_();
 
+  /// @brief Store the constant part of the element masses (reference geometry and material)
+  /// @details The material mass and inertia must not change after this call.
+  void initMass_();
+
   /// @brief Initialize initial strain of elements
   void initStrain_();
 
@@ -404,18 +406,26 @@ class SpecialCosseratRodModel : public Model
                     const String &loadCase = "",
                     const Vector &velo = Vector()) const;
 
+  /// @brief Store the rod-local node indices of the elements
+  void initElemNodes_();
+
   /// @brief Rebuild the cached dof indices of the nodes of this rod
   void updNodeDofs_() const;
 
   /// @brief Mark the cached dof indices as outdated (DofSpace changed)
   void invalidateNodeDofs_();
 
-  /// @brief Format the displacements nicely
+  /// @brief Rotations of all nodes of this rod, to be called before getDisplacments_
+  /// @param[in] disp  Displacement vector
+  void updNodeRotations_(const Vector &disp) const;
+
+  /// @brief Gather the node positions, displacements and rotations of one element
+  /// @details The rotations come from nodeLambda_, so updNodeRotations_ must have run with the same disp
   /// @param[out] nodePhi_0  Node positions, 3 x nodeCount
   /// @param[out] nodeU  Node displacements, 3 x nodeCount
   /// @param[out] nodeLambda  Node rotations, 3 x 3 x nodeCount
   /// @param[in] disp  Displacement vector
-  /// @param[in] inodes  Node indices
+  /// @param[in] inodes  Rod-local node indices
   void getDisplacments_(const Matrix &nodePhi_0,
                         const Matrix &nodeU,
                         const Cubix &nodeLambda,
@@ -427,14 +437,13 @@ class SpecialCosseratRodModel : public Model
   void checkTwist_(const Properties &globdat);
 
   /// @brief Calculate the potential and dissipated energy of the rod in a single pass
+  /// @details The energies are read from the material, which stored them in applyDeform()
   /// @param[out] E_pot  Potential energy value (output)
   /// @param[out] E_diss  Dissipated energy value (output)
   /// @param[out] viscPower  Power lost in the damping (output)
-  /// @param[in] disp  Displacement vector (unused: the energies are read from the material, which stored them in applyDeform())
   void getEnergies_(double &E_pot,
                     double &E_diss,
-                    double &viscPower,
-                    const Vector &disp) const;
+                    double &viscPower) const;
 
   /// @brief Calculate the strain energy and fill table
   /// @param[out] energy_table  Output energy table
@@ -456,8 +465,8 @@ class SpecialCosseratRodModel : public Model
 
  private:
   Assignable<ElementGroup> rodElems_; ///< Rod element group
-  IdxVector rodNodes_;                ///< Global node index -> rod-local index (-1 if not on this rod)
   IdxVector rodNodeIdx_;              ///< Rod-local index -> global node index (rodElems_.getNodeIndices(), the topology is constant)
+  IdxMatrix elemNodes_;               ///< Rod-local indices of the nodes of every element, nodeCount x rod elements
   Assignable<ElementSet> allElems_;   ///< All elements
   Assignable<NodeSet> allNodes_;      ///< All nodes
 
@@ -471,8 +480,9 @@ class SpecialCosseratRodModel : public Model
   IdxVector rotTypes_;   ///< Rotational DOF types
   IdxVector jtypes_;     ///< Joint DOF types
 
-  mutable IdxMatrix nodeDofs_;   ///< Cached dof indices (jtypes_ x rod nodes, column = rodNodes_[global node])
+  mutable IdxMatrix nodeDofs_;   ///< Cached dof indices (jtypes_ x rod nodes)
   mutable bool nodeDofsValid_;   ///< False after the DofSpace changed
+  mutable Cubix nodeLambda_;     ///< Current node rotations (updNodeRotations_), 3 x 3 x rod nodes
 
 #ifndef NDEBUG
   mutable bool energiesStored_ = false; ///< Debug only: true between applyDeform() and the next assemble_/cancel
@@ -500,8 +510,12 @@ class SpecialCosseratRodModel : public Model
   Cubix matStrain0_; ///< Initial strain configuration
 
   // The reference geometry does not change during a run (as for matStrain0_)
+  Matrix nodeCoords_;  ///< Undeformed node positions, 3 x rod nodes
   Cubix elemGrads_;    ///< Reference shape gradients, shapeFuncCount x ipCount x rod elements
   Matrix elemWeights_; ///< Reference integration weights, ipCount x rod elements
+  Matrix massWeights_; ///< Reference integration weights of the mass, ipCount x rod elements
+  Matrix ipMass_;      ///< Translational mass per length, ipCount x rod elements
+  Cubix rotMass_;      ///< Rotational inertia of the nodes in the material frame, 3 x 3 x rod elements
 
   // Work arrays of getStrains_, getStresses_ and the assembly: created once in
   // initShape_ and overwritten in every call (see the note in utils/helpers.h).
@@ -517,9 +531,6 @@ class SpecialCosseratRodModel : public Model
   mutable MatmulChain<double, 2> matmul_; ///< Matrix products without allocations
 
   // Work arrays of getElemMass_
-  mutable Vector massWeights_; ///< Integration weights of the mass
-  mutable Cubix ipMass_;       ///< Translational mass per length at the integration points
-  mutable Matrix materialM_;   ///< Material mass matrix, dofCount x dofCount
   mutable Matrix massLambdaT_; ///< J Lambda^T, 3 x 3
   mutable Matrix nodeRotMass_; ///< Lambda J Lambda^T, 3 x 3
 };

@@ -6,7 +6,9 @@
 
 #pragma once
 #include "materials/Material.h"
+#include <jem/base/Float.h>
 #include <jem/numeric/algebra/MatmulChain.h>
+#include <jem/numeric/utilities.h>
 
 // Forward declarations
 class MaterialFactory;
@@ -134,6 +136,22 @@ class ElasticRodMaterial : public Material
   /// @brief Calculate material mass matrix
   void calcMaterialMass_();
 
+  /// @brief Elastic stress of an integration point (stiffer in the edge elements)
+  /// @param[out] stress  Stress
+  /// @param[in] strain  Elastic strain
+  /// @param[in] ielem  Element index
+  /// @param[in] ip  Integration point index
+  void calcElasticStress_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip);
+
+  /// @brief y = K x for a diagonal stiffness (without edge factor)
+  void mulDiagStiff_(const Vector &y, const Vector &x) const;
+
+  /// @brief Whether the edge factor applies to this element (it is not 1 and the element is one of the edge elements)
+  bool isEdgeElem_(const idx_t &ielem) const
+  {
+    return jem::numeric::abs(edgeFact_ - 1.0) >= jem::Float::EPSILON && (ielem < edgeElems_ || ielem > nElem_ - edgeElems_ - 1);
+  }
+
   /// @name Material properties
   /// @{
   double young_;      ///< Young's modulus
@@ -162,6 +180,7 @@ class ElasticRodMaterial : public Material
   /// @name Computed matrices and state
   /// @{
   Matrix materialK_; ///< Material stiffness matrix
+  bool diagStiff_;   ///< Whether materialK_ is diagonal: stresses then use materialK_, not getMaterialStiff
   Matrix materialM_; ///< Material mass matrix
 
   Cubix oldStrains_;  ///< Strains from last converged step
