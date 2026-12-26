@@ -1,4 +1,4 @@
-.PHONY: tests beam-tests transient-tests integrator-tests clean-tests
+.PHONY: tests check beam-tests transient-tests integrator-tests clean-tests
 
 tests: beam-tests transient-tests plastic-tests contact-tests integrator-tests
 
@@ -15,6 +15,16 @@ transient_cases = 1 2 3 4
 plastic_cases = 1 2a 2b 3 4 5
 contact_cases = 1 2 3a 3b 3c 3d 3e 3f 4a 4b
 integrator_cases = 1 2 3 4 5 6 7
+# folders of the short tests, and of one integrator test with all four integrators (first: it has the longest runs)
+check_tests = tests/integrator/test5 $(addprefix tests/beam/test, $(filter-out 4, $(beam_cases))) \
+	$(addprefix tests/plastic/test, $(plastic_cases)) $(addprefix tests/contact/test, $(contact_cases)) tests/transient/test2
+
+# QUICK CHECK for every change: clean build without warnings from src/, then the short tests without old output
+check:
+	@$(RM_R) $(OBJDIR) $(program) $(check_tests)
+	@$(MAKE) HYGIENE=1 $(program) > bin/check.log 2>&1 || { tail -n 30 bin/check.log; exit 1; }
+	@! grep "warning:" bin/check.log | grep "^src/"
+	@$(MAKE) $(addsuffix /result.pdf, $(check_tests))
 
 # general dependency of .pro files on .geo files
 %.pro: %.geo

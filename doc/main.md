@@ -6,9 +6,11 @@ Welcome to the `dynLattice` documentation (version 1.13). This project contains 
 
 💾 \subpage install Installation instructions including links to download a pre-built `apptainer` file. 
 
-📖 \subpage usage One test case explaining the syntax for the input files of the program.
+📖 \subpage usage Two test cases explaining the syntax for the input files of the program.
 
 📋 \subpage benchmark List of all the numerical benchmarks implemented as test cases for this repository.
+
+🔧 \subpage physics Notes on physics and numerics for developers.
 
 🌐 [JIVE Documentation](https://jive-manual.dynaflow.com/index.html) Most of the classes used in this project are based on JIVE.
  

@@ -20,12 +20,15 @@ Execute tests using the Makefile system:
 
 ```bash
 make tests              # Run all tests
+make check              # Clean build and the short tests
 make beam-tests         # Static beam networks
 make transient-tests    # Dynamic simulations
 make plastic-tests      # Inelastic materials  
 make contact-tests      # Contact mechanics
 make integrator-tests   # Explicit integrators
 ```
+
+RUN THROUGH in a test result marks a known deviation that is reported, not judged.
 
 # Test Structure
 

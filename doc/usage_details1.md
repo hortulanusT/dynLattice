@@ -8,7 +8,7 @@
 | `Solver.modules = [ "integrator" ];` | defines the modules, that make up the solver. In our case it is only one, called `integrator`. |
 | `Solver.integrator.type = "LeapFrog";` | use the explicit central difference (velocity Verlet) integrator, LeapFrogModule (the name must match the one declared in the [ModuleFactory](https://jive-manual.dynaflow.com/classjive_1_1app_1_1ModuleFactory.html)). It chooses a stable time step itself, see \ref integratordefaults |
 | `Solver.integrator.dofs_SO3 = [ "rx", "ry", "rz" ];` | rotation dofs, updated with the exponential map (on SO(3)). Default: the rotation dofs of the rod model; a different list is an error |
-| `Solver.integrator.updateWhen = false;` | keep the mass matrix of the first step (default: rebuilt every step, so that the rotational inertia follows the rotations); same results here, faster |
+| `Solver.integrator.updateWhen = false;` | keep the mass matrix of the first step (default: rebuilt every step, so that the rotational inertia follows the rotations); same results in 2D, faster; keep the default in 3D |
 | **Material Properties** | |
 | `params.rod_details.material.type = "ElasticRod";` | define the type of the material to be ElasticRodMaterial |
 | `params.rod_details.material.cross_section = "square";` | define the rod to be of square cross-section |
@@ -25,8 +25,8 @@
 | **Force Model Override** | |
 | `model.model.force.type = "None";` | override the force model from model.pro to have no applied forces |
 | **Displacement Boundary Conditions** | |
-| `model.model.disp.type = "LoadScale";` | set the displacement boundary condition to use load scaling ([LoadScaleModel](https://jive-manual.dynaflow.com/classjive_1_1model_1_1LoadScaleModel.html)) (in dynamic simulations displacement prescribtions are prescribing accelerations) |
-| `model.model.disp.scaleFunc = "if (t<15, 6/15 * (1 - cos(2*PI/15 * t)), 0)";` | define a time-dependent scaling function: a single sinusoidal half-wave during the first 15s |
+| `model.model.disp.type = "LoadScale";` | set the displacement boundary condition to use load scaling ([LoadScaleModel](https://jive-manual.dynaflow.com/classjive_1_1model_1_1LoadScaleModel.html)) (in dynamic simulations prescribed displacements are applied as accelerations) |
+| `model.model.disp.scaleFunc = "if (t<15, 6/15 * (1 - cos(2*PI/15 * t)), 0)";` | define a time-dependent scaling function: the angular acceleration in rad/s², one full cosine wave from zero to zero during the first 15s, then zero |
 | `model.model.disp.model.type = "Dirichlet";` | specify that the displacement model uses Dirichlet boundary conditions (DirichletModel) (they will apply to the acceleration in the dynamic solves) |
 | `model.model.disp.model.nodeGroups = [ "fixed" ];` | apply the displacement (acceleration) boundary condition to the "fixed" node group |
 | `model.model.disp.model.factors = [ 1. ];` | set the scaling factor for the displacement (acceleration) to 1.0 |
@@ -43,7 +43,7 @@
 | `Output.paraview.type = "ParaView";` | specify the module type as ParaViewModule visualization output |
 | `Output.paraview.output_format = "$(CASE_NAME)/visual/step%i";` | set the output format with case name and step numbering |
 | `Output.paraview.groups = [ "beams" ];` | define the groups to include in ParaView output (beams) |
-| `Output.paraview.beams.shape = "Line3";` | specify that beams should be visualized as 3D line elements |
+| `Output.paraview.beams.shape = "Line3";` | visualize the (quadratic) rod elements as 3-node line segments |
 | `Output.paraview.beams.disps = model.model.rodMesh.child.dofNamesTrans;` | include translational displacement fields in the ParaView output |
 | `Output.paraview.beams.otherDofs = model.model.rodMesh.child.dofNamesRot;` | include rotational degree of freedom fields in the ParaView output |
 | `Output.paraview.beams.node_data = ["fint", "fext", "fres"];` | specify node data to output: internal forces, external forces, and residual forces |
@@ -80,7 +80,7 @@ Two things to watch in runs with contact:
 **Damping.** There is no damping by default. It can be switched on for the rods and for the contact between them, and acts in explicit runs only:
 
 - `model.model.rodMesh.child.material.dampingTime = 1e-8;` adds the stress \f$\tau\,\mathbf{C}\,\dot{\mathbf{E}}\f$ to all six section forces (Kelvin-Voigt damping, [Linn et al. (2013)](https://doi.org/10.5194/ms-4-79-2013)), with the elastic stiffness \f$\mathbf{C}\f$, the strain rate \f$\dot{\mathbf{E}}\f$ and the damping time \f$\tau\f$ in seconds. A vibration with the frequency \f$\omega\f$ gets \f$\omega\tau/2\f$ of critical damping.
-- `model.model.rodMesh.child.material.bulkViscosity = 0.06;` adds \f$0.06\,l/c\f$ to \f$\tau\f$ (element length \f$l\f$, axial wave speed \f$c\f$). This smooths the numerical ringing of the mesh and vanishes as the mesh is refined. The value is the fraction of critical damping in the highest axial mode of an element, like the linear bulk viscosity of Abaqus/Explicit.
+- `model.model.rodMesh.child.material.bulkViscosity = 0.06;` adds \f$0.06\,l/c\f$ to \f$\tau\f$ (element length \f$l\f$, axial wave speed \f$c\f$). This smooths the numerical ringing of the mesh and vanishes as the mesh is refined. The value is the fraction of critical damping in the highest axial mode of an element.
 - `model.model.lattice.contact.damping = 0.05;` adds a dashpot to `RodContact`, as a fraction of critical damping for the (lumped) masses of the nodes in contact, from 0 to 0.15. The contact never pulls. Where two nodes inside rods meet, four element pairs share the contact and the damping is twice the input. The limit of 0.15 keeps the time step stable there, with the lumped mass and a `bulkViscosity` up to 0.06; stay below 0.07 with the consistent mass.
 
 The viscous stress acts on top of the yield stress, also while a rod yields, so large values make a plastic rod too strong. Damping shortens the time step. The energy lost is in `viscousEnergy` (rods and contact) and `contactDissipation` (the contact part of it), not in `dissipatedEnergy`. The stress output does not contain the viscous stress, but the nodal forces do.
@@ -168,5 +168,5 @@ The `output.pro` file defines the output modules for data collection and logging
 | `Output.disp.file = "$(CASE_NAME)/disp.gz";` | set output file path with case name and gzip compression |
 | `Output.disp.vectors = [ "state = disp" ];` | output displacement state vectors |
 | **Logging Configuration** | |
-| `log.pattern = "*";` | set logging pattern to capture all log messages (wildcard pattern) |
+| `log.pattern = "*.warn";` | log only warnings (`"*.info"`: information such as the time step, `"*"`: everything) |
 | `log.file = "-";` | direct log output to standard output (console) using "-" |

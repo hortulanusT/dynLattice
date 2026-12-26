@@ -8,7 +8,7 @@
 | `Solver.modules = [ "integrator" ];` | defines the modules that make up the solver; again only one, called `integrator` |
 | `Solver.integrator.type = "LeapFrog";` | the same integrator as in \ref prop1, with the same defaults for time step and mass matrix (\ref integratordefaults). The thin, short rods have much higher frequencies than the beam of Example 1, so the time step is much smaller. While rods are in contact, the step is shortened automatically |
 | `Solver.integrator.dofs_SO3 = ["rx", "ry", "rz"];` | rotation dofs, updated with the exponential map (on SO(3)). Default: the rotation dofs of the rod model; a different list is an error |
-| `Solver.integrator.updateWhen = false;` | keep the mass matrix of the first step (default: rebuilt every step, so that the rotational inertia follows the rotations); same results here, faster |
+| `Solver.integrator.updateWhen = false;` | keep the mass matrix of the first step (default: rebuilt every step, so that the rotational inertia follows the rotations); same results in 2D, faster; keep the default in 3D |
 | **Input Module Configuration** | |
 | `Input.modules = [ "input", "nodeInput" ];` | define the input modules: "input" for geometry reading and "nodeInput" for node group creation |
 | **Geometry Input Settings** | |

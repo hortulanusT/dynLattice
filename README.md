@@ -12,7 +12,7 @@ dynLattice is a finite element environment for dynamic simulation of beam networ
 - **Geometrically exact beam elements** with support for large deformations
 - **Inelastic material models** for rod elements including elastoplastic behavior
 - **Explicit time integration** for dynamic simulations
-- **Contact mechanics** between beam elements
+- **Contact mechanics** between beam elements and with rigid bodies
 - **GMSH integration** for mesh generation
 - **Containerized environment** with Apptainer for reproducible simulations
 - **Comprehensive test suite** with validation benchmarks
@@ -86,6 +86,7 @@ The documentation is also available as [GitHub Pages](https://hortulanust.github
 ├── CODE_OF_CONDUCT.md    ← code of conduct
 ├── README.md             ← this file
 ├── CONTRIBUTING.md       ← contribution guidelines
+├── AGENTS.md             ← rules for contributors and coding agents
 ├── codemeta.json         ← software metadata
 ├── Makefile              ← makefile for building the code and documentation
 ├── jive.def              ← Apptainer definition file for building the container
@@ -99,6 +100,7 @@ The documentation is also available as [GitHub Pages](https://hortulanust.github
 │   ├── doxygen.conf      ← Doxygen configuration for API documentation
 │   ├── install.md        ← Installation instructions
 │   ├── main.md           ← Main documentation content
+│   ├── physics.md        ← Notes on physics and numerics for developers
 │   ├── usage.md          ← Usage instructions
 │   ├── usage_details1.md ← Input properties explained for example 1
 │   ├── usage_details2.md ← Input properties explained for example 2
@@ -120,10 +122,12 @@ The documentation is also available as [GitHub Pages](https://hortulanust.github
     ├── Benchmarks.md     ← Overview of all benchmarks
     ├── BeamBenchmarks.md ← Beam element benchmarks
     ├── ContactBenchmarks.md ← Contact mechanics benchmarks
+    ├── IntegratorBenchmarks.md ← Time integrator benchmarks
     ├── PlasticBenchmarks.md ← Plasticity benchmarks
     ├── TransientBenchmarks.md ← Transient analysis benchmarks
     ├── beam/             ← Beam test cases
     ├── contact/          ← Contact test cases
+    ├── integrator/       ← Time integrator test cases
     ├── plastic/          ← Plasticity test cases
     ├── transient/        ← Transient analysis test cases
     └── *.png             ← Result images from benchmark tests (ignored by git)
@@ -138,6 +142,8 @@ We welcome contributions to dynLattice! Please see [CONTRIBUTING.md](CONTRIBUTIN
 - Submitting pull requests
 - Running tests
 
+Since v1.13, parts of the code, tests and documentation have been written with coding agents (Claude Code/GLM 5.3). The maintainer takes decisions on physics and numerics and reviews all changes. The AI usage disclosure in `paper/` refers to v1.12.
+
 ## Examples and Validation
 
 The `tests/` directory contains numerous validation cases and benchmarks:
@@ -146,8 +152,9 @@ The `tests/` directory contains numerous validation cases and benchmarks:
 - **Contact Benchmarks**: Contact mechanics validation
 - **Plasticity Benchmarks**: Material nonlinearity validation  
 - **Transient Benchmarks**: Dynamic analysis validation
+- **Integrator Benchmarks**: Time integrators against exact and published solutions
 
-Each benchmark includes input files (`.pro`, `.geo`), reference results, and a post-processing script that asserts numerical agreement.
+Each benchmark includes input files (`.pro`, `.geo`) and a script that checks the results against reference data, an exact solution or a conserved quantity.
 
 ## License
 
