@@ -153,6 +153,7 @@ class SpecialCosseratRodModel : public Model
   static const idx_t TRANS_DOF_COUNT; ///< Number of translational DOFs
   static const idx_t ROT_DOF_COUNT;   ///< Number of rotational DOFs
   static const double TWIST_LIMIT;    ///< Warn above this rotation between the nodes of an element [degrees]
+  static const double Y_DIR_TOLERANCE; ///< Allowed error of material_ey: of its length, and of the right angle to the rod (about 1 degree)
   static const Slice TRANS_PART;      ///< Translational DOF slice
   static const Slice ROT_PART;        ///< Rotational DOF slice
   /// @}

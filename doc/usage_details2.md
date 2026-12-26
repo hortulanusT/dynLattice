@@ -39,7 +39,7 @@
 | `model.model.lattice.child.type = "specialCosseratRod";` | each rod in the lattice is again a SpecialCosseratRodModel |
 | `model.model.lattice.child.dofNamesTrans = ["dx", "dy", "dz"];` | translational degrees of freedom |
 | `model.model.lattice.child.dofNamesRot = ["rx", "ry", "rz"];` | rotational degrees of freedom |
-| `model.model.lattice.child.material_ey = [ 0., 0., 1. ];` | set the rod's local cross-section "up" direction, needed to orient the (non-circular) rectangular cross-section |
+| `model.model.lattice.child.material_ey = [ 0., 0., 1. ];` | set the rod's local cross-section "up" direction, needed to orient the (non-circular) rectangular cross-section: a unit vector perpendicular to the rods (the program stops if it is off by more than 2 % in length or about 1 degree) |
 | `model.model.lattice.child.material.type="ElastoPlasticRod";` | unlike Test 1's purely elastic rod, use the elasto-plastic rod material to capture plastic hinge formation |
 | `model.model.lattice.child.material.cross_section = "rectangle";` | rectangular cross-section |
 | `model.model.lattice.child.material.side_length=[0.0015, 0.0015];` | 1.5mm × 1.5mm cross-section, also twice as large as in the experiment: the relative density stays the same |

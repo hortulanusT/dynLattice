@@ -43,6 +43,7 @@ const char *SpecialCosseratRodModel::HINGES = "hinges";
 const idx_t SpecialCosseratRodModel::TRANS_DOF_COUNT = 3;
 const idx_t SpecialCosseratRodModel::ROT_DOF_COUNT = 3;
 const double SpecialCosseratRodModel::TWIST_LIMIT = 170.;
+const double SpecialCosseratRodModel::Y_DIR_TOLERANCE = 0.02;
 const Slice SpecialCosseratRodModel::TRANS_PART = jem::SliceFromTo(0, TRANS_DOF_COUNT);
 const Slice SpecialCosseratRodModel::ROT_PART = jem::SliceFromTo(TRANS_DOF_COUNT, TRANS_DOF_COUNT + ROT_DOF_COUNT);
 
@@ -163,8 +164,8 @@ SpecialCosseratRodModel::SpecialCosseratRodModel
   // Get the material parameters.
   if (myProps.find(materialYDir_, MATERIAL_Y_DIR))
   {
-    JEM_ASSERT(materialYDir_.size() == allNodes_.rank());
-    JEM_ASSERT(jem::numeric::abs(norm2(materialYDir_) - 1.) < jem::Float::EPSILON);
+    if (materialYDir_.size() != TRANS_DOF_COUNT || !(jem::numeric::abs(norm2(materialYDir_) - 1.) <= Y_DIR_TOLERANCE))
+      throw jem::IllegalInputException(getContext(), String(MATERIAL_Y_DIR) + " must be a unit vector with three components");
     myConf.set(MATERIAL_Y_DIR, materialYDir_);
   }
 
@@ -825,8 +826,14 @@ void SpecialCosseratRodModel::initRotation_()
     if (materialYDir_.size()) // if the y-direction is given, construct
                               // the z direction and then the x-direction
     {
-      e_y = materialYDir_;
       e_z = node_dirs[in];
+      c = dotProduct(materialYDir_, e_z);
+      if (!(jem::numeric::abs(c) <= Y_DIR_TOLERANCE))
+        throw jem::IllegalInputException(getContext(), String(MATERIAL_Y_DIR) + " is not perpendicular to the rod: the angle at node " +
+                                                           String(rodNodeIdx_[in]) + " is " + String(acos(jem::max(-1., jem::min(c, 1.))) * 180. / M_PI) + " degrees");
+      // remove what the tolerance allows, so that the rotation is exact
+      e_y = materialYDir_ - c * e_z;
+      e_y = e_y / norm2(e_y);
       e_x = matmul(skew(e_y), e_z);
 
       rotMat[0] = e_x;
