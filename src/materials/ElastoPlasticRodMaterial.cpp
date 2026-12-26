@@ -212,6 +212,11 @@ void ElastoPlasticRodMaterial::configure(const Properties &props, const Properti
   myProps.find(precision_, jive::implict::PropNames::PRECISION);
   myProps.find(substepYield_, SUBSTEP_PROP, 0., 1e30);
   myProps.find(maxSubsteps_, MAX_SUBSTEP_PROP, 1, 1000000);
+
+  // relative to the yield value without stress, so that the unit of the yield condition does not matter
+  yieldArgs_ = 0.;
+  const double yieldRef = jem::numeric::abs(getYield_(yieldArgs_));
+  substepSize_ = yieldRef > 0. ? substepYield_ * yieldRef : substepYield_;
 }
 
 void ElastoPlasticRodMaterial::getConfig(const Properties &conf, const Properties &globdat) const
@@ -476,17 +481,17 @@ void ElastoPlasticRodMaterial::returnMap_(const Vector &stress, const Vector &st
   }
 }
 
-// from the yield value of the elastic trial: n = ceil(trial / substepYield_)
+// from the yield value of the elastic trial: n = ceil(trial / substepSize_)
 
 idx_t ElastoPlasticRodMaterial::countSubsteps_(const double trial) const
 {
-  if (substepYield_ <= 0.)
+  if (substepSize_ <= 0.)
     return 1;
 
-  if (trial < substepYield_)
+  if (trial < substepSize_)
     return trial < precision_ ? 0 : 1; // 0: elastic, the trial is the result
 
-  const double count = ceil(trial / substepYield_);
+  const double count = ceil(trial / substepSize_);
 
   if (count > maxSubsteps_)
   {

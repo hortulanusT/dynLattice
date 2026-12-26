@@ -88,7 +88,7 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
 
   /// @brief Plastic stress update (convex cutting plane)
   /// @details The cutting plane is inaccurate for large strain increments, so these are split into
-  /// n = ceil(f_trial / substepYield) equal parts (Sloan 1987).
+  /// n = ceil(f_trial / (substepYield |f_0|)) equal parts (Sloan 1987), f_0: yield value without stress.
   /// @param[out] stress  Calculated stress vector
   /// @param[in] strain  Input strain vector
   /// @param[in] ielem  Element index
@@ -161,7 +161,8 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   FuncUtils::FuncArray yieldDeriv_; ///< Derivatives of yield condition
   idx_t maxIter_;                   ///< Max iterations for stress update
   double precision_;                ///< Convergence tolerance for stress update
-  double substepYield_;             ///< Largest trial yield value of a sub-increment (0: none)
+  double substepYield_;             ///< Largest trial yield value of a sub-increment, relative to the one without stress (0: none)
+  double substepSize_;              ///< The same in the unit of the yield condition
   idx_t maxSubsteps_;               ///< Cap of the number of sub-increments
   YieldType yieldType_;             ///< Selected yield condition implementation
   bool isoHard_;                    ///< Isotropic hardening stress is a yield function argument
