@@ -20,6 +20,7 @@ Execute tests using the Makefile system:
 
 ```bash
 make tests              # Run all tests
+make check              # Clean build and the short tests
 make beam-tests         # Static beam networks
 make transient-tests    # Dynamic simulations
 make plastic-tests      # Inelastic materials  

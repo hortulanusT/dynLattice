@@ -5,7 +5,7 @@ Thank you for your interest in contributing to dynLattice! This guide will help 
 ## Development Setup
 
 1. **Fork and clone** the repository from GitHub
-  - set up LFS to download the `.sif` file with the repository
+  - set up LFS to download the `.sif` file with the repository (without LFS you only get a small text file in its place)
   - otherwise simply download the `.sif` file directly from the [original repository](https://github.com/hortulanusT/dynLattice/blob/main/jive.sif)
   - alternatively build the `.sif` file yourself using the `.def` file and the additional dependencies listed in the [documentation](doc/install.md)
 2. **Set up the container alias**
@@ -18,7 +18,7 @@ Thank you for your interest in contributing to dynLattice! This guide will help 
    ```
 4. **Build and test:**
    ```bash
-   jive make tests
+   jive make check
    ```
 
 ## Development Workflow
@@ -27,6 +27,8 @@ Thank you for your interest in contributing to dynLattice! This guide will help 
 - Make atomic commits with clear messages
 - Update documentation as needed
 - Submit pull requests
+
+The ground rules in [AGENTS.md](AGENTS.md) hold for all contributions, with or without a coding agent. Please read them before you change results, reference data or tests.
 
 ## Coding Standards
 
@@ -38,7 +40,7 @@ Thank you for your interest in contributing to dynLattice! This guide will help 
   - `camelCase` for functions and variables
   - `camelCase_` for private/protected functions and variables
   - `UPPER_CASE` for constants
-- C++ is formatted using `clang-format`(see also `.clang-format`)
+- C++ is formatted using `clang-format` (see also `.clang-format`)
 - Document public interfaces with [Doxygen](https://doxygen.nl/) style comments
   - Use `///` (and `///<` for trailing member documentation)
   - Use `/** ... */` only for the `@file` header at the top of a file
@@ -82,14 +84,14 @@ virtual bool takeAction
 
 ### Validation Tests
 
-1. Create a new directory in `tests/` (e.g., `tests/your_test/`)
-2. Add required files:
-   - `.geo` file for geometry definition (GMSH format)
-   - `.pro` file for problem configuration
-   - Input/model/output configuration files
-   - `.py` for the post-processing
-3. Update `tests/testing.mk` to include your test
-4. Document expected behavior and reference solutions
+1. Choose the group in `tests/` (`beam`, `transient`, `plastic`, `contact` or `integrator`)
+2. Add the required files there:
+   - `testN.geo` for the geometry (GMSH format)
+   - `testN.pro` for the problem; it can include the `input.pro`, `model.pro` and `output.pro` of the group
+   - `testN.py` for the check and the figures
+   - reference data, if needed, in `ref_data/`
+3. Add the number of your test to the list of the group in `tests/testing.mk`
+4. Describe the test and its reference solution in the `...Benchmarks.md` file of the group
 
 ## Build Commands
 
@@ -112,6 +114,10 @@ jive make clean
 ### Testing
 
 ```bash
+# Quick check for every change, about a minute on 6 cores:
+# clean build without warnings, then the short tests
+jive make check
+
 # Run all validation tests
 jive make tests
 
@@ -120,13 +126,17 @@ jive make beam-tests
 jive make contact-tests
 jive make plastic-tests
 jive make transient-tests
+jive make integrator-tests
+
+# Run a single test
+jive make tests/beam/test1/result.pdf
 ```
 
 ## CI Checks
 
-On every push and every pull request targeting `main`, two checks run in CI:
+On every pull request targeting `main`, two checks run in CI:
 
-**Numerical regression tests** — `make tests` runs validation benchmarks. For the single benchmarks, the output is compared against reference data stored in `tests\<...>\ref_data`.
+**Numerical regression tests** — `make tests` runs the validation benchmarks. Each compares its output with an exact solution, a conserved quantity or the reference data in `tests/<...>/ref_data`.
 
 **Hygienic build** — New code in `src/` __should__ compile without warnings with additional flags enabled:
 
@@ -146,15 +156,7 @@ On every push and every pull request targeting `main`, two checks run in CI:
 | `-Wsign-conversion` | Implicit signed/unsigned conversions |
 | `-Wfloat-equal` | Direct `==` / `!=` comparisons of floating-point values |
 
-You can run both checks locally:
-
-```bash
-# Run all regression tests
-jive make tests
-
-# Build with stricter warning flags
-jive make HYGIENE=1
-```
+Locally, `jive make check` runs the hygienic build and the short tests, `jive make tests` all tests.
 
 CI fails if any benchmark exits non-zero, or if any warning originates from project sources (`src/`). Third-party or library headers are not checked.
 
