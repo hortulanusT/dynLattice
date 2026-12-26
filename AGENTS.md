@@ -1,23 +1,31 @@
-# Rules for coding agents
+# Rules for contributors and coding agents
 
-dynLattice is a small scientific community code, maintained by computational scientists rather than software engineers. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and [doc/physics.md](doc/physics.md) before you touch physics or numerics. This file only adds what is not said there.
+These rules hold for every change, whether a person or a coding agent writes it. They add to the [contribution guide](CONTRIBUTING.md), which explains setup, style, build and tests. Read the [physics notes](doc/physics.md) before you change physics or numerics.
 
-## Ground rules
+dynLattice is a small scientific community code, maintained by computational scientists rather than software engineers. Code that they can read beats elegant engineering.
 
-- Keep changes minimal and in the style of the surrounding code. No new abstractions, templates, class hierarchies, dependencies, build tools or test frameworks unless asked. Code that a computational scientist can read beats elegant engineering.
+## Changes
+
+- Keep changes minimal and in the style of the surrounding code. New abstractions, templates, class hierarchies, dependencies, build tools or test frameworks need an agreement first.
 - **The maintainer decides on everything that changes results:** formulation, mass treatment, time integrator, tolerances, material and contact laws, test inputs. Propose it in an issue, with options and expected consequences, before you write the code.
 - Refactors and optimisations must not change results. Compare the output files of the affected tests before and after, and say whether they are identical or by how much they differ.
 - **Never change reference data, tolerances or test scripts to make a test pass.** Report the discrepancy. New tests may bring their own reference data, with its source.
 - `tests/` is for physics and numerics, not for edge cases of the code. Check those once and report the result.
+- Do not change `jive.sif` or `jive.def`.
+
+## Pull requests
+
+- Read the whole diff before you open a pull request. Changes in `src/` written by an agent also need a second review, by another person or by a new agent session that has not written the code.
+- Keep the text short and neutral, without measured values. Say whether results change, and check that every DOI is correct.
+
+## Coding agents
+
+- Commit, push or open a pull request only when asked. Add no attribution lines to commit messages: the pull request says whether an agent was used.
 - Say what you ran, what you did not run and what failed.
-- Commit, push or open a pull request only when asked. No co-author or attribution lines in commit messages.
-- Before a pull request, the person who opens it has read the whole diff. Agent-written changes in `src/` also need a second review, by a person or by a new agent session that has not written the code.
-- Pull request texts are short and neutral, without measured values. Say whether results change. Check DOIs on Crossref.
-- Do not touch `jive.sif` or `jive.def`.
+- The alias `jive` of the guides does not exist in non-interactive shells. Write `apptainer exec jive.sif` instead, from the repository root.
 
-## Build and run
+## Build and tests
 
-- The alias `jive` of the guides does not exist in non-interactive shells: write `apptainer exec jive.sif` instead, from the repository root.
 - `make` uses all cores; for fewer add e.g. `MAKEFLAGS=--jobs=6`.
 - Header dependencies are not tracked: outside `make check`, run `make clean` after changing a header. After a failed build the old program is still in `bin/`.
 - After changing an integrator run in `tests/testing.mk`, delete its CSV file: make does not notice the change.

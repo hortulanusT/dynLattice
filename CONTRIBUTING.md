@@ -28,7 +28,7 @@ Thank you for your interest in contributing to dynLattice! This guide will help 
 - Update documentation as needed
 - Submit pull requests
 
-The ground rules in [AGENTS.md](AGENTS.md) hold for all contributions, with or without a coding agent. Please read them before you change results, reference data or tests.
+Please also read the [rules for contributors and coding agents](AGENTS.md). They say how changes of results, reference data and tests are handled.
 
 ## Coding Standards
 

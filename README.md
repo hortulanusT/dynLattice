@@ -86,7 +86,7 @@ The documentation is also available as [GitHub Pages](https://hortulanust.github
 ├── CODE_OF_CONDUCT.md    ← code of conduct
 ├── README.md             ← this file
 ├── CONTRIBUTING.md       ← contribution guidelines
-├── AGENTS.md             ← rules for coding agents
+├── AGENTS.md             ← rules for contributors and coding agents
 ├── codemeta.json         ← software metadata
 ├── Makefile              ← makefile for building the code and documentation
 ├── jive.def              ← Apptainer definition file for building the container
@@ -142,7 +142,7 @@ We welcome contributions to dynLattice! Please see [CONTRIBUTING.md](CONTRIBUTIN
 - Submitting pull requests
 - Running tests
 
-Since v1.13, parts of the code, tests and documentation have been written with coding agents (Claude Code/GLM 5.3). The maintainer takes decisions on physics and numerics and review all changes. The AI usage disclosure in `paper/` refers to v1.12.
+Since v1.13, parts of the code, tests and documentation have been written with coding agents (Claude Code/GLM 5.3). The maintainer takes decisions on physics and numerics and reviews all changes. The AI usage disclosure in `paper/` refers to v1.12.
 
 ## Examples and Validation
 
