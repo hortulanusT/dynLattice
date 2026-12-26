@@ -14,7 +14,7 @@
 
 # 3. Extend the code or use it for new cases
 1. You can build the code via `jive make` and then execute any test via `jive bin/dynLattice path/to/inputs.pro`
-2. Once you are done with your setup and sure everything works, build the optimized version via `jive make opt` and then run `bin/dynLattice-opt path/to/inputs.pro`
+2. Once you are done with your setup and sure everything works, build the optimized version via `jive make opt` and then run `jive bin/dynLattice-opt path/to/inputs.pro`
 3. If you want to debug your own additions using the GNU Project debugger build `jive make debug` and then run `jive gdb bin/dynLattice-dbg`
     - proceed with `(gdb) run path/to/inputs.pro`
     - use `(gdb) call dprint(&variable)` to get the variable printed if it is a Vector or a Matrix

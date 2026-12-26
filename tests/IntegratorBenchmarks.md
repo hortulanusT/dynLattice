@@ -1,7 +1,7 @@
 \page integratorbenchmarks Integrator Benchmarks
-The integrator tests check the explicit time integrators at fixed time steps against exact solutions and published results. `tests/testing.mk` lists the runs; the scripts evaluate them. 
+The integrator tests check the explicit time integrators at fixed time steps against exact solutions and published results. `tests/testing.mk` lists the runs; the scripts evaluate them.
 
-The integrators use the lumped mass by default. Tests 1 and 6 use the consistent mass (`Solver.integrator.mass = "consistent"`), Tests 2 and 3 are run with both, and Tests 4 and 5 use the default.
+The integrators use the lumped mass by default. Tests 1 and 6 use the consistent mass (`Solver.integrator.mass = "consistent"`), Tests 2 and 3 are run with both, and Tests 4, 5 and 7 use the lumped mass.
 
 # Test Cases
 ## Test 1

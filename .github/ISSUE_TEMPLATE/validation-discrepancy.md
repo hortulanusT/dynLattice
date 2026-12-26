@@ -1,6 +1,6 @@
 ---
 name: Validation Discrepancy
-about: Any comparisions with literature that run not as intended.
+about: Any comparisons with literature that do not run as intended.
 title: "[VAL]"
 labels: ''
 assignees: ''
@@ -8,7 +8,7 @@ assignees: ''
 ---
 
 **Describe the discrepancy**
-A clear and concise description of what the discrepancyis.
+A clear and concise description of what the discrepancy is.
 
 **To Reproduce**
 Please provide a minimal .pro file together with all other inputs needed to reproduce the bug. Also what version of dynLattice are you using?
