@@ -138,7 +138,7 @@ void ElasticRodMaterial::configure(const Properties &props, const Properties &gl
 
     jem::System::info(myName_) << " ...Using direct stiffness matrix input, ignoring other material properties.";
     jem::System::info(myName_) << " Area, area moments and polar moment only enter the mass matrix (default 1; "
-                                  "polar moment: the sum of the area moments, if these are given).\n";
+                                  "polar moment: the sum of the area moments, by default 2).\n";
     // the section properties only enter the mass matrix
     area_ = 1.;
     areaMoment_.resize(2);
