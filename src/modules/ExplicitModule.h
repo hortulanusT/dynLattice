@@ -279,7 +279,7 @@ class ExplicitModule : public SolverModule
                  const Vector &delta_y,
                  const bool rot = false);
 
-  /// @brief Get acceleration and return resulting force vector
+  /// @brief Get the acceleration of a resulting force
   /// @param[out] a  Acceleration vector
   /// @param[in] cons  Constraint manager
   /// @param[in] fres  Resulting force vector
@@ -288,6 +288,16 @@ class ExplicitModule : public SolverModule
                const Ref<Constraints> &cons,
                const Vector &fres,
                const Properties &globdat);
+
+  /// @brief LUMPED: angular acceleration of one node from its 3x3 rotation block
+  /// @param[in,out] a  Acceleration vector, with the values of the fixed dofs
+  /// @param[in] cons  Constraint manager
+  /// @param[in] fres  Resulting force vector
+  /// @param[in] inode  Node index as in rdofs_
+  void solveRotBlock_(const Vector &a,
+                      const Ref<Constraints> &cons,
+                      const Vector &fres,
+                      const idx_t inode) const;
 
   /// @brief Get force vector
   /// @param[out] fint  Internal force vector

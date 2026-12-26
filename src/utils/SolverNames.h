@@ -23,6 +23,7 @@ struct SolverNames
   // actions
   static const char *CHECK_COMMIT;
   static const char *SET_STEP_SIZE;
+  static const char *GET_GYRO_VECTOR;   ///< only the gyroscopic part of GET_INT_VECTOR, added to INT_VECTOR: for an internal force without MATRIX2
   static const char *GET_ROT_DOFS;      ///< models with rotation dofs (rods) report their names in ROT_DOFS
   static const char *GET_MAX_FREQUENCY; ///< rods raise MAX_FREQUENCY to their highest element frequency
   static const char *GET_CONTACT_STIFFNESS; ///< contact models add the stiffness of their closed contacts to CONTACT_STIFFNESS

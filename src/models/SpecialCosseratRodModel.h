@@ -435,6 +435,10 @@ class SpecialCosseratRodModel : public Model
                         const Vector &disp,
                         const IdxVector &inodes) const;
 
+  /// @brief The step is accepted: the material stores its state, the energies of the rod are added to the global ones
+  /// @param[in] globdat  Global data container
+  void commit_(const Properties &globdat);
+
   /// @brief Warn once if the nodes of an element are twisted by more than TWIST_LIMIT against each other
   /// @param[in] globdat  Global data container
   void checkTwist_(const Properties &globdat);

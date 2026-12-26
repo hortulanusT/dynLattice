@@ -21,6 +21,7 @@ const char *SolverNames::INVERSE_MASS = "InverseMass";
 // actions
 const char *SolverNames::CHECK_COMMIT = "CheckCommit";
 const char *SolverNames::SET_STEP_SIZE = "SetStepSize";
+const char *SolverNames::GET_GYRO_VECTOR = "GET_GYRO_VECTOR";
 const char *SolverNames::GET_ROT_DOFS = "GetRotDofs";
 const char *SolverNames::GET_MAX_FREQUENCY = "GetMaxFrequency";
 const char *SolverNames::GET_CONTACT_STIFFNESS = "GetContactStiffness";

@@ -5,6 +5,7 @@
  */
 
 #include "modules/ForceOutputModule.h"
+#include "utils/SolverNames.h"
 #include <filesystem>
 #include <jem/base/ClassTemplate.h>
 
@@ -188,7 +189,7 @@ Module::Status ForceOutputModule::run(const Properties &globdat)
         force = 0.;
         params.set(ActionParams::INT_VECTOR, force);
         params.set(ActionParams::MATRIX2, mass);
-        model_->takeAction("GET_GYRO_VECTOR", params, globdat);
+        model_->takeAction(SolverNames::GET_GYRO_VECTOR, params, globdat);
         writeLine_(Vector(force[dofsOut_]), step, "gyroVector", time);
         params.clear();
       }

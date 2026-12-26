@@ -474,43 +474,47 @@ void ExplicitModule::getAcce(const Vector &a,
           throw jem::ArithmeticException("Zero mass at a free dof cannot be inversed!");
 
       for (idx_t inode = 0; inode < rdofs_.size(1); inode++)
-      {
-        if (rdofs_(0, inode) < 0)
-          continue;
-
-        // rotations of the node: M_FF a_F = f_F - M_FS a_S, F free and S fixed dofs (a holds a_S, zero at the free dofs);
-        // the fixed dofs get identity rows, which keeps B symmetric positive definite
-        Vec3 rhs;
-        Mat3 B;
-        jem::Tuple<bool, 3> fixed;
-        for (idx_t i = 0; i < 3; i++)
-          fixed[i] = cons.get() && cons->isSlaveDof(rdofs_(i, inode));
-        for (idx_t i = 0; i < 3; i++)
-        {
-          rhs[i] = fixed[i] ? 0. : fres[rdofs_(i, inode)];
-          for (idx_t j = 0; j < 3; j++)
-          {
-            B(i, j) = (fixed[i] || fixed[j]) ? (i == j ? 1. : 0.) : rotMass_(i, j, inode);
-            if (!fixed[i])
-              rhs[i] -= rotMass_(i, j, inode) * a[rdofs_(j, inode)];
-          }
-        }
-
-        double det;
-        if (!jem::numeric::invert(B, det) || det < 0.) // closed-form 3x3 inverse of JEM
-          throw jem::ArithmeticException("Zero (or negative) rotational mass block cannot be inversed!");
-
-        for (idx_t i = 0; i < 3; i++)
-        {
-          if (fixed[i])
-            continue;
-          double sum = 0.;
-          for (idx_t j = 0; j < 3; j++)
-            sum += B(i, j) * rhs[j];
-          a[rdofs_(i, inode)] = sum;
-        }
-      }
+        if (rdofs_(0, inode) >= 0)
+          solveRotBlock_(a, cons, fres, inode);
     }
+  }
+}
+
+//-----------------------------------------------------------------------
+//   solveRotBlock_
+//-----------------------------------------------------------------------
+void ExplicitModule::solveRotBlock_(const Vector &a, const Ref<Constraints> &cons, const Vector &fres, const idx_t inode) const
+{
+  // M_FF a_F = f_F - M_FS a_S, F free and S fixed dofs (a holds a_S, zero at the free dofs);
+  // the fixed dofs get identity rows, which keeps B symmetric positive definite
+  Vec3 rhs;
+  Mat3 B;
+  jem::Tuple<bool, 3> fixed;
+  for (idx_t i = 0; i < 3; i++)
+    fixed[i] = cons.get() && cons->isSlaveDof(rdofs_(i, inode));
+  for (idx_t i = 0; i < 3; i++)
+  {
+    rhs[i] = fixed[i] ? 0. : fres[rdofs_(i, inode)];
+    for (idx_t j = 0; j < 3; j++)
+    {
+      B(i, j) = (fixed[i] || fixed[j]) ? (i == j ? 1. : 0.) : rotMass_(i, j, inode);
+      if (!fixed[i])
+        rhs[i] -= rotMass_(i, j, inode) * a[rdofs_(j, inode)];
+    }
+  }
+
+  double det;
+  if (!jem::numeric::invert(B, det) || det < 0.) // closed-form 3x3 inverse of JEM
+    throw jem::ArithmeticException("Zero (or negative) rotational mass block cannot be inversed!");
+
+  for (idx_t i = 0; i < 3; i++)
+  {
+    if (fixed[i])
+      continue;
+    double sum = 0.;
+    for (idx_t j = 0; j < 3; j++)
+      sum += B(i, j) * rhs[j];
+    a[rdofs_(i, inode)] = sum;
   }
 }
 
@@ -608,7 +612,7 @@ ExplicitModule::getForce(const Vector &fint,
     fint = fintCache_;
     // only the gyroscopic term depends on the (new) mass matrix
     if (mode_ != DIAGONAL)
-      model_->takeAction("GET_GYRO_VECTOR", params, globdat);
+      model_->takeAction(SolverNames::GET_GYRO_VECTOR, params, globdat);
 
 #ifndef NDEBUG
     Vector fintFresh(fint.size());
@@ -686,7 +690,7 @@ Vector ExplicitModule::getEndForce_(const Vector &fint,
   if (mode_ != DIAGONAL)
   {
     params.set(ActionParams::MATRIX2, solver_->getMatrix());
-    model_->takeAction("GET_GYRO_VECTOR", params, globdat);
+    model_->takeAction(SolverNames::GET_GYRO_VECTOR, params, globdat);
   }
 
   return Vector(fext - fint);

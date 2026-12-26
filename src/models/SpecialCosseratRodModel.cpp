@@ -314,9 +314,7 @@ bool SpecialCosseratRodModel::takeAction
     return true;
   }
 
-  // Only the gyroscopic part of GET_INT_VECTOR, added onto INT_VECTOR. It lets the
-  // explicit integrators reuse an internal force evaluated without MATRIX2.
-  if (action == "GET_GYRO_VECTOR")
+  if (action == SolverNames::GET_GYRO_VECTOR)
   {
     Vector fint;
     Vector velo;
@@ -372,39 +370,7 @@ bool SpecialCosseratRodModel::takeAction
 
   if (action == Actions::COMMIT)
   {
-    checkTwist_(globdat);
-    material_->applyDeform();
-
-    Properties vars = Globdat::getVariables(globdat);
-    double E_pot = 0.;
-    double E_strain = 0.;
-    double E_diss = 0.;
-
-    vars.find(E_pot, "potentialEnergy");
-    vars.find(E_strain, "strainEnergy");
-    vars.find(E_diss, "dissipatedEnergy");
-
-    double dE_pot = 0.;
-    double dE_diss = 0.;
-    double viscPower = 0.;
-    getEnergies_(dE_pot, dE_diss, viscPower);
-    E_diss += dE_diss;
-    E_pot += dE_pot;
-    E_strain += dE_pot;
-
-    // the contact models add their part to potentialEnergy (and contactEnergy) at their COMMIT
-    vars.set("potentialEnergy", E_pot);
-    vars.set("strainEnergy", E_strain);
-    vars.set("dissipatedEnergy", E_diss);
-
-    double E_visc = 0.;
-    vars.find(E_visc, "viscousEnergy");
-    // written so that a NaN is not skipped and reaches the output
-    if (!(jem::numeric::abs(viscPower_) <= 0. && jem::numeric::abs(viscPower) <= 0.))
-      viscEnergy_ += jive_helpers::getStepEnergy(viscPower_, viscPower, globdat);
-    viscPower_ = viscPower;
-    vars.set("viscousEnergy", E_visc + viscEnergy_);
-
+    commit_(globdat);
     return true;
   }
 
@@ -424,6 +390,45 @@ bool SpecialCosseratRodModel::takeAction
   }
 
   return false;
+}
+
+//-----------------------------------------------------------------------
+//   commit_
+//-----------------------------------------------------------------------
+void SpecialCosseratRodModel::commit_(const Properties &globdat)
+{
+  checkTwist_(globdat);
+  material_->applyDeform();
+
+  Properties vars = Globdat::getVariables(globdat);
+  double E_pot = 0.;
+  double E_strain = 0.;
+  double E_diss = 0.;
+
+  vars.find(E_pot, "potentialEnergy");
+  vars.find(E_strain, "strainEnergy");
+  vars.find(E_diss, "dissipatedEnergy");
+
+  double dE_pot = 0.;
+  double dE_diss = 0.;
+  double viscPower = 0.;
+  getEnergies_(dE_pot, dE_diss, viscPower);
+  E_diss += dE_diss;
+  E_pot += dE_pot;
+  E_strain += dE_pot;
+
+  // the contact models add their part to potentialEnergy (and contactEnergy) at their COMMIT
+  vars.set("potentialEnergy", E_pot);
+  vars.set("strainEnergy", E_strain);
+  vars.set("dissipatedEnergy", E_diss);
+
+  double E_visc = 0.;
+  vars.find(E_visc, "viscousEnergy");
+  // written so that a NaN is not skipped and reaches the output
+  if (!(jem::numeric::abs(viscPower_) <= 0. && jem::numeric::abs(viscPower) <= 0.))
+    viscEnergy_ += jive_helpers::getStepEnergy(viscPower_, viscPower, globdat);
+  viscPower_ = viscPower;
+  vars.set("viscousEnergy", E_visc + viscEnergy_);
 }
 
 //-----------------------------------------------------------------------
