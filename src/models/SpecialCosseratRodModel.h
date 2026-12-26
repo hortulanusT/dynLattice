@@ -404,6 +404,9 @@ class SpecialCosseratRodModel : public Model
                     const String &loadCase = "",
                     const Vector &velo = Vector()) const;
 
+  /// @brief Store the rod-local node indices of the elements
+  void initElemNodes_();
+
   /// @brief Rebuild the cached dof indices of the nodes of this rod
   void updNodeDofs_() const;
 
@@ -415,7 +418,7 @@ class SpecialCosseratRodModel : public Model
   /// @param[out] nodeU  Node displacements, 3 x nodeCount
   /// @param[out] nodeLambda  Node rotations, 3 x 3 x nodeCount
   /// @param[in] disp  Displacement vector
-  /// @param[in] inodes  Node indices
+  /// @param[in] inodes  Rod-local node indices
   void getDisplacments_(const Matrix &nodePhi_0,
                         const Matrix &nodeU,
                         const Cubix &nodeLambda,
@@ -456,8 +459,8 @@ class SpecialCosseratRodModel : public Model
 
  private:
   Assignable<ElementGroup> rodElems_; ///< Rod element group
-  IdxVector rodNodes_;                ///< Global node index -> rod-local index (-1 if not on this rod)
   IdxVector rodNodeIdx_;              ///< Rod-local index -> global node index (rodElems_.getNodeIndices(), the topology is constant)
+  IdxMatrix elemNodes_;               ///< Rod-local indices of the nodes of every element, nodeCount x rod elements
   Assignable<ElementSet> allElems_;   ///< All elements
   Assignable<NodeSet> allNodes_;      ///< All nodes
 
@@ -471,7 +474,7 @@ class SpecialCosseratRodModel : public Model
   IdxVector rotTypes_;   ///< Rotational DOF types
   IdxVector jtypes_;     ///< Joint DOF types
 
-  mutable IdxMatrix nodeDofs_;   ///< Cached dof indices (jtypes_ x rod nodes, column = rodNodes_[global node])
+  mutable IdxMatrix nodeDofs_;   ///< Cached dof indices (jtypes_ x rod nodes)
   mutable bool nodeDofsValid_;   ///< False after the DofSpace changed
 
 #ifndef NDEBUG
@@ -500,6 +503,7 @@ class SpecialCosseratRodModel : public Model
   Cubix matStrain0_; ///< Initial strain configuration
 
   // The reference geometry does not change during a run (as for matStrain0_)
+  Matrix nodeCoords_;  ///< Undeformed node positions, 3 x rod nodes
   Cubix elemGrads_;    ///< Reference shape gradients, shapeFuncCount x ipCount x rod elements
   Matrix elemWeights_; ///< Reference integration weights, ipCount x rod elements
 

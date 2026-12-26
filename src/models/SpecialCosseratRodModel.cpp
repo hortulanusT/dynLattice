@@ -100,12 +100,8 @@ SpecialCosseratRodModel::SpecialCosseratRodModel
                                 getContext()); // only the desired group
   allNodes_ = allElems_.getNodes();            // all the inodes
 
-  // store the inverse relation from the global node ids to the local
-  // indizes on this rod
+  // the nodes of this rod
   rodNodeIdx_.ref(rodElems_.getNodeIndices());
-  rodNodes_.resize(allNodes_.size());
-  rodNodes_ = -1;
-  rodNodes_[rodNodeIdx_] = jem::iarray(rodNodeIdx_.size());
 
   // Initialize the internal shape.
   myProps.makeProps("stiffShape").set("numPoints", allElems_.getElemNodeCount(rodElems_.getIndex(0)));
@@ -117,6 +113,7 @@ SpecialCosseratRodModel::SpecialCosseratRodModel
   // Check whether the mesh is valid.
   rodElems_.checkElements(getContext(), shapeK_->nodeCount());
   rodElems_.checkElements(getContext(), shapeM_->nodeCount());
+  initElemNodes_();
 
   // Define the DOFs.
   Ref<XDofSpace> dofs = XDofSpace::get(allNodes_.getData(), globdat);
@@ -133,14 +130,15 @@ SpecialCosseratRodModel::SpecialCosseratRodModel
   jtypes_[TRANS_PART] = transTypes_;
   jtypes_[ROT_PART] = rotTypes_;
 
-  // Assign the DOFs to the inodes
-  for (idx_t inode = 0; inode < allNodes_.size(); inode++)
-  {
-    for (idx_t idof = 0; idof < transTypes_.size(); idof++)
-      dofs->addDof(inode, transTypes_[idof]);
-    for (idx_t idof = 0; idof < rotTypes_.size(); idof++)
-      dofs->addDof(inode, rotTypes_[idof]);
-  }
+  // Assign the DOFs to the inodes (all of them: usually the first rod does it, the others find nothing missing)
+  if (dofs->dofCount() < allNodes_.size() * dofs->typeCount())
+    for (idx_t inode = 0; inode < allNodes_.size(); inode++)
+    {
+      for (idx_t idof = 0; idof < transTypes_.size(); idof++)
+        dofs->addDof(inode, transTypes_[idof]);
+      for (idx_t idof = 0; idof < rotTypes_.size(); idof++)
+        dofs->addDof(inode, rotTypes_[idof]);
+    }
 
   // get the nonmutable DOF-Space into the class member
   dofs_ = dofs;
@@ -535,7 +533,7 @@ void SpecialCosseratRodModel::getStrainTable_
   String dofName = "";
 
   IdxVector icols(dofs_->typeCount());
-  IdxVector inodes(nodeCount);
+  IdxVector inodes;
 
   Vector ipWeights(ipCount);
   Matrix Lambda_r(TRANS_DOF_COUNT, TRANS_DOF_COUNT);
@@ -561,7 +559,7 @@ void SpecialCosseratRodModel::getStrainTable_
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
     idx_t ielem = rodElems_.getIndices()[ie];
-    allElems_.getElemNodes(inodes, ielem);
+    inodes.ref(elemNodes_[ie]);
     getDisplacments_(nodePhi_0, nodeU, nodeLambda, disp, inodes);
 
     getStrains_(strain, ipWeights, nodePhi_0, nodeU, nodeLambda, ie,
@@ -589,7 +587,7 @@ void SpecialCosseratRodModel::getStressTable_
   String dofName = "";
 
   IdxVector icols(dofs_->typeCount());
-  IdxVector inodes(nodeCount);
+  IdxVector inodes;
 
   Vector ipWeights(ipCount);
   Matrix Lambda_r(TRANS_DOF_COUNT, TRANS_DOF_COUNT);
@@ -615,7 +613,7 @@ void SpecialCosseratRodModel::getStressTable_
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
     idx_t ielem = rodElems_.getIndex(ie);
-    allElems_.getElemNodes(inodes, ielem);
+    inodes.ref(elemNodes_[ie]);
     getDisplacments_(nodePhi_0, nodeU, nodeLambda, disp, inodes);
 
     getStresses_(stress, ipWeights, nodePhi_0, nodeU, nodeLambda, ie,
@@ -642,8 +640,10 @@ void SpecialCosseratRodModel::initShape_()
 
   Vector weights(ipCount);
   Matrix grads(shapeK_->shapeFuncCount(), ipCount);
-  IdxVector ins(nodeCount);
   Matrix coords(rank, nodeCount);
+
+  nodeCoords_.resize(rank, rodNodeIdx_.size());
+  allNodes_.getSomeCoords(nodeCoords_, rodNodeIdx_);
 
   elemGrads_.resize(shapeK_->shapeFuncCount(), ipCount, elemCount);
   elemWeights_.resize(ipCount, elemCount);
@@ -651,8 +651,7 @@ void SpecialCosseratRodModel::initShape_()
 
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
-    allElems_.getElemNodes(ins, rodElems_.getIndex(ie));
-    allNodes_.getSomeCoords(coords, ins);
+    coords = nodeCoords_[elemNodes_[ie]];
     shapeK_->getShapeGradients(grads, weights, coords);
     elemGrads_[ie] = grads;
     elemWeights_[ie] = weights;
@@ -688,8 +687,7 @@ void SpecialCosseratRodModel::initStrain_()
 
   // PER ELEMENT VALUES
   Vector weights(ipCount);
-  IdxVector ins(nodeCount);
-  IdxVector inodes(nodeCount);
+  IdxVector inodes;
   Matrix coords(rank, nodeCount);
   // STRAINS
   Matrix strains(dofCount, ipCount);
@@ -704,11 +702,9 @@ void SpecialCosseratRodModel::initStrain_()
 
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
-    idx_t ielem = rodElems_.getIndex(ie);
-    allElems_.getElemNodes(ins, ielem);
-    allNodes_.getSomeCoords(coords, ins);
+    inodes.ref(elemNodes_[ie]);
+    coords = nodeCoords_[inodes];
     // TEST_CONTEXT(coords)
-    inodes = rodNodes_[ins];
     // TEST_CONTEXT((Cubix(LambdaN_[inodes])))
     getStrains_(strains, weights, coords, null_mat,
                 Cubix(LambdaN_[inodes]), ie, false);
@@ -721,16 +717,14 @@ void SpecialCosseratRodModel::initStrain_()
 //-----------------------------------------------------------------------
 void SpecialCosseratRodModel::initRotation_()
 {
-  const idx_t nodeCount = rodElems_.getNodeIndices().size();
+  const idx_t nodeCount = rodNodeIdx_.size();
   const idx_t elemCount = rodElems_.size();
   const idx_t elemNodes = shapeK_->nodeCount();
   const idx_t ipCount = shapeK_->ipointCount();
-  IdxVector ins(elemNodes);
-  IdxVector inodes(elemNodes);
-  IdxVector allnodes = rodElems_.getNodeIndices();
+  IdxVector inodes;
   Matrix node_dirs(TRANS_DOF_COUNT, nodeCount);
   Matrix ip_dirs(TRANS_DOF_COUNT, ipCount);
-  Matrix coords(TRANS_DOF_COUNT, allNodes_.size());
+  Matrix coords(TRANS_DOF_COUNT, nodeCount);
   Matrix rotMat(TRANS_DOF_COUNT, TRANS_DOF_COUNT);
   Matrix oldMat(TRANS_DOF_COUNT, TRANS_DOF_COUNT);
   Matrix newMat(TRANS_DOF_COUNT, TRANS_DOF_COUNT);
@@ -747,30 +741,29 @@ void SpecialCosseratRodModel::initRotation_()
   LambdaN_ = NAN;
   node_dirs = 0.;
 
-  allNodes_.getCoords(coords);
+  allNodes_.getSomeCoords(coords, rodNodeIdx_);
 
   // get the direction for each element //ONLY APPROXIMATION FOR
   // NON-STRAIGHT ELEMENTS
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
     // REPORT(ie)
-    idx_t ielem = rodElems_.getIndex(ie);
-    allElems_.getElemNodes(ins, ielem);
-
-    inodes = rodNodes_[ins];
+    inodes.ref(elemNodes_[ie]);
 
     // TEST_CONTEXT(inodes)
     node_dirs(ALL, inodes[0]) +=
-        coords(ALL, ins[1]) - coords(ALL, ins[0]);
+        coords(ALL, inodes[1]) - coords(ALL, inodes[0]);
     for (idx_t in = 1; in < elemNodes - 1; in++)
       node_dirs(ALL, inodes[in]) +=
-          coords(ALL, ins[in + 1]) - coords(ALL, ins[in - 1]);
+          coords(ALL, inodes[in + 1]) - coords(ALL, inodes[in - 1]);
     node_dirs(ALL, inodes[elemNodes - 1]) +=
-        coords(ALL, ins[elemNodes - 1]) - coords(ALL, ins[elemNodes - 2]);
+        coords(ALL, inodes[elemNodes - 1]) - coords(ALL, inodes[elemNodes - 2]);
   }
 
   for (idx_t igiven = 0; igiven < givenNodes_.size(); igiven++)
-    node_dirs[rodNodes_[givenNodes_[igiven]]] = givenDirs_[igiven];
+    for (idx_t in = 0; in < nodeCount; in++)
+      if (rodNodeIdx_[in] == givenNodes_[igiven])
+        node_dirs[in] = givenDirs_[igiven];
 
   for (idx_t in = 0; in < nodeCount; in++)
   {
@@ -905,8 +898,7 @@ void SpecialCosseratRodModel::getStrains_(
 void SpecialCosseratRodModel::getStrainRates_(const Matrix &rates, const Vector &velo, const idx_t ie) const
 {
   const Matrix shapes = shapeK_->getShapeFunctions();
-  IdxVector inodes(shapeK_->nodeCount());
-  allElems_.getElemNodes(inodes, rodElems_.getIndex(ie));
+  const IdxVector inodes = elemNodes_[ie];
 
   // spatial rates Xi^T v (see getXi_), i.e. v' - omega x phi' and omega', then to the material frame with Pi^T
   rates = 0.;
@@ -915,7 +907,7 @@ void SpecialCosseratRodModel::getStrainRates_(const Matrix &rates, const Vector 
     skew(skewPhiP_, ipPhiP_[ip]);
     for (idx_t iNode = 0; iNode < inodes.size(); iNode++)
     {
-      const IdxVector idofs = nodeDofs_[rodNodes_[inodes[iNode]]];
+      const IdxVector idofs = nodeDofs_[inodes[iNode]];
       for (idx_t i = 0; i < 6; i++)
         rates(i, ip) += elemGrads_(iNode, ip, ie) * velo[idofs[i]];
       for (idx_t i = 0; i < 3; i++)
@@ -959,18 +951,34 @@ void SpecialCosseratRodModel::getStresses_(
   }
 }
 
+void SpecialCosseratRodModel::initElemNodes_()
+{
+  const idx_t nodeCount = allElems_.getElemNodeCount(rodElems_.getIndex(0));
+  IdxVector ins(nodeCount);
+  IdxVector rodNodes(allNodes_.size()); // all nodes -> nodes of this rod; only filled for those
+
+  for (idx_t i = 0; i < rodNodeIdx_.size(); i++)
+    rodNodes[rodNodeIdx_[i]] = i;
+
+  elemNodes_.resize(nodeCount, rodElems_.size());
+  for (idx_t ie = 0; ie < rodElems_.size(); ie++)
+  {
+    allElems_.getElemNodes(ins, rodElems_.getIndex(ie));
+    for (idx_t i = 0; i < nodeCount; i++)
+      elemNodes_(i, ie) = rodNodes[ins[i]];
+  }
+}
+
 void SpecialCosseratRodModel::updNodeDofs_() const
 {
-  // only the nodes of this rod; column i belongs to the global node
-  // nodeIdx[i], i.e. it is addressed via rodNodes_ (global -> rod-local)
-  const IdxVector nodeIdx = rodElems_.getNodeIndices();
+  // only the nodes of this rod: column i belongs to the node rodNodeIdx_[i]
   IdxVector idofs(jtypes_.size());
 
-  nodeDofs_.resize(jtypes_.size(), nodeIdx.size());
+  nodeDofs_.resize(jtypes_.size(), rodNodeIdx_.size());
 
-  for (idx_t i = 0; i < nodeIdx.size(); i++)
+  for (idx_t i = 0; i < rodNodeIdx_.size(); i++)
   {
-    dofs_->getDofIndices(idofs, nodeIdx[i], jtypes_);
+    dofs_->getDofIndices(idofs, rodNodeIdx_[i], jtypes_);
     nodeDofs_[i] = idofs;
   }
 
@@ -998,14 +1006,13 @@ void SpecialCosseratRodModel::getDisplacments_(const Matrix &nodePhi_0,
   Vector rotVec(ROT_DOF_COUNT);
 
   // TEST_CONTEXT(inodes)
-  allNodes_.getSomeCoords(nodePhi_0, inodes);
-  // TEST_CONTEXT(nodePhi_0)
 
   for (idx_t inode = 0; inode < nodeCount; inode++)
   {
-    idofs_trans.ref(nodeDofs_(TRANS_PART, rodNodes_[inodes[inode]]));
-    idofs_rot.ref(nodeDofs_(ROT_PART, rodNodes_[inodes[inode]]));
+    idofs_trans.ref(nodeDofs_(TRANS_PART, inodes[inode]));
+    idofs_rot.ref(nodeDofs_(ROT_PART, inodes[inode]));
 
+    nodePhi_0[inode] = nodeCoords_[inodes[inode]];
     nodeU[inode] = disp[idofs_trans];
     // the rotation dofs are a rotation vector theta: Lambda = exp(theta) Lambda_N (Lambda_N from initRotation_)
     for (idx_t i = 0; i < ROT_DOF_COUNT; i++)
@@ -1014,7 +1021,7 @@ void SpecialCosseratRodModel::getDisplacments_(const Matrix &nodePhi_0,
       for (idx_t i = 0; i < ROT_DOF_COUNT; i++)
         rotVec[i] -= rotShift_[idofs_rot[i]];
     expVec(nodeLambda[inode], rotVec);
-    mul3(nodeLambda[inode], nodeLambda[inode], LambdaN_[rodNodes_[inodes[inode]]]);
+    mul3(nodeLambda[inode], nodeLambda[inode], LambdaN_[inodes[inode]]);
   }
 }
 
@@ -1101,7 +1108,7 @@ void SpecialCosseratRodModel::assemble_(MatrixBuilder &mbld,
   Matrix skewPhiP(rank, rank);
 
   // DOF INDICES
-  IdxVector inodes(nodeCount);
+  IdxVector inodes;
   IdxVector Idofs(dofCount);
   IdxVector Jdofs(dofCount);
 
@@ -1111,7 +1118,7 @@ void SpecialCosseratRodModel::assemble_(MatrixBuilder &mbld,
   // iterate through the elements
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
-    allElems_.getElemNodes(inodes, rodElems_.getIndex(ie));
+    inodes.ref(elemNodes_[ie]);
     // get nice Positions
     getDisplacments_(nodePhi_0, nodeU, nodeLambda, disp, inodes);
 
@@ -1126,7 +1133,7 @@ void SpecialCosseratRodModel::assemble_(MatrixBuilder &mbld,
       // T(theta) of the nodes: d spin = T(theta) d theta
       for (idx_t Jnode = 0; Jnode < nodeCount; Jnode++)
       {
-        Jdofs.ref(nodeDofs_[rodNodes_[inodes[Jnode]]]);
+        Jdofs.ref(nodeDofs_[inodes[Jnode]]);
         for (idx_t i = 0; i < ROT_DOF_COUNT; i++)
           rotVec[i] = disp[Jdofs[TRANS_DOF_COUNT + i]];
         if (rotShift_.size() > 0)
@@ -1153,13 +1160,13 @@ void SpecialCosseratRodModel::assemble_(MatrixBuilder &mbld,
 
       for (idx_t Inode = 0; Inode < nodeCount; Inode++)
       {
-        Idofs.ref(nodeDofs_[rodNodes_[inodes[Inode]]]);
+        Idofs.ref(nodeDofs_[inodes[Inode]]);
         const double NI = shapes(Inode, ip);
         const double dNI = elemGrads_[ie](Inode, ip);
 
         for (idx_t Jnode = 0; Jnode < nodeCount; Jnode++)
         {
-          Jdofs.ref(nodeDofs_[rodNodes_[inodes[Jnode]]]);
+          Jdofs.ref(nodeDofs_[inodes[Jnode]]);
 
           if (symOnly_)
           {
@@ -1213,13 +1220,13 @@ void SpecialCosseratRodModel::assemble_(const Vector &fint,
   Vector weights(ipCount);
   Quadix XI(dofCount, dofCount, nodeCount, ipCount);
   // DOF INDICES
-  IdxVector inodes(nodeCount);
+  IdxVector inodes;
   IdxVector Idofs(dofCount);
 
   // iterate through the elements
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
-    allElems_.getElemNodes(inodes, rodElems_.getIndex(ie));
+    inodes.ref(elemNodes_[ie]);
     // get the nice positions
     getDisplacments_(nodePhi_0, nodeU, nodeLambda, disp, inodes);
 
@@ -1238,7 +1245,7 @@ void SpecialCosseratRodModel::assemble_(const Vector &fint,
     {
       for (idx_t Inode = 0; Inode < nodeCount; Inode++)
       {
-        Idofs.ref(nodeDofs_[rodNodes_[inodes[Inode]]]);
+        Idofs.ref(nodeDofs_[inodes[Inode]]);
 
         // fint[Idofs] += weights[ip] * XI * stress without temporaries
         const jem::Array<double, 2> xi = XI[ip][Inode];
@@ -1286,9 +1293,9 @@ void SpecialCosseratRodModel::assembleGyro_(const Vector &fgyro,
     mass->matmul(temp, velo);
   }
 
-  for (idx_t inode : rodNodeIdx_)
+  for (idx_t inode = 0; inode < rodNodeIdx_.size(); inode++)
   {
-    idofs.ref(nodeDofs_(ROT_PART, rodNodes_[inode]));
+    idofs.ref(nodeDofs_(ROT_PART, inode));
 
     if (sparse)
     {
@@ -1325,7 +1332,7 @@ void SpecialCosseratRodModel::assembleM_(MatrixBuilder &mbld, Vector &disp, bool
   const idx_t rank = shapeM_->globalRank();
 
   // PER ELEMENT VALUES
-  IdxVector inodes(nodeCount);
+  IdxVector inodes;
   IdxVector idofs(dofCount);
   IdxVector jdofs(dofCount);
 
@@ -1337,19 +1344,19 @@ void SpecialCosseratRodModel::assembleM_(MatrixBuilder &mbld, Vector &disp, bool
   // iterate through the elements
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
-    allElems_.getElemNodes(inodes, rodElems_.getIndex(ie));
+    inodes.ref(elemNodes_[ie]);
     getDisplacments_(nodePhi_0, nodeU, nodeLambda, disp, inodes);
     getElemMass_(elemMass, nodePhi_0, nodeLambda, ie, lumped);
 
     for (idx_t inode = 0; inode < nodeCount; inode++)
     {
-      idofs.ref(nodeDofs_[rodNodes_[inodes[inode]]]);
+      idofs.ref(nodeDofs_[inodes[inode]]);
       for (idx_t jnode = 0; jnode < nodeCount; jnode++)
       {
         if (lumped && jnode != inode) // lumped: block diagonal
           continue;
 
-        jdofs.ref(nodeDofs_[rodNodes_[inodes[jnode]]]);
+        jdofs.ref(nodeDofs_[inodes[jnode]]);
         mbld.addBlock(idofs, jdofs, elemMass[jnode][inode]);
       }
     }
@@ -1498,11 +1505,10 @@ double SpecialCosseratRodModel::getEigenFrequencySquared_(const Matrix &material
   const idx_t size = dofCount * nodeCount;
   MatmulChain<double, 3> mc3;
 
-  IdxVector inodes(nodeCount);
+  const IdxVector inodes = elemNodes_[ie];
   Matrix coords(rank, nodeCount);
-  allElems_.getElemNodes(inodes, rodElems_.getIndex(ie));
-  allNodes_.getSomeCoords(coords, inodes);
-  const Cubix nodeLambda(LambdaN_[IdxVector(rodNodes_[inodes])]);
+  coords = nodeCoords_[inodes];
+  const Cubix nodeLambda(LambdaN_[inodes]);
 
   // strain operator of the undeformed element
   const Matrix grads = elemGrads_[ie];
@@ -1575,11 +1581,11 @@ void SpecialCosseratRodModel::getPotentialEnergy_(XTable &energy_table, const Ve
   Vector weights(ipCount);
   Matrix shapes(shapeK_->shapeFuncCount(), ipCount);
   // DOF INDICES
-  IdxVector inodes(nodeCount);
+  IdxVector inodes;
 
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
-    allElems_.getElemNodes(inodes, rodElems_.getIndex(ie));
+    inodes.ref(elemNodes_[ie]);
     getDisplacments_(nodePhi_0, nodeU, nodeLambda, disp, inodes);
 
     getStrains_(strain, weights, nodePhi_0, nodeU, nodeLambda, ie, false);
@@ -1591,8 +1597,8 @@ void SpecialCosseratRodModel::getPotentialEnergy_(XTable &energy_table, const Ve
     {
       for (idx_t ip = 0; ip < ipCount; ip++)
       {
-        energy_table.addValue(inodes[iNode], jCol, shapes(iNode, ip) * weights[ip] * material_->getPotentialEnergy(ie, ip));
-        table_weights[inodes[iNode]] = 1.;
+        energy_table.addValue(rodNodeIdx_[inodes[iNode]], jCol, shapes(iNode, ip) * weights[ip] * material_->getPotentialEnergy(ie, ip));
+        table_weights[rodNodeIdx_[inodes[iNode]]] = 1.;
       }
     }
   }
@@ -1631,12 +1637,12 @@ void SpecialCosseratRodModel::getEnergies_(double &E_pot, double &E_diss, double
   Matrix grads(shapeK_->shapeFuncCount(), ipCount);
   Vector weights(ipCount);
   const Matrix shapes = shapeK_->getShapeFunctions();
-  IdxVector inodes(nodeCount);
+  IdxVector inodes;
 
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
-    allElems_.getElemNodes(inodes, rodElems_.getIndex(ie));
-    allNodes_.getSomeCoords(nodePhi_0, inodes);
+    inodes.ref(elemNodes_[ie]);
+    nodePhi_0 = nodeCoords_[inodes];
     shapeK_->getShapeGradients(grads, weights, nodePhi_0);
 
     for (idx_t iNode = 0; iNode < nodeCount; iNode++)
@@ -1669,11 +1675,11 @@ void SpecialCosseratRodModel::getDissipatedEnergy_(XTable &energy_table, const V
   Vector weights(ipCount);
   Matrix shapes(shapeK_->shapeFuncCount(), ipCount);
   // DOF INDICES
-  IdxVector inodes(nodeCount);
+  IdxVector inodes;
 
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
-    allElems_.getElemNodes(inodes, rodElems_.getIndex(ie));
+    inodes.ref(elemNodes_[ie]);
     getDisplacments_(nodePhi_0, nodeU, nodeLambda, disp, inodes);
 
     getStrains_(strain, weights, nodePhi_0, nodeU, nodeLambda, ie, false);
@@ -1685,8 +1691,8 @@ void SpecialCosseratRodModel::getDissipatedEnergy_(XTable &energy_table, const V
     {
       for (idx_t ip = 0; ip < ipCount; ip++)
       {
-        energy_table.addValue(inodes[iNode], jCol, shapes(iNode, ip) * weights[ip] * material_->getDissipatedEnergy(ie, ip));
-        table_weights[inodes[iNode]] = 1.;
+        energy_table.addValue(rodNodeIdx_[inodes[iNode]], jCol, shapes(iNode, ip) * weights[ip] * material_->getDissipatedEnergy(ie, ip));
+        table_weights[rodNodeIdx_[inodes[iNode]]] = 1.;
       }
     }
   }
