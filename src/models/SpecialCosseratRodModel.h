@@ -231,12 +231,10 @@ class SpecialCosseratRodModel : public Model
 
   /// @brief Mass of one element, used by assembleM_ and getEigenFrequencySquared_
   /// @param[out] elemMass  Blocks of the node pairs, elemMass[jnode][inode], 6 x 6
-  /// @param[in] nodePhi_0  Reference node positions
   /// @param[in] nodeLambda  Node rotations
   /// @param[in] ie  Element index
   /// @param[in] lumped  Translational mass lumped, blocks of different nodes are zero
   void getElemMass_(const Quadix &elemMass,
-                    const Matrix &nodePhi_0,
                     const Cubix &nodeLambda,
                     const idx_t ie,
                     const bool lumped) const;
@@ -320,6 +318,9 @@ class SpecialCosseratRodModel : public Model
   /// computed once here and not again in every force evaluation. Also creates
   /// the work arrays (see the note in utils/helpers.h).
   void initShape_();
+
+  /// @brief Store the constant part of the element masses (reference geometry and material)
+  void initMass_();
 
   /// @brief Initialize initial strain of elements
   void initStrain_();
@@ -506,6 +507,9 @@ class SpecialCosseratRodModel : public Model
   Matrix nodeCoords_;  ///< Undeformed node positions, 3 x rod nodes
   Cubix elemGrads_;    ///< Reference shape gradients, shapeFuncCount x ipCount x rod elements
   Matrix elemWeights_; ///< Reference integration weights, ipCount x rod elements
+  Matrix massWeights_; ///< Reference integration weights of the mass, ipCount x rod elements
+  Matrix ipMass_;      ///< Translational mass per length, ipCount x rod elements
+  Cubix rotMass_;      ///< Rotational inertia of the nodes in the material frame, 3 x 3 x rod elements
 
   // Work arrays of getStrains_, getStresses_ and the assembly: created once in
   // initShape_ and overwritten in every call (see the note in utils/helpers.h).
@@ -521,9 +525,6 @@ class SpecialCosseratRodModel : public Model
   mutable MatmulChain<double, 2> matmul_; ///< Matrix products without allocations
 
   // Work arrays of getElemMass_
-  mutable Vector massWeights_; ///< Integration weights of the mass
-  mutable Cubix ipMass_;       ///< Translational mass per length at the integration points
-  mutable Matrix materialM_;   ///< Material mass matrix, dofCount x dofCount
   mutable Matrix massLambdaT_; ///< J Lambda^T, 3 x 3
   mutable Matrix nodeRotMass_; ///< Lambda J Lambda^T, 3 x 3
 };

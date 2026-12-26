@@ -247,6 +247,7 @@ bool SpecialCosseratRodModel::takeAction
   {
     initRotation_();
     initShape_();
+    initMass_();
     initStrain_();
     // TEST_CONTEXT(LambdaN_)
     // TEST_CONTEXT(matStrain0_)
@@ -667,11 +668,46 @@ void SpecialCosseratRodModel::initShape_()
   skewPhiP_.resize(rank, rank);
   strainWork_.resize(dofCount, ipCount);
 
-  massWeights_.resize(shapeM_->ipointCount());
-  ipMass_.resize(rank, rank, shapeM_->ipointCount());
-  materialM_.resize(dofCount, dofCount);
   massLambdaT_.resize(rank, rank);
   nodeRotMass_.resize(rank, rank);
+}
+
+void SpecialCosseratRodModel::initMass_()
+{
+  const idx_t rank = shapeM_->globalRank();
+  const idx_t dofCount = dofs_->typeCount();
+  const idx_t ipCount = shapeM_->ipointCount();
+  const idx_t elemCount = rodElems_.size();
+  const idx_t nodeCount = shapeM_->nodeCount();
+
+  Matrix coords(rank, nodeCount);
+  Matrix materialM(dofCount, dofCount);
+
+  massWeights_.resize(ipCount, elemCount);
+  ipMass_.resize(ipCount, elemCount);
+  rotMass_.resize(rank, rank, elemCount);
+
+  for (idx_t ie = 0; ie < elemCount; ie++)
+  {
+    coords = nodeCoords_[elemNodes_[ie]];
+    shapeM_->getIntegrationWeights(massWeights_[ie], coords);
+
+    // translational mass per unit length: ρA·I is invariant under rotation
+    for (idx_t ip = 0; ip < ipCount; ip++)
+    {
+      material_->getMaterialMass(materialM, ie, ip);
+      ipMass_(ip, ie) = materialM(0, 0);
+
+      for (idx_t i = 0; i < rank; i++)
+        for (idx_t j = 0; j < rank; j++)
+          JEM_ASSERT2(jem::numeric::abs(materialM(i, j) - (i == j ? ipMass_(ip, ie) : 0.)) <=
+                          1e-14 * jem::numeric::abs(ipMass_(ip, ie)),
+                      "translational material mass must be a scalar times the identity");
+    }
+
+    const double l = sum(massWeights_[ie]) / (nodeCount - 1);
+    rotMass_[ie] = material_->getLumpedMass(l, ie)(ROT_PART, ROT_PART);
+  }
 }
 
 //-----------------------------------------------------------------------
@@ -1346,7 +1382,7 @@ void SpecialCosseratRodModel::assembleM_(MatrixBuilder &mbld, Vector &disp, bool
   {
     inodes.ref(elemNodes_[ie]);
     getDisplacments_(nodePhi_0, nodeU, nodeLambda, disp, inodes);
-    getElemMass_(elemMass, nodePhi_0, nodeLambda, ie, lumped);
+    getElemMass_(elemMass, nodeLambda, ie, lumped);
 
     for (idx_t inode = 0; inode < nodeCount; inode++)
     {
@@ -1367,63 +1403,38 @@ void SpecialCosseratRodModel::assembleM_(MatrixBuilder &mbld, Vector &disp, bool
 //   getElemMass_
 //-----------------------------------------------------------------------
 void SpecialCosseratRodModel::getElemMass_(const Quadix &elemMass,
-                                           const Matrix &nodePhi_0,
                                            const Cubix &nodeLambda,
                                            const idx_t ie,
                                            const bool lumped) const
 {
   const idx_t nodeCount = shapeM_->nodeCount();
   const idx_t ipCount = shapeM_->ipointCount();
-
-  shapeM_->getIntegrationWeights(massWeights_, nodePhi_0);
   const Matrix shapes = shapeM_->getShapeFunctions();
-  const double l = sum(massWeights_) / (nodeCount - 1);
 
-  // translational mass per unit length: ρA·I is invariant under rotation
-  for (idx_t ip = 0; ip < ipCount; ip++)
-  {
-    material_->getMaterialMass(materialM_, ie, ip);
-    ipMass_[ip] = materialM_(TRANS_PART, TRANS_PART);
-
-#ifndef NDEBUG
-    const idx_t rank = shapeM_->globalRank();
-    const double scalarMass = ipMass_[ip](0, 0);
-    for (idx_t i = 0; i < rank; i++)
-      for (idx_t j = 0; j < rank; j++)
-        JEM_ASSERT2(jem::numeric::abs(ipMass_[ip](i, j) - (i == j ? scalarMass : 0.)) <=
-                        1e-14 * jem::numeric::abs(scalarMass),
-                    "translational material mass must be a scalar times the identity");
-#endif
-  }
-
-  // the lumped rotational inertia only depends on the element
-  const Matrix lumpedRotMass = material_->getLumpedMass(l, ie)(ROT_PART, ROT_PART);
+  elemMass = 0.;
 
   for (idx_t inode = 0; inode < nodeCount; inode++)
   {
     for (idx_t jnode = 0; jnode < nodeCount; jnode++)
     {
-      Matrix spatialInertia(elemMass[jnode][inode]); // shares the data
-      spatialInertia = 0;
-
       // lumped: row sum of the consistent mass (partition of unity), block diagonal
       if (lumped && jnode != inode)
         continue;
 
+      double transMass = 0.;
       for (idx_t ip = 0; ip < ipCount; ip++)
-        spatialInertia(TRANS_PART, TRANS_PART) += massWeights_[ip] * shapes(inode, ip) * (lumped ? 1. : shapes(jnode, ip)) * ipMass_[ip];
-      if (inode == jnode)
-      {
-        // node rotational inertia Λ_N·J·Λ_Nᵀ, formed as Λ_N·(J·Λ_Nᵀ)
-        mul3(massLambdaT_, lumpedRotMass, nodeLambda[inode].transpose());
-        mul3(nodeRotMass_, nodeLambda[inode], massLambdaT_);
-        spatialInertia(ROT_PART, ROT_PART) += nodeRotMass_;
-      }
-      if ((inode == jnode) && (inode == 0 || inode == nodeCount - 1))
-        spatialInertia(ROT_PART, ROT_PART) /= 2.;
-
-      // TEST_CONTEXT(spatialInertia)
+        transMass += massWeights_(ip, ie) * shapes(inode, ip) * (lumped ? 1. : shapes(jnode, ip)) * ipMass_(ip, ie);
+      for (idx_t i = 0; i < TRANS_DOF_COUNT; i++)
+        elemMass(i, i, inode, jnode) = transMass;
     }
+
+    // node rotational inertia Λ_N·J·Λ_Nᵀ, formed as Λ_N·(J·Λ_Nᵀ)
+    mul3(massLambdaT_, rotMass_[ie], nodeLambda[inode].transpose());
+    mul3(nodeRotMass_, nodeLambda[inode], massLambdaT_);
+    const double share = (inode == 0 || inode == nodeCount - 1) ? 2. : 1.;
+    for (idx_t j = 0; j < ROT_DOF_COUNT; j++)
+      for (idx_t i = 0; i < ROT_DOF_COUNT; i++)
+        elemMass(TRANS_DOF_COUNT + i, TRANS_DOF_COUNT + j, inode, inode) = nodeRotMass_(i, j) / share;
   }
 }
 
@@ -1541,7 +1552,7 @@ double SpecialCosseratRodModel::getEigenFrequencySquared_(const Matrix &material
             elemWeights_(ip, ie) * mc3.matmul(XI[ip][iNode], spatialC, XI[ip][jNode].transpose());
   }
 
-  getElemMass_(elemMass, coords, nodeLambda, ie, lumped);
+  getElemMass_(elemMass, nodeLambda, ie, lumped);
   for (idx_t iNode = 0; iNode < nodeCount; iNode++)
     for (idx_t jNode = 0; jNode < nodeCount; jNode++)
       mass(jem::SliceFromTo(iNode * dofCount, (iNode + 1) * dofCount),
