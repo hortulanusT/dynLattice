@@ -270,17 +270,14 @@ class SpecialCosseratRodModel : public Model
                                    const idx_t ie,
                                    const bool lumped) const;
 
-  /// @brief Fill table with strain values per element
-  /// @param[out] strain_table  Output strain table
-  /// @param[in,out] weights  Table weights
-  /// @param[in] disp  Current displacements
-  /// @param[in] mat_vals  flag for the material frame of reference
-  /// @note If mat_vals is true, the strain values are in the material frame of
-  /// reference, otherwise in the spatial frame of reference
-  void getStrainTable_(XTable &strain_table,
-                       const Vector &weights,
-                       const Vector &disp,
-                       const bool mat_vals = false);
+  /// @brief Add one column per dof to an output table, named by a prefix and the last letter of the dof
+  /// @param[in,out] table  Output table
+  /// @param[in] transPrefix  Prefix for the translational dofs
+  /// @param[in] rotPrefix  Prefix for the rotational dofs
+  /// @return Column indices
+  IdxVector addDofColumns_(XTable &table,
+                           const String &transPrefix,
+                           const String &rotPrefix) const;
 
   /// @brief Fill table with material/plastic strain values per element
   /// @param[out] mat_table  Output material table
@@ -288,19 +285,25 @@ class SpecialCosseratRodModel : public Model
   /// @param[in] name  Table name
   void getMaterialTable_(XTable &mat_table,
                          const Vector &weights,
-                         const String &name);
+                         const String &name) const;
 
-  /// @brief Fill table with stress values per element
-  /// @param[out] stress_table  Output stress table
+  /// @brief Fill table with strain or stress values per element
+  /// @param[out] table  Output table
   /// @param[in,out] weights  Table weights
   /// @param[in] disp  Current displacements
-  /// @param[in] mat_vals  flag for the material frame of reference
-  /// @note If mat_vals is true, the strain values are in the material frame of
-  /// reference, otherwise in the spatial frame of reference
-  void getStressTable_(XTable &stress_table,
-                       const Vector &weights,
-                       const Vector &disp,
-                       const bool mat_vals = false);
+  /// @param[in] name  strain or stress (spatial frame of reference), mat_strain or mat_stress (material frame)
+  void getElemTable_(XTable &table,
+                     const Vector &weights,
+                     const Vector &disp,
+                     const String &name) const;
+
+  /// @brief Fill table with the energies of the last committed state, distributed to the nodes
+  /// @param[out] energy_table  Output energy table
+  /// @param[in,out] table_weights  Table weights
+  /// @param[in] name  dissipatedEnergy, strainEnergy, or potentialEnergy (to which the contact models add their part)
+  void getEnergyTable_(XTable &energy_table,
+                       const Vector &table_weights,
+                       const String &name) const;
 
   /// @brief Initialize rotation of elements
   void initRotation_();
@@ -415,7 +418,7 @@ class SpecialCosseratRodModel : public Model
   /// @brief Mark the cached dof indices as outdated (DofSpace changed)
   void invalidateNodeDofs_();
 
-  /// @brief Rotations of all nodes of this rod, to be called before getDisplacments_
+  /// @brief Rotations of all nodes of this rod, to be called before getDisplacements_
   /// @param[in] disp  Displacement vector
   void updNodeRotations_(const Vector &disp) const;
 
@@ -426,7 +429,7 @@ class SpecialCosseratRodModel : public Model
   /// @param[out] nodeLambda  Node rotations, 3 x 3 x nodeCount
   /// @param[in] disp  Displacement vector
   /// @param[in] inodes  Rod-local node indices
-  void getDisplacments_(const Matrix &nodePhi_0,
+  void getDisplacements_(const Matrix &nodePhi_0,
                         const Matrix &nodeU,
                         const Cubix &nodeLambda,
                         const Vector &disp,
@@ -444,24 +447,6 @@ class SpecialCosseratRodModel : public Model
   void getEnergies_(double &E_pot,
                     double &E_diss,
                     double &viscPower) const;
-
-  /// @brief Calculate the strain energy and fill table
-  /// @param[out] energy_table  Output energy table
-  /// @param[in,out] table_weights  Table weights
-  /// @param[in] disp  Displacement vector
-  /// @param[in] name  Column name: strainEnergy, or potentialEnergy (to which the contact models add their part)
-  void getPotentialEnergy_(XTable &energy_table,
-                           const Vector &table_weights,
-                           const Vector &disp,
-                           const String &name) const;
-
-  /// @brief Calculate dissipated energy and fill table
-  /// @param[out] energy_table  Output energy table
-  /// @param[in,out] table_weights  Table weights
-  /// @param[in] disp  Displacement vector
-  void getDissipatedEnergy_(XTable &energy_table,
-                            const Vector &table_weights,
-                            const Vector &disp) const;
 
  private:
   Assignable<ElementGroup> rodElems_; ///< Rod element group

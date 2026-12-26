@@ -259,30 +259,18 @@ bool SpecialCosseratRodModel::takeAction
       Vector disp;
       StateVector::get(disp, dofs_, globdat);
 
-      if (name == "strain")
-        getStrainTable_(*table, weights, disp);
-      else if (name == "stress")
-        getStressTable_(*table, weights, disp);
-      else if (name == "mat_strain")
-        getStrainTable_(*table, weights, disp, true);
-      else if (name == "mat_stress")
-        getStressTable_(*table, weights, disp, true);
+      if (name == "strain" || name == "stress" || name == "mat_strain" || name == "mat_stress")
+        getElemTable_(*table, weights, disp, name);
       else
         getMaterialTable_(*table, weights, name);
 
       return true;
     }
 
+    // not `true`: the contact models and the lattice add their part
     if (table->getRowItems() == allNodes_.getData())
-    {
-      Vector disp;
-      StateVector::get(disp, dofs_, globdat);
-
-      if (name == "potentialEnergy" || name == "strainEnergy")
-        getPotentialEnergy_(*table, weights, disp, name);
-      if (name == "dissipatedEnergy")
-        getDissipatedEnergy_(*table, weights, disp);
-    }
+      if (name == "potentialEnergy" || name == "strainEnergy" || name == "dissipatedEnergy")
+        getEnergyTable_(*table, weights, name);
   }
 
   if (action == Actions::GET_MATRIX0)
@@ -437,134 +425,82 @@ bool SpecialCosseratRodModel::takeAction
 
   return false;
 }
-//-----------------------------------------------------------------------
-//   getMaterialTable_ (plastic version)
-//-----------------------------------------------------------------------
-void SpecialCosseratRodModel::getMaterialTable_
 
-    (XTable &mat_table, const Vector &weights, const String &name)
+//-----------------------------------------------------------------------
+//   output tables
+//-----------------------------------------------------------------------
+IdxVector SpecialCosseratRodModel::addDofColumns_(XTable &table, const String &transPrefix, const String &rotPrefix) const
 {
   IdxVector icols(dofs_->typeCount());
-  String dofName;
 
-  // add all the dofs to the Table
   for (idx_t idof = 0; idof < dofs_->typeCount(); idof++)
   {
-    dofName = dofs_->getTypeName(idof);
-    if (idof < TRANS_DOF_COUNT)
-      icols[idof] = mat_table.addColumn(
-          "gamma_" + dofName[SliceFrom(dofName.size() - 1)]);
-    else
-      icols[idof] = mat_table.addColumn(
-          "kappa_" + dofName[SliceFrom(dofName.size() - 1)]);
+    const String dofName = dofs_->getTypeName(idof);
+    icols[idof] = table.addColumn((idof < TRANS_DOF_COUNT ? transPrefix : rotPrefix) + dofName[SliceFrom(dofName.size() - 1)]);
   }
 
+  return icols;
+}
+
+void SpecialCosseratRodModel::getMaterialTable_(XTable &mat_table, const Vector &weights, const String &name) const
+{
+  addDofColumns_(mat_table, "gamma_", "kappa_");
   material_->getTable(mat_table, weights, name, rodElems_.getIndices());
 }
-//-----------------------------------------------------------------------
-//   getStrainTable_
-//-----------------------------------------------------------------------
-void SpecialCosseratRodModel::getStrainTable_
 
-    (XTable &strain_table, const Vector &weights, const Vector &disp,
-     const bool mat_vals)
+void SpecialCosseratRodModel::getElemTable_(XTable &table, const Vector &weights, const Vector &disp, const String &name) const
 {
-  const idx_t elemCount = rodElems_.size();
   const idx_t nodeCount = shapeK_->nodeCount();
   const idx_t ipCount = shapeK_->ipointCount();
-  String dofName = "";
+  const bool isStress = name == "stress" || name == "mat_stress";
+  const bool spatial = name == "strain" || name == "stress";
+  const IdxVector icols = isStress ? addDofColumns_(table, "n_", "m_") : addDofColumns_(table, "gamma_", "kappa_");
 
-  IdxVector icols(dofs_->typeCount());
+  // PER ELEMENT VALUES
   IdxVector inodes;
-
   Vector ipWeights(ipCount);
   Matrix nodePhi_0(TRANS_DOF_COUNT, nodeCount);
   Matrix nodeU(TRANS_DOF_COUNT, nodeCount);
   Cubix nodeLambda(TRANS_DOF_COUNT, TRANS_DOF_COUNT, nodeCount);
-
-  Matrix strain(TRANS_DOF_COUNT + ROT_DOF_COUNT, ipCount);
-
-  // add all the dofs to the Table
-  for (idx_t idof = 0; idof < dofs_->typeCount(); idof++)
-  {
-    dofName = dofs_->getTypeName(idof);
-    if (idof < TRANS_DOF_COUNT)
-      icols[idof] = strain_table.addColumn(
-          "gamma_" + dofName[SliceFrom(dofName.size() - 1)]);
-    else
-      icols[idof] = strain_table.addColumn(
-          "kappa_" + dofName[SliceFrom(dofName.size() - 1)]);
-  }
+  Matrix values(TRANS_DOF_COUNT + ROT_DOF_COUNT, ipCount);
 
   // iterate through the elements
   updNodeRotations_(disp);
-  for (idx_t ie = 0; ie < elemCount; ie++)
+  for (idx_t ie = 0; ie < rodElems_.size(); ie++)
   {
-    idx_t ielem = rodElems_.getIndices()[ie];
+    const idx_t ielem = rodElems_.getIndex(ie);
     inodes.ref(elemNodes_[ie]);
-    getDisplacments_(nodePhi_0, nodeU, nodeLambda, disp, inodes);
+    getDisplacements_(nodePhi_0, nodeU, nodeLambda, disp, inodes);
 
-    getStrains_(strain, ipWeights, nodePhi_0, nodeU, nodeLambda, ie,
-                !mat_vals);
+    if (isStress)
+      getStresses_(values, ipWeights, nodePhi_0, nodeU, nodeLambda, ie, spatial);
+    else
+      getStrains_(values, ipWeights, nodePhi_0, nodeU, nodeLambda, ie, spatial);
 
     for (idx_t ip = 0; ip < ipCount; ip++)
     {
-      strain_table.addRowValues(ielem, icols, strain(ALL, ip));
+      table.addRowValues(ielem, icols, values(ALL, ip));
       weights[ielem] += 1.;
     }
   }
 }
 
-//-----------------------------------------------------------------------
-//   getStressTable_
-//-----------------------------------------------------------------------
-void SpecialCosseratRodModel::getStressTable_
-
-    (XTable &stress_table, const Vector &weights, const Vector &disp,
-     const bool mat_vals)
+void SpecialCosseratRodModel::getEnergyTable_(XTable &energy_table, const Vector &table_weights, const String &name) const
 {
-  const idx_t elemCount = rodElems_.size();
-  const idx_t nodeCount = shapeK_->nodeCount();
-  const idx_t ipCount = shapeK_->ipointCount();
-  String dofName = "";
+  const Matrix shapes = shapeK_->getShapeFunctions();
+  const idx_t jCol = energy_table.addColumn(name);
 
-  IdxVector icols(dofs_->typeCount());
-  IdxVector inodes;
-
-  Vector ipWeights(ipCount);
-  Matrix nodePhi_0(TRANS_DOF_COUNT, nodeCount);
-  Matrix nodeU(TRANS_DOF_COUNT, nodeCount);
-  Cubix nodeLambda(TRANS_DOF_COUNT, TRANS_DOF_COUNT, nodeCount);
-
-  Matrix stress(TRANS_DOF_COUNT + ROT_DOF_COUNT, ipCount);
-
-  // add all the dofs to the Table
-  for (idx_t idof = 0; idof < dofs_->typeCount(); idof++)
+  for (idx_t ie = 0; ie < rodElems_.size(); ie++)
   {
-    dofName = dofs_->getTypeName(idof);
-    if (idof < TRANS_DOF_COUNT)
-      icols[idof] = stress_table.addColumn(
-          "n_" + dofName[SliceFrom(dofName.size() - 1)]);
-    else
-      icols[idof] = stress_table.addColumn(
-          "m_" + dofName[SliceFrom(dofName.size() - 1)]);
-  }
-
-  // iterate through the elements
-  updNodeRotations_(disp);
-  for (idx_t ie = 0; ie < elemCount; ie++)
-  {
-    idx_t ielem = rodElems_.getIndex(ie);
-    inodes.ref(elemNodes_[ie]);
-    getDisplacments_(nodePhi_0, nodeU, nodeLambda, disp, inodes);
-
-    getStresses_(stress, ipWeights, nodePhi_0, nodeU, nodeLambda, ie,
-                 !mat_vals);
-
-    for (idx_t ip = 0; ip < ipCount; ip++)
+    for (idx_t iNode = 0; iNode < shapeK_->nodeCount(); iNode++)
     {
-      stress_table.addRowValues(ielem, icols, stress(ALL, ip));
-      weights[ielem] += 1.;
+      const idx_t node = rodNodeIdx_[elemNodes_(iNode, ie)];
+      for (idx_t ip = 0; ip < shapeK_->ipointCount(); ip++)
+      {
+        const double energy = name == "dissipatedEnergy" ? material_->getDissipatedEnergy(ie, ip) : material_->getPotentialEnergy(ie, ip);
+        energy_table.addValue(node, jCol, shapes(iNode, ip) * elemWeights_(ip, ie) * energy);
+      }
+      table_weights[node] = 1.;
     }
   }
 }
@@ -973,7 +909,7 @@ void SpecialCosseratRodModel::invalidateNodeDofs_()
   nodeDofsValid_ = false;
 }
 
-void SpecialCosseratRodModel::getDisplacments_(const Matrix &nodePhi_0,
+void SpecialCosseratRodModel::getDisplacements_(const Matrix &nodePhi_0,
                                                const Matrix &nodeU,
                                                const Cubix &nodeLambda,
                                                const Vector &disp,
@@ -1107,7 +1043,7 @@ void SpecialCosseratRodModel::assemble_(MatrixBuilder &mbld,
   {
     inodes.ref(elemNodes_[ie]);
     // get nice Positions
-    getDisplacments_(nodePhi_0, nodeU, nodeLambda, disp, inodes);
+    getDisplacements_(nodePhi_0, nodeU, nodeLambda, disp, inodes);
 
     // spatial stresses; also fills ipPhiP_ and ipLambda_ of this element
     getStresses_(stress, weights, nodePhi_0, nodeU, nodeLambda, ie, true, loadCase);
@@ -1215,7 +1151,7 @@ void SpecialCosseratRodModel::assemble_(const Vector &fint,
   {
     inodes.ref(elemNodes_[ie]);
     // get the nice positions
-    getDisplacments_(nodePhi_0, nodeU, nodeLambda, disp, inodes);
+    getDisplacements_(nodePhi_0, nodeU, nodeLambda, disp, inodes);
 
     // spatial stresses; also fills ipPhiP_ and ipLambda_ of this element
     getStresses_(stress, weights, nodePhi_0, nodeU, nodeLambda, ie, true, loadCase, velo);
@@ -1517,48 +1453,6 @@ double SpecialCosseratRodModel::getEigenFrequencySquared_(const Matrix &material
   return omega2;
 }
 
-void SpecialCosseratRodModel::getPotentialEnergy_(XTable &energy_table, const Vector &table_weights, const Vector &disp, const String &name) const
-{
-  const idx_t elemCount = rodElems_.size();
-  const idx_t ipCount = shapeK_->ipointCount();
-  const idx_t nodeCount = shapeK_->nodeCount();
-  const idx_t rank = shapeK_->globalRank();
-  const idx_t dofCount = dofs_->typeCount();
-  const idx_t jCol = energy_table.addColumn(name);
-
-  // PER ELEMENT VALUES
-  Matrix nodeU(rank, nodeCount);
-  Matrix nodePhi_0(rank, nodeCount);
-  Cubix nodeLambda(rank, rank, nodeCount);
-  Matrix strain(dofCount, ipCount);
-  Matrix stress(dofCount, ipCount);
-  Vector weights(ipCount);
-  Matrix shapes(shapeK_->shapeFuncCount(), ipCount);
-  // DOF INDICES
-  IdxVector inodes;
-
-  updNodeRotations_(disp);
-  for (idx_t ie = 0; ie < elemCount; ie++)
-  {
-    inodes.ref(elemNodes_[ie]);
-    getDisplacments_(nodePhi_0, nodeU, nodeLambda, disp, inodes);
-
-    getStrains_(strain, weights, nodePhi_0, nodeU, nodeLambda, ie, false);
-    getStresses_(stress, weights, nodePhi_0, nodeU, nodeLambda, ie, false, "output");
-
-    shapes = shapeK_->getShapeFunctions();
-
-    for (idx_t iNode = 0; iNode < nodeCount; iNode++)
-    {
-      for (idx_t ip = 0; ip < ipCount; ip++)
-      {
-        energy_table.addValue(rodNodeIdx_[inodes[iNode]], jCol, shapes(iNode, ip) * weights[ip] * material_->getPotentialEnergy(ie, ip));
-        table_weights[rodNodeIdx_[inodes[iNode]]] = 1.;
-      }
-    }
-  }
-}
-
 void SpecialCosseratRodModel::checkTwist_(const Properties &globdat)
 {
   for (idx_t ie = 0; ie < rodElems_.size(); ie++)
@@ -1599,48 +1493,6 @@ void SpecialCosseratRodModel::getEnergies_(double &E_pot, double &E_diss, double
         E_pot += weight * material_->getPotentialEnergy(ie, ip);
         E_diss += weight * material_->getDissipatedEnergy(ie, ip);
         viscPower += weight * material_->getViscousPower(ie, ip);
-      }
-    }
-  }
-}
-
-void SpecialCosseratRodModel::getDissipatedEnergy_(XTable &energy_table, const Vector &table_weights, const Vector &disp) const
-{
-  const idx_t elemCount = rodElems_.size();
-  const idx_t ipCount = shapeK_->ipointCount();
-  const idx_t nodeCount = shapeK_->nodeCount();
-  const idx_t rank = shapeK_->globalRank();
-  const idx_t dofCount = dofs_->typeCount();
-  const idx_t jCol = energy_table.addColumn("dissipatedEnergy");
-
-  // PER ELEMENT VALUES
-  Matrix nodeU(rank, nodeCount);
-  Matrix nodePhi_0(rank, nodeCount);
-  Cubix nodeLambda(rank, rank, nodeCount);
-  Matrix strain(dofCount, ipCount);
-  Matrix stress(dofCount, ipCount);
-  Vector weights(ipCount);
-  Matrix shapes(shapeK_->shapeFuncCount(), ipCount);
-  // DOF INDICES
-  IdxVector inodes;
-
-  updNodeRotations_(disp);
-  for (idx_t ie = 0; ie < elemCount; ie++)
-  {
-    inodes.ref(elemNodes_[ie]);
-    getDisplacments_(nodePhi_0, nodeU, nodeLambda, disp, inodes);
-
-    getStrains_(strain, weights, nodePhi_0, nodeU, nodeLambda, ie, false);
-    getStresses_(stress, weights, nodePhi_0, nodeU, nodeLambda, ie, false, "output");
-
-    shapes = shapeK_->getShapeFunctions();
-
-    for (idx_t iNode = 0; iNode < nodeCount; iNode++)
-    {
-      for (idx_t ip = 0; ip < ipCount; ip++)
-      {
-        energy_table.addValue(rodNodeIdx_[inodes[iNode]], jCol, shapes(iNode, ip) * weights[ip] * material_->getDissipatedEnergy(ie, ip));
-        table_weights[rodNodeIdx_[inodes[iNode]]] = 1.;
       }
     }
   }
