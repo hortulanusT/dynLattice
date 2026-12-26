@@ -118,6 +118,9 @@ using jive_helpers::vec2mat;
 /// rod materials hold the constitutive law. Notation of SVQ (N_K, Xi, Pi = diag(Lambda, Lambda), c = Pi C Pi^T,
 /// r = (n, m)); Lambda_r, psi_K, It_K and the abbreviations SVQ, CJ, JC as in Line3D.
 ///
+/// The functions pass data on through work arrays of the class, so their order matters: updNodeRotations_ before
+/// getDisplacements_, and getStrains_ (or getStresses_) of an element before its getStrainRates_ and its assembly.
+///
 /// Kinematics: nodal rotation dofs are a rotation vector theta, Lambda = exp(theta) Lambda_N (Lambda_N: initial frame,
 /// material axis 3 along the rod); strains Gamma = Lambda^T phi' - Gamma_0, K = unskew(Lambda^T Lambda') - K_0
 /// (CJ Eqs. 3.4, 3.5). Petrov-Galerkin element of JC: internal force with the test functions N_K (getXi_, JC Eq. 4.3),
