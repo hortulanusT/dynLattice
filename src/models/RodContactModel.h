@@ -132,7 +132,8 @@ class RodContactModel : public Model
 
  protected:
   /// @brief Find pairs of contacts
-  /// @details The search is not repeated in every call (Verlet 1967, https://doi.org/10.1103/PhysRev.159.98):
+  /// @details The pairs of a search with a margin are kept and reused, as in Verlet (1967, p. 99),
+  /// https://doi.org/10.1103/PhysRev.159.98. There they are renewed after a fixed number of steps, here when needed:
   /// 1. A search uses element boxes widened by SEARCH_MARGIN. These boxes and the pairs found with them are kept.
   /// 2. Every call compares the current boxes with the kept ones (BoxManager::findChangedBoxes). A box only counts as
   ///    changed when it reaches outside its widened box, not when it moves inside it. One changed box is enough to
