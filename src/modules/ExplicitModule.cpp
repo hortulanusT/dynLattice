@@ -42,6 +42,7 @@ const char *ExplicitModule::CFL_FACTOR = "cflFactor";
 const double ExplicitModule::CFL_DEFAULT = 0.9;
 const double ExplicitModule::CONTACT_FACTOR = 0.4;
 const double ExplicitModule::CONTACT_GROWTH = 1.05;
+const double ExplicitModule::DIVERGED = 1e6;
 
 //-----------------------------------------------------------------------
 //   constructor & destructor
@@ -67,6 +68,7 @@ ExplicitModule::ExplicitModule
   masslessCount_ = 0;
   minStepCount_ = 0;
   contactWarned_ = false;
+  maxDisp_ = std::numeric_limits<double>::max();
   lenScale_ = 1e-3;
   rotScale_ = lenScale_;
   dofsSO3_.resize(0);
@@ -244,6 +246,16 @@ Module::Status ExplicitModule::init
   updateMass_(globdat);
   logMaxFrequency_(globdat);
 
+  // size of the model: diagonal of the box around all nodes
+  NodeSet nodes = NodeSet::get(globdat, getContext());
+  Matrix coords(nodes.rank(), nodes.size());
+  Vector extent(nodes.rank());
+  nodes.getCoords(coords);
+  for (idx_t i = 0; i < nodes.rank(); i++)
+    extent[i] = max(coords(i, ALL)) - min(coords(i, ALL));
+  if (norm2(extent) > 0.)
+    maxDisp_ = DIVERGED * norm2(extent);
+
   return OK;
 }
 
@@ -400,6 +412,7 @@ bool ExplicitModule::commit(const Properties &globdat)
 
   if (accept)
   {
+    checkDiverged_(globdat);
     params.clear();
     evalCommittedForce_(globdat);
     // contact limit: at once down with the contacts of this force evaluation, slowly up again, since a step that
@@ -1009,6 +1022,31 @@ void ExplicitModule::warnAboveCrit_(const String &scheme) const
   if (critDtime_ > 0. && dtime_ > critDtime_ && (cflFactor_ > 0. || minDtime_ >= maxDtime_))
     jem::System::warn() << myName_ << " : time step " << dtime_ << " is above the critical " << scheme << " step "
                         << critDtime_ << " (from the frequency of the rods): unstable\n";
+}
+
+//-----------------------------------------------------------------------
+//   checkDiverged_
+//-----------------------------------------------------------------------
+
+void ExplicitModule::checkDiverged_(const Properties &globdat) const
+{
+  Vector disp;
+  StateVector::get(disp, dofs_, globdat);
+
+  for (idx_t idof = 0; idof < disp.size(); idof++)
+  {
+    const bool isRot = idof < isRotDof_.size() && isRotDof_[idof];
+
+    // also true for NaN
+    if (!(jem::numeric::abs(disp[idof]) <= (isRot ? std::numeric_limits<double>::max() : maxDisp_)))
+    {
+      double time;
+      globdat.get(time, Globdat::TIME);
+      throw jem::ArithmeticException(getContext(), String("the run has diverged: ") + (isRot ? "rotation " : "displacement ") +
+                                                       String(disp[idof]) + " at t = " + String(time) +
+                                                       ", the size of the model is " + String(maxDisp_ / DIVERGED));
+    }
+  }
 }
 
 //-----------------------------------------------------------------------

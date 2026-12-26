@@ -26,6 +26,7 @@
 #include <jive/app/ModuleFactory.h>
 #include <jive/fem/ElementGroup.h>
 #include <jive/fem/ElementSet.h>
+#include <jive/fem/NodeSet.h>
 #include <jive/implict/Names.h>
 #include <jive/implict/SolverInfo.h>
 #include <jive/implict/SolverModule.h>
@@ -62,6 +63,7 @@ using jive::algebra::FlexMatrixBuilder;
 using jive::app::Module;
 using jive::fem::ElementGroup;
 using jive::fem::ElementSet;
+using jive::fem::NodeSet;
 using jive::implict::newSolverParams;
 using jive::implict::SolverInfo;
 using jive::implict::SolverModule;
@@ -119,6 +121,7 @@ class ExplicitModule : public SolverModule
   static const double CFL_DEFAULT; ///< Default cflFactor
   static const double CONTACT_FACTOR; ///< Largest step in contact as a fraction of 2 / omega_contact
   static const double CONTACT_GROWTH; ///< Largest growth per step of the step limited by contact
+  static const double DIVERGED; ///< A displacement above this multiple of the model size stops the run
   /// @}
 
   /// @brief Initialize the module
@@ -216,6 +219,10 @@ class ExplicitModule : public SolverModule
 
   /// @brief Rebuild the rotational DOF mask from rdofs_
   void updRotMask_();
+
+  /// @brief Stop a diverged run: a displacement is not finite or above maxDisp_, or a rotation is not finite
+  /// @param[in] globdat  Global data container
+  void checkDiverged_(const Properties &globdat) const;
 
   /// @brief Compute and log the highest element frequency of the rods (omegaMax_)
   /// @details Once at the start, from the undeformed rods. Springs and added masses are ignored; contact is added
@@ -370,6 +377,7 @@ class ExplicitModule : public SolverModule
   double omegaMax_;    ///< Highest element frequency of the rods (logMaxFrequency_), 0 if there is none
   double contactDtime_; ///< Step allowed by contact, infinity before the first one
   bool contactWarned_;  ///< minDTime held the contact step back (warned)
+  double maxDisp_;      ///< Largest displacement of a run that has not diverged
   /// @}
 
   /// @name Integration parameters

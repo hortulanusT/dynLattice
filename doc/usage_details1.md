@@ -73,6 +73,8 @@ Two things to watch in runs with contact:
 - `loadIncr` and `dispIncr` add a fixed amount every time step, not per second. Since contact shortens the step, a load or displacement ramped this way grows faster while rods touch.
 - `minDTime` also holds in contact. If a contact needs a shorter step than that, the run can become unstable; a warning says so the first time. Keep `minDTime` well below the free time step or leave it out.
 
+An explicit run stops with an error if it has diverged, i.e. if a displacement is not finite or larger than \f$10^6\f$ times the size of the model.
+
 **Adaptive integrators.** `"MilneDevice"` and `"EmbeddedRK"` (with `kind = "ode23"` or `"ode45"`) adjust the time step during the run, starting from `deltaTime`, so that the estimated error stays below `precision`. Displacement errors are measured relative to `lengthScale` (default \f$10^{-3}\f$ m); rotation errors are first converted into displacements with the length `rotationScale` (default: equal to `lengthScale`). The time step also stays at or below `cflFactor` times the stability limit of the scheme, contact included.
 
 **Mass matrix.** By default the translational mass is *lumped*: each node gets its share of the mass of the adjacent elements, so that the accelerations can be computed node by node, which is fast. `Solver.integrator.mass = "consistent";` uses the consistent mass matrix instead. Short waves travel slower than the exact wave speed with the lumped mass, and faster with the consistent mass; the difference vanishes as the mesh is refined.
