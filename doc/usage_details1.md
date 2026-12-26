@@ -8,7 +8,7 @@
 | `Solver.modules = [ "integrator" ];` | defines the modules, that make up the solver. In our case it is only one, called `integrator`. |
 | `Solver.integrator.type = "LeapFrog";` | use the explicit central difference (velocity Verlet) integrator, LeapFrogModule (the name must match the one declared in the [ModuleFactory](https://jive-manual.dynaflow.com/classjive_1_1app_1_1ModuleFactory.html)). It chooses a stable time step itself, see \ref integratordefaults |
 | `Solver.integrator.dofs_SO3 = [ "rx", "ry", "rz" ];` | rotation dofs, updated with the exponential map (on SO(3)). Default: the rotation dofs of the rod model; a different list is an error |
-| `Solver.integrator.updateWhen = false;` | keep the mass matrix of the first step (default: rebuilt every step, so that the rotational inertia follows the rotations); same results here, faster |
+| `Solver.integrator.updateWhen = false;` | keep the mass matrix of the first step (default: rebuilt every step, so that the rotational inertia follows the rotations); same results in 2D, faster; keep the default in 3D |
 | **Material Properties** | |
 | `params.rod_details.material.type = "ElasticRod";` | define the type of the material to be ElasticRodMaterial |
 | `params.rod_details.material.cross_section = "square";` | define the rod to be of square cross-section |

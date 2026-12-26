@@ -39,7 +39,10 @@ Please also read the [rules for contributors and coding agents](AGENTS.md). They
   - `PascalCase` for classes and types
   - `camelCase` for functions and variables
   - `camelCase_` for private/protected functions and variables
-  - `UPPER_CASE` for constants
+  - `UPPER_CASE` for constants and enum values (enums are unscoped)
+- Argument lists put outputs before inputs
+- Comments are short and plain, with about one literature reference per feature
+- Python has 2-space indent
 - C++ is formatted using `clang-format` (see also `.clang-format`)
 - Document public interfaces with [Doxygen](https://doxygen.nl/) style comments
   - Use `///` (and `///<` for trailing member documentation)

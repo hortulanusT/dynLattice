@@ -28,6 +28,8 @@ make contact-tests      # Contact mechanics
 make integrator-tests   # Explicit integrators
 ```
 
+RUN THROUGH in a test result marks a known deviation that is reported, not judged.
+
 # Test Structure
 
 Each test category follows a consistent structure:

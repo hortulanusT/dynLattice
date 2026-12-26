@@ -29,7 +29,6 @@ dynLattice is a small scientific community code, maintained by computational sci
 - `make` uses all cores; for fewer add e.g. `MAKEFLAGS=--jobs=6`.
 - Header dependencies are not tracked: outside `make check`, run `make clean` after changing a header. After a failed build the old program is still in `bin/`.
 - After changing an integrator run in `tests/testing.mk`, delete its CSV file: make does not notice the change.
-- RUN THROUGH in a test result marks a known deviation that is reported, not judged.
 
 ## JEM/JIVE
 
@@ -42,7 +41,5 @@ dynLattice is a small scientific community code, maintained by computational sci
 
 ## Code
 
-- Argument lists put outputs before inputs. Enums are unscoped, with upper-case values. Python has 2-space indent.
-- Comments are short and plain, with about one literature reference per feature.
 - Constraints that are applied again in every step use `jive_helpers::setDofValue` / `linkDofs`.
 - Code that runs per element and step does not allocate memory: see the notes in `src/utils/helpers.h`.

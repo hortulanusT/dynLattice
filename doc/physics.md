@@ -3,14 +3,13 @@
 Design decisions that can look like mistakes in the code. Defaults and input options are explained in \ref integratordefaults and \ref contactstiffness.
 
 # Rotations
-- Rotations live on SO(3): updates are multiplicative (exponential map), never component-wise additions. The explicit integrators keep the rotation vectors continuous beyond |φ| = π (in 3D a vector near 2π whose axis changes can still jump). Rotation vectors of other codes can jump at π; `logMat` is robust up to π.
+- Rotations live on SO(3): updates are multiplicative (exponential map), never component-wise additions. The explicit integrators keep the rotation vectors continuous beyond |φ| = π (in 3D a vector near 2π whose axis changes can still jump). `logMat` is robust up to π.
 - Static runs are the exception: they add the rotation dofs, and T(θ) is singular at |θ| = 2π. So the state vector holds the total rotation, while Λ and T(θ) use θ minus a shift of whole turns per node (`SpecialCosseratRodModel::updateRotShift_`, `SolverNames::ROT_SHIFT`), updated between load steps. Anything that turns a static rotation dof into a rotation must subtract the shift.
 - Prescribed rotation values are components of the total vector, not rotations about an axis.
 
 # Rod element
-- `Line3D` interpolates, `SpecialCosseratRodModel` holds the rod theory (strains, Xi, tangent), the rod materials hold the constitutive law.
-- The element is the Petrov–Galerkin element of [Jelenić, Crisfield (1999)](https://doi.org/10.1016/S0045-7825(98)00249-7): internal force with the shape functions as test functions (`getXi_`, Eq. 4.3), tangent along the generalised shape functions (`getXiTilde_`, Eq. 4.7) times T(θ). `jive_helpers::expTangent` is the inverse of their T (Eqs. 2.4-2.5).
-- By design the internal force in 3D is not exactly the gradient of the energy. So the energy is not conserved exactly (error of second order in the element size).
+- The element is the Petrov–Galerkin element of [Jelenić, Crisfield (1999)](https://doi.org/10.1016/S0045-7825(98)00249-7): internal force and tangent use different shape functions. The equations are in the class description of `SpecialCosseratRodModel`.
+- By design the internal force in 3D is not exactly the gradient of the energy, so the energy is not conserved exactly: see Test 1 in \ref integratorbenchmarks.
 
 # Mass
 - The rotational inertia is lumped per node, also with the consistent mass.
@@ -24,4 +23,3 @@ Design decisions that can look like mistakes in the code. Defaults and input opt
 
 # Contact
 - There is one penalty per contact pair, not scaled with the element length.
-- `JointContact` is deprecated: `RodContact` also covers the joints.
