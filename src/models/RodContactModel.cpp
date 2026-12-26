@@ -271,118 +271,131 @@ bool RodContactModel::takeAction
   }
 
   if (action == Actions::GET_TABLE)
-  {
-    Ref<XTable> table;
-    Vector weights;
-    String name;
-    // Get the action-specific parameters.
-    params.get(table, ActionParams::TABLE);
-    params.get(weights, ActionParams::TABLE_WEIGHTS);
-    params.get(name, ActionParams::TABLE_NAME);
-
-    // the penalty energy per node of the last force evaluation; the rod model adds the strain energy to potentialEnergy
-    if (name == "contactEnergy" || name == "potentialEnergy")
-    {
-      if (table->getRowItems() != allNodes_.getData())
-        return false;
-
-      const idx_t jCol = table->addColumn(name);
-
-      for (idx_t inode = 0; inode < nodeEnergy_.size(); inode++)
-        table->addValue(inode, jCol, nodeEnergy_[inode]);
-
-      // energies are sums over the nodes (no averaging), as in the rod model; the ParaViewModule multiplies by the weights
-      weights = 1.;
-
-      return true;
-    }
-
-    IdxVector jtypes(3);
-
-    if (name == "F_contact")
-    {
-      jtypes = table->addColumns(dofs_->getTypeNames()[SpecialCosseratRodModel::TRANS_PART]);
-    }
-    else if (name == "M_contact")
-    {
-      jtypes = table->addColumns(dofs_->getTypeNames()[SpecialCosseratRodModel::ROT_PART]);
-    }
-    else
-    {
-      return false;
-    }
-
-    // Get the current displacements.
-    Vector disp;
-    StateVector::get(disp, dofs_, globdat);
-
-    // Compute the contact effects
-    Vector fint(disp.size());
-    fint = 0.;
-
-    if (contactsA_.toArray().size() != 0) // skip the computation if no actual contact possible
-    {
-      // the energy of this evaluation is not stored (it would count twice at COMMIT)
-      double energy = 0.;
-      double viscPower = 0.;
-      Vector nodeEnergy(allNodes_.size());
-      Vector nodeStiff(allNodes_.size());
-      computeContacts_(energy, viscPower, nodeEnergy, nodeStiff, nullptr, fint, contactsA_.toArray(), contactsB_.toArray(), disp, globdat);
-    }
-
-    // Add the contact forces to the table
-    IdxVector jdofs(jtypes.size());
-
-    // iterate through the nodes
-    for (idx_t inode : IdxVector(jem::iarray(allNodes_.size())))
-    {
-      dofs_->getDofIndices(jdofs, inode, jtypes);
-      table->addRowValues(inode, jtypes, Vector(fint[jdofs]));
-    }
-
-    weights = -1.;
-
-    return true;
-  }
+    return getTable_(params, globdat);
 
   if (action == Actions::COMMIT)
   {
-    // the last force evaluation was made at the committed state (see ExplicitModule::commit)
-#ifndef NDEBUG
-    Vector disp;
-    StateVector::get(disp, dofs_, globdat);
-
-    if (energyDisp_.size() > 0)
-    {
-      JEM_ASSERT2(disp.size() == energyDisp_.size(), "contact energy: state of the last force evaluation differs in size");
-      for (idx_t i = 0; i < disp.size(); i++)
-        JEM_ASSERT2(jem::numeric::abs(disp[i] - energyDisp_[i]) <= 0., "contact energy is not the one of the committed state"); // bit-identical
-    }
-#endif
-
-    Properties vars = Globdat::getVariables(globdat);
-    double E_contact = 0.;
-    double E_pot = 0.;
-    double E_visc = 0.;
-    double E_contactVisc = 0.;
-
-    viscEnergy_ += jive_helpers::getStepEnergy(oldViscPower_, viscPower_, globdat);
-    oldViscPower_ = viscPower_;
-    vars.find(E_visc, "viscousEnergy");
-    vars.find(E_contactVisc, "contactDissipation");
-    vars.set("viscousEnergy", E_visc + viscEnergy_);
-    vars.set("contactDissipation", E_contactVisc + viscEnergy_);
-
-    vars.find(E_contact, "contactEnergy");
-    vars.find(E_pot, "potentialEnergy");
-
-    vars.set("contactEnergy", E_contact + contactEnergy_);
-    vars.set("potentialEnergy", E_pot + contactEnergy_);
-
+    commit_(globdat);
     return true;
   }
 
   return false;
+}
+
+//-----------------------------------------------------------------------
+//   getTable_
+//-----------------------------------------------------------------------
+bool RodContactModel::getTable_(const Properties &params, const Properties &globdat)
+{
+  Ref<XTable> table;
+  Vector weights;
+  String name;
+  // Get the action-specific parameters.
+  params.get(table, ActionParams::TABLE);
+  params.get(weights, ActionParams::TABLE_WEIGHTS);
+  params.get(name, ActionParams::TABLE_NAME);
+
+  // the penalty energy per node of the last force evaluation; the rod model adds the strain energy to potentialEnergy
+  if (name == "contactEnergy" || name == "potentialEnergy")
+  {
+    if (table->getRowItems() != allNodes_.getData())
+      return false;
+
+    const idx_t jCol = table->addColumn(name);
+
+    for (idx_t inode = 0; inode < nodeEnergy_.size(); inode++)
+      table->addValue(inode, jCol, nodeEnergy_[inode]);
+
+    // energies are sums over the nodes (no averaging), as in the rod model; the ParaViewModule multiplies by the weights
+    weights = 1.;
+
+    return true;
+  }
+
+  IdxVector jtypes(3);
+
+  if (name == "F_contact")
+  {
+    jtypes = table->addColumns(dofs_->getTypeNames()[SpecialCosseratRodModel::TRANS_PART]);
+  }
+  else if (name == "M_contact")
+  {
+    jtypes = table->addColumns(dofs_->getTypeNames()[SpecialCosseratRodModel::ROT_PART]);
+  }
+  else
+  {
+    return false;
+  }
+
+  // Get the current displacements.
+  Vector disp;
+  StateVector::get(disp, dofs_, globdat);
+
+  // Compute the contact effects
+  Vector fint(disp.size());
+  fint = 0.;
+
+  if (contactsA_.toArray().size() != 0) // skip the computation if no actual contact possible
+  {
+    // the energy of this evaluation is not stored (it would count twice at COMMIT)
+    double energy = 0.;
+    double viscPower = 0.;
+    Vector nodeEnergy(allNodes_.size());
+    Vector nodeStiff(allNodes_.size());
+    computeContacts_(energy, viscPower, nodeEnergy, nodeStiff, nullptr, fint, contactsA_.toArray(), contactsB_.toArray(), disp, globdat);
+  }
+
+  // Add the contact forces to the table
+  IdxVector jdofs(jtypes.size());
+
+  // iterate through the nodes
+  for (idx_t inode : IdxVector(jem::iarray(allNodes_.size())))
+  {
+    dofs_->getDofIndices(jdofs, inode, jtypes);
+    table->addRowValues(inode, jtypes, Vector(fint[jdofs]));
+  }
+
+  weights = -1.;
+
+  return true;
+}
+
+//-----------------------------------------------------------------------
+//   commit_
+//-----------------------------------------------------------------------
+void RodContactModel::commit_(const Properties &globdat)
+{
+  // the last force evaluation was made at the committed state (see ExplicitModule::commit)
+#ifndef NDEBUG
+  Vector disp;
+  StateVector::get(disp, dofs_, globdat);
+
+  if (energyDisp_.size() > 0)
+  {
+    JEM_ASSERT2(disp.size() == energyDisp_.size(), "contact energy: state of the last force evaluation differs in size");
+    for (idx_t i = 0; i < disp.size(); i++)
+      JEM_ASSERT2(jem::numeric::abs(disp[i] - energyDisp_[i]) <= 0., "contact energy is not the one of the committed state"); // bit-identical
+  }
+#endif
+
+  Properties vars = Globdat::getVariables(globdat);
+  double E_contact = 0.;
+  double E_pot = 0.;
+  double E_visc = 0.;
+  double E_contactVisc = 0.;
+
+  viscEnergy_ += jive_helpers::getStepEnergy(oldViscPower_, viscPower_, globdat);
+  oldViscPower_ = viscPower_;
+  vars.find(E_visc, "viscousEnergy");
+  vars.find(E_contactVisc, "contactDissipation");
+  vars.set("viscousEnergy", E_visc + viscEnergy_);
+  vars.set("contactDissipation", E_contactVisc + viscEnergy_);
+
+  vars.find(E_contact, "contactEnergy");
+  vars.find(E_pot, "potentialEnergy");
+
+  vars.set("contactEnergy", E_contact + contactEnergy_);
+  vars.set("potentialEnergy", E_pot + contactEnergy_);
 }
 
 //-----------------------------------------------------------------------
@@ -458,10 +471,8 @@ void RodContactModel::getElementBoxes_
   const idx_t nodeCount = shape_->nodeCount();
   const idx_t globalRank = shape_->globalRank();
 
-  if (!nodeDofsValid_)
-    updNodeDofs_();
-
   IdxVector nodes(nodeCount);
+  IdxMatrix dofs(globalRank, nodeCount);
   Matrix poss(globalRank, nodeCount);
 
   elemBoxes.resize(2 * globalRank, allElems_.size());
@@ -471,11 +482,7 @@ void RodContactModel::getElementBoxes_
   {
     for (idx_t iElem : rodList_[iRod].getIndices())
     {
-      allElems_.getElemNodes(nodes, iElem);
-      allNodes_.getSomeCoords(poss, nodes);
-      for (idx_t inode = 0; inode < nodeCount; inode++)
-        for (idx_t idof = 0; idof < globalRank; idof++)
-          poss(idof, inode) += disp[nodeDofs_(idof, nodes[inode])];
+      getElemPositions_(nodes, dofs, poss, iElem, disp);
 
       for (idx_t idof = 0; idof < globalRank; idof++)
       {
@@ -484,6 +491,30 @@ void RodContactModel::getElementBoxes_
       }
     }
   }
+}
+
+//-----------------------------------------------------------------------
+//   getElemPositions_
+//-----------------------------------------------------------------------
+void RodContactModel::getElemPositions_
+
+    (const IdxVector &nodes,
+     const IdxMatrix &dofs,
+     const Matrix &poss,
+     const idx_t iElem,
+     const Vector &disp) const
+{
+  if (!nodeDofsValid_)
+    updNodeDofs_();
+
+  allElems_.getElemNodes(nodes, iElem);
+  allNodes_.getSomeCoords(poss, nodes);
+  for (idx_t inode = 0; inode < nodes.size(); inode++)
+    for (idx_t idof = 0; idof < poss.size(0); idof++)
+    {
+      dofs(idof, inode) = nodeDofs_(idof, nodes[inode]);
+      poss(idof, inode) += disp[dofs(idof, inode)];
+    }
 }
 
 //-----------------------------------------------------------------------
@@ -639,33 +670,11 @@ void RodContactModel::computeContacts_
     nodeStiff[nodes[1]] += (1. + u) * k;
   };
 
-  // damping: a dashpot c = 2 xi sqrt(k m) next to the spring k, with 1 / m = sum of h_i^2 / m_i over the nodes. The pair
-  // never pulls (Schwager, Poeschel 2007): F = max(0, k g + c dg/dt) with the overlap g. The force f of the spring is
-  // k g h, so it is scaled. Returns the power lost. Only for the explicit integrators, which give velocity and masses.
+  // damping only with the explicit integrators, which give velocity and masses
   Vector velo;
   Vector invMass;
   const bool damped = damping_ > 0. && StateVector::find(velo, jive::model::STATE1, dofs_, globdat) &&
                       globdat.find(invMass, SolverNames::INVERSE_MASS) && invMass.size() == velo.size();
-  const auto addDamping = [&](const Vector &f, const IdxVector &dofs, const double k, const double e)
-  {
-    const double spring = sqrt(2. * k * e); // k g
-    if (!damped || spring <= 0.)
-      return 0.;
-
-    double rate = 0.;
-    double massSum = 0.;
-    for (idx_t i = 0; i < f.size(); i++)
-    {
-      rate += f[i] / spring * velo[dofs[i]];
-      massSum += f[i] / spring * f[i] / spring * invMass[dofs[i]];
-    }
-    if (massSum <= 0.)
-      return 0.;
-
-    const double dashpot = jem::max(-spring, 2. * damping_ * sqrt(k / massSum) * rate);
-    f *= 1. + dashpot / spring;
-    return dashpot * rate;
-  };
 
   if (verbose_)
   {
@@ -684,18 +693,40 @@ void RodContactModel::computeContacts_
   IdxMatrix dofsA(globalRank, nodeCount);
   IdxMatrix dofsB(globalRank, nodeCount);
 
-  if (!nodeDofsValid_)
-    updNodeDofs_();
-
   double uA = 0; // local coordinates
   double uB = 0;
 
-  // segment-to-segment contact: forces and stiffness (only if wanted) of the four nodes
+  // segment-to-segment contact between the points uA and uB of the current elements: forces and stiffness (only if
+  // wanted) of the four nodes; false if they do not touch
   IdxVector dofsAB(2 * nodeCount * globalRank);
   Vector f_contrib(2 * nodeCount * globalRank);
   Matrix k_contrib;
   if (mbld)
     k_contrib.resize(2 * nodeCount * globalRank, 2 * nodeCount * globalRank);
+  const auto addSegmentContact = [&]()
+  {
+    f_contrib = 0.;
+    k_contrib = 0.;
+    if (!computeSTS_(termEnergy, f_contrib, k_contrib, possA, possB, uA, uB))
+      return false;
+
+    energy += termEnergy;
+    shareToRod(nodesA, uA, termEnergy);
+    shareToRod(nodesB, uB, termEnergy);
+    addStiffness(nodesA, uA, penaltySTS_);
+    addStiffness(nodesB, uB, penaltySTS_);
+
+    dofsAB[SliceFromTo(0 * globalRank, 1 * globalRank)] = dofsA[0];
+    dofsAB[SliceFromTo(1 * globalRank, 2 * globalRank)] = dofsA[1];
+    dofsAB[SliceFromTo(2 * globalRank, 3 * globalRank)] = dofsB[0];
+    dofsAB[SliceFromTo(3 * globalRank, 4 * globalRank)] = dofsB[1];
+    if (damped)
+      viscPower += addDamping_(f_contrib, dofsAB, penaltySTS_, termEnergy, velo, invMass);
+    fint[dofsAB] += f_contrib;
+    if (mbld)
+      mbld->addBlock(dofsAB, dofsAB, k_contrib);
+    return true;
+  };
 
   ArrayBuffer<idx_t> closedA; // elements of the closed contacts
   ArrayBuffer<idx_t> closedB;
@@ -727,7 +758,8 @@ void RodContactModel::computeContacts_
     dofsNode[SliceFromTo(0 * globalRank, 1 * globalRank)] = dofsS;
     dofsNode[SliceFromTo(1 * globalRank, 2 * globalRank)] = dofsM[0];
     dofsNode[SliceFromTo(2 * globalRank, 3 * globalRank)] = dofsM[1];
-    viscPower += factor * addDamping(f_node, dofsNode, penaltyNTS_, termEnergy);
+    if (damped)
+      viscPower += factor * addDamping_(f_node, dofsNode, penaltyNTS_, termEnergy, velo, invMass);
     f_node *= factor;
     k_node *= factor;
     fint[dofsNode] += f_node;
@@ -745,17 +777,8 @@ void RodContactModel::computeContacts_
       continue;
     }
 
-    allElems_.getElemNodes(nodesA, elementsA[iContact]);
-    allNodes_.getSomeCoords(possA, nodesA);
-    allElems_.getElemNodes(nodesB, elementsB[iContact]);
-    allNodes_.getSomeCoords(possB, nodesB);
-    for (idx_t iNode = 0; iNode < nodeCount; iNode++)
-    {
-      dofsA[iNode] = nodeDofs_[nodesA[iNode]];
-      possA[iNode] += disp[dofsA[iNode]];
-      dofsB[iNode] = nodeDofs_[nodesB[iNode]];
-      possB[iNode] += disp[dofsB[iNode]];
-    }
+    getElemPositions_(nodesA, dofsA, possA, elementsA[iContact], disp);
+    getElemPositions_(nodesB, dofsB, possB, elementsB[iContact], disp);
 
     findClosestPoints_(uA, uB, possA, possB);
 
@@ -763,49 +786,23 @@ void RodContactModel::computeContacts_
       jem::System::debug(myName_) << " > > Contact detection between elements " << elementsA[iContact] << " and " << elementsB[iContact]
                                   << " at local coordinates " << uA << " and " << uB << "\n     ==} ";
 
-    if (jem::numeric::abs(uA) < 1. && jem::numeric::abs(uB) < 1.) // inside both elements
-    {
-      f_contrib = 0.;
-      k_contrib = 0.;
-
-      const bool closed = computeSTS_(termEnergy, f_contrib, k_contrib, possA, possB, uA, uB);
-
-      if (verbose_)
-        jem::System::debug(myName_) << (closed ? "STS contact FOUND\n" : "STS contact not found\n");
-
-      if (!closed)
-        continue;
-
-      energy += termEnergy;
-      shareToRod(nodesA, uA, termEnergy);
-      shareToRod(nodesB, uB, termEnergy);
-      addStiffness(nodesA, uA, penaltySTS_);
-      addStiffness(nodesB, uB, penaltySTS_);
-
-      dofsAB[SliceFromTo(0 * globalRank, 1 * globalRank)] = dofsA[0];
-      dofsAB[SliceFromTo(1 * globalRank, 2 * globalRank)] = dofsA[1];
-      dofsAB[SliceFromTo(2 * globalRank, 3 * globalRank)] = dofsB[0];
-      dofsAB[SliceFromTo(3 * globalRank, 4 * globalRank)] = dofsB[1];
-
-      viscPower += addDamping(f_contrib, dofsAB, penaltySTS_, termEnergy);
-      fint[dofsAB] += f_contrib;
-      if (mbld)
-        mbld->addBlock(dofsAB, dofsAB, k_contrib);
-    }
+    const bool inside = jem::numeric::abs(uA) < 1. && jem::numeric::abs(uB) < 1.; // inside both elements
+    bool closed;
+    if (inside)
+      closed = addSegmentContact();
     else // an end of one element is closest to the other: node-to-segment contact (possibly end to end)
     {
       const bool endOfA = jem::numeric::abs(uA) >= 1.;
       const idx_t iNode = (endOfA ? uA : uB) < 0. ? 0 : 1;
 
-      const bool closed = endOfA ? addNodeContact(1., nodesA[iNode], possA[iNode], dofsA[iNode], nodesB, possB, dofsB, uB)
-                                 : addNodeContact(1., nodesB[iNode], possB[iNode], dofsB[iNode], nodesA, possA, dofsA, uA);
-
-      if (verbose_)
-        jem::System::debug(myName_) << (closed ? "NTS contact FOUND\n" : "NTS contact not found\n");
-
-      if (!closed)
-        continue;
+      closed = endOfA ? addNodeContact(1., nodesA[iNode], possA[iNode], dofsA[iNode], nodesB, possB, dofsB, uB)
+                      : addNodeContact(1., nodesB[iNode], possB[iNode], dofsB[iNode], nodesA, possA, dofsA, uA);
     }
+
+    if (verbose_)
+      jem::System::debug(myName_) << (inside ? "STS" : "NTS") << (closed ? " contact FOUND\n" : " contact not found\n");
+    if (!closed)
+      continue;
 
     // Joint correction. At a node inside a rod, both elements find the contact at that node: 2 springs. At a joint of
     // n elements all n find it. So each element pair subtracts (n - 2) / n of the node's spring, and a joint is no
@@ -818,14 +815,10 @@ void RodContactModel::computeContacts_
 
     for (idx_t iA = 0; iA < nodeCount; iA++)
       if (shareA[iA] > 0.)
-      {
         addNodeContact(-shareA[iA], nodesA[iA], possA[iA], dofsA[iA], nodesB, possB, dofsB, getClosestPoint_(possA[iA], possB));
-      }
     for (idx_t iB = 0; iB < nodeCount; iB++)
       if (shareB[iB] > 0.)
-      {
         addNodeContact(-shareB[iB], nodesB[iB], possB[iB], dofsB[iB], nodesA, possA, dofsA, getClosestPoint_(possB[iB], possA));
-      }
     // the contact between two joint nodes was subtracted twice (from each node): add it back
     for (idx_t iA = 0; iA < nodeCount; iA++)
       for (idx_t iB = 0; iB < nodeCount; iB++)
@@ -843,6 +836,37 @@ void RodContactModel::computeContacts_
 
   if (verbose_)
     jem::System::debug(myName_) << " > > > > Done computing contacts\n";
+}
+
+//-----------------------------------------------------------------------
+//   addDamping_
+//-----------------------------------------------------------------------
+double RodContactModel::addDamping_
+
+    (const Vector &f,
+     const IdxVector &dofs,
+     const double k,
+     const double e,
+     const Vector &velo,
+     const Vector &invMass) const
+{
+  const double spring = sqrt(2. * k * e); // k g
+  if (spring <= 0.)
+    return 0.;
+
+  double rate = 0.;
+  double massSum = 0.;
+  for (idx_t i = 0; i < f.size(); i++)
+  {
+    rate += f[i] / spring * velo[dofs[i]];
+    massSum += f[i] / spring * f[i] / spring * invMass[dofs[i]];
+  }
+  if (massSum <= 0.)
+    return 0.;
+
+  const double dashpot = jem::max(-spring, 2. * damping_ * sqrt(k / massSum) * rate);
+  f *= 1. + dashpot / spring;
+  return dashpot * rate;
 }
 
 //-----------------------------------------------------------------------
@@ -882,19 +906,8 @@ void RodContactModel::computeBlacklist_
 
   for (idx_t iContact = 0; iContact < elementsA.size(); iContact++)
   {
-    allElems_.getElemNodes(nodesA, elementsA[iContact]);
-    allNodes_.getSomeCoords(possA, nodesA);
-    allElems_.getElemNodes(nodesB, elementsB[iContact]);
-    allNodes_.getSomeCoords(possB, nodesB);
-
-    for (idx_t iNode = 0; iNode < nodeCount; iNode++)
-    {
-      dofs_->getDofIndices(dofsA[iNode], nodesA[iNode], IdxVector({0, 1, 2}));
-      possA[iNode] += disp[dofsA[iNode]];
-      dofs_->getDofIndices(dofsB[iNode], nodesB[iNode], IdxVector({0, 1, 2}));
-      possB[iNode] += disp[dofsB[iNode]];
-    }
-
+    getElemPositions_(nodesA, dofsA, possA, elementsA[iContact], disp);
+    getElemPositions_(nodesB, dofsB, possB, elementsB[iContact], disp);
     findClosestPoints_(uA, uB, possA, possB);
 
     if (verbose_)
