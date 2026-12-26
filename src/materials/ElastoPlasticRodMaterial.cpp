@@ -158,8 +158,6 @@ void ElastoPlasticRodMaterial::configure(const Properties &props, const Properti
 
   energyDiss_.resize(ipCount, elemCount);
   energyDiss_ = 0.;
-  energyHardPot_.resize(ipCount, elemCount);
-  energyHardPot_ = 0.;
 
   String yieldTypeName;
   if (myProps.find(yieldTypeName, YIELD_TYPE_PROP))
@@ -509,18 +507,14 @@ void ElastoPlasticRodMaterial::applyDeform()
 {
   Vector currElastStrain(currStrains_.size(0));
   Vector currStress(currStrains_.size(0));
-  Vector currHardParams(currHardParams_.size(0));
 
   for (idx_t ielem = 0; ielem < currStrains_.size(2); ielem++)
   {
     for (idx_t ip = 0; ip < currStrains_.size(1); ip++)
     {
       currElastStrain = currStrains_(ALL, ip, ielem) - currPlastStrains_(ALL, ip, ielem);
-      currHardParams = currHardParams_(ALL, ip, ielem);
-      getMaterialStiff(stiffWork_, ielem, ip); // stiffer in the edge elements
-      currStress = matvec_.matmul(stiffWork_, currElastStrain);
+      calcElasticStress_(currStress, currElastStrain, ielem, ip);
 
-      energyHardPot_(ip, ielem) = 0.5 * dotProduct(currHardParams, matmul(materialH_, currHardParams));
       energyPot_(ip, ielem) = 0.5 * dotProduct(currElastStrain, currStress);
 
       WARN_ASSERT2(currDeltaFlow_(ip, ielem) >= 0., "Negative plastic multiplier");
@@ -605,7 +599,9 @@ double ElastoPlasticRodMaterial::getPotentialEnergy(const idx_t &ielem, const id
 
 double ElastoPlasticRodMaterial::getHardeningPotential(const idx_t &ielem, const idx_t &ip) const
 {
-  return energyHardPot_(ip, ielem);
+  // of the last converged step, as the other energies
+  const Vector hardParams = oldHardParams_(ALL, ip, ielem);
+  return 0.5 * dotProduct(hardParams, matmul(materialH_, hardParams));
 }
 
 Ref<Material> ElastoPlasticRodMaterial::makeNew

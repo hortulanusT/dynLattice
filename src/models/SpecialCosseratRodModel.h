@@ -414,6 +414,10 @@ class SpecialCosseratRodModel : public Model
   /// @brief Mark the cached dof indices as outdated (DofSpace changed)
   void invalidateNodeDofs_();
 
+  /// @brief Rotations of all nodes of this rod, to be called before getDisplacments_
+  /// @param[in] disp  Displacement vector
+  void updNodeRotations_(const Vector &disp) const;
+
   /// @brief Format the displacements nicely
   /// @param[out] nodePhi_0  Node positions, 3 x nodeCount
   /// @param[out] nodeU  Node displacements, 3 x nodeCount
@@ -431,14 +435,13 @@ class SpecialCosseratRodModel : public Model
   void checkTwist_(const Properties &globdat);
 
   /// @brief Calculate the potential and dissipated energy of the rod in a single pass
+  /// @details The energies are read from the material, which stored them in applyDeform()
   /// @param[out] E_pot  Potential energy value (output)
   /// @param[out] E_diss  Dissipated energy value (output)
   /// @param[out] viscPower  Power lost in the damping (output)
-  /// @param[in] disp  Displacement vector (unused: the energies are read from the material, which stored them in applyDeform())
   void getEnergies_(double &E_pot,
                     double &E_diss,
-                    double &viscPower,
-                    const Vector &disp) const;
+                    double &viscPower) const;
 
   /// @brief Calculate the strain energy and fill table
   /// @param[out] energy_table  Output energy table
@@ -477,6 +480,7 @@ class SpecialCosseratRodModel : public Model
 
   mutable IdxMatrix nodeDofs_;   ///< Cached dof indices (jtypes_ x rod nodes)
   mutable bool nodeDofsValid_;   ///< False after the DofSpace changed
+  mutable Cubix nodeLambda_;     ///< Current node rotations (updNodeRotations_), 3 x 3 x rod nodes
 
 #ifndef NDEBUG
   mutable bool energiesStored_ = false; ///< Debug only: true between applyDeform() and the next assemble_/cancel

@@ -213,6 +213,5 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   Matrix currDeltaFlow_;    ///< Current plastic flow increment
   Matrix currDissipation_;  ///< Current dissipated energy increment (trapezoid over every sub-increment)
   Matrix energyDiss_;    ///< Dissipated energy storage
-  Matrix energyHardPot_; ///< Hardening potential energy storage
   /// @}
 };

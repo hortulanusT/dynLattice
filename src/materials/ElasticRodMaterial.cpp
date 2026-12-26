@@ -525,13 +525,14 @@ void ElasticRodMaterial::getTable(XTable &, const Vector &, const String &name, 
 
 void ElasticRodMaterial::applyDeform()
 {
+  Vector stress(currStrains_.size(0));
 
   for (idx_t ielem = 0; ielem < currStrains_.size(2); ielem++)
   {
     for (idx_t ip = 0; ip < currStrains_.size(1); ip++)
     {
-      getMaterialStiff(stiffWork_, ielem, ip);
-      energyPot_(ip, ielem) = 0.5 * dotProduct(currStrains_(ALL, ip, ielem), matvec_.matmul(stiffWork_, currStrains_(ALL, ip, ielem)));
+      calcElasticStress_(stress, currStrains_(ALL, ip, ielem), ielem, ip);
+      energyPot_(ip, ielem) = 0.5 * dotProduct(currStrains_(ALL, ip, ielem), stress);
     }
   }
 

@@ -410,7 +410,8 @@ bool SpecialCosseratRodModel::takeAction
 
     if (params.find(mass, ActionParams::MATRIX2))
     {
-      StateVector::get(velo, jive::model::STATE1, dofs_, globdat);
+      if (velo.size() == 0) // not found above: report it
+        StateVector::get(velo, jive::model::STATE1, dofs_, globdat);
       assembleGyro_(fint, velo, mass);
     }
 
@@ -440,8 +441,6 @@ bool SpecialCosseratRodModel::takeAction
 #endif
 
     Properties vars = Globdat::getVariables(globdat);
-    Vector disp;
-    Vector velo;
     double E_pot = 0.;
     double E_strain = 0.;
     double E_diss = 0.;
@@ -450,11 +449,10 @@ bool SpecialCosseratRodModel::takeAction
     vars.find(E_strain, "strainEnergy");
     vars.find(E_diss, "dissipatedEnergy");
 
-    StateVector::get(disp, dofs_, globdat);
     double dE_pot = 0.;
     double dE_diss = 0.;
     double viscPower = 0.;
-    getEnergies_(dE_pot, dE_diss, viscPower, disp);
+    getEnergies_(dE_pot, dE_diss, viscPower);
 #ifndef NDEBUG
     energiesStored_ = false;
 #endif
@@ -469,7 +467,8 @@ bool SpecialCosseratRodModel::takeAction
 
     double E_visc = 0.;
     vars.find(E_visc, "viscousEnergy");
-    viscEnergy_ += jive_helpers::getStepEnergy(viscPower_, viscPower, globdat);
+    if (jem::numeric::abs(viscPower_ + viscPower) > 0.)
+      viscEnergy_ += jive_helpers::getStepEnergy(viscPower_, viscPower, globdat);
     viscPower_ = viscPower;
     vars.set("viscousEnergy", E_visc + viscEnergy_);
 
@@ -557,6 +556,7 @@ void SpecialCosseratRodModel::getStrainTable_
   }
 
   // iterate through the elements
+  updNodeRotations_(disp);
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
     idx_t ielem = rodElems_.getIndices()[ie];
@@ -611,6 +611,7 @@ void SpecialCosseratRodModel::getStressTable_
   }
 
   // iterate through the elements
+  updNodeRotations_(disp);
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
     idx_t ielem = rodElems_.getIndex(ie);
@@ -645,6 +646,8 @@ void SpecialCosseratRodModel::initShape_()
 
   nodeCoords_.resize(rank, rodNodeIdx_.size());
   allNodes_.getSomeCoords(nodeCoords_, rodNodeIdx_);
+
+  nodeLambda_.resize(rank, rank, rodNodeIdx_.size());
 
   elemGrads_.resize(shapeK_->shapeFuncCount(), ipCount, elemCount);
   elemWeights_.resize(ipCount, elemCount);
@@ -1032,32 +1035,37 @@ void SpecialCosseratRodModel::getDisplacments_(const Matrix &nodePhi_0,
                                                const Vector &disp,
                                                const IdxVector &inodes) const
 {
-  const idx_t nodeCount = inodes.size();
+  // TEST_CONTEXT(inodes)
 
+  for (idx_t inode = 0; inode < inodes.size(); inode++)
+  {
+    nodePhi_0[inode] = nodeCoords_[inodes[inode]];
+    for (idx_t i = 0; i < TRANS_DOF_COUNT; i++)
+      nodeU(i, inode) = disp[nodeDofs_(i, inodes[inode])];
+    nodeLambda[inode] = nodeLambda_[inodes[inode]];
+  }
+}
+
+void SpecialCosseratRodModel::updNodeRotations_(const Vector &disp) const
+{
   if (!nodeDofsValid_)
     updNodeDofs_();
 
-  IdxVector idofs_trans;
   IdxVector idofs_rot;
   Vector rotVec(ROT_DOF_COUNT);
 
-  // TEST_CONTEXT(inodes)
-
-  for (idx_t inode = 0; inode < nodeCount; inode++)
+  for (idx_t inode = 0; inode < rodNodeIdx_.size(); inode++)
   {
-    idofs_trans.ref(nodeDofs_(TRANS_PART, inodes[inode]));
-    idofs_rot.ref(nodeDofs_(ROT_PART, inodes[inode]));
+    idofs_rot.ref(nodeDofs_(ROT_PART, inode));
 
-    nodePhi_0[inode] = nodeCoords_[inodes[inode]];
-    nodeU[inode] = disp[idofs_trans];
     // the rotation dofs are a rotation vector theta: Lambda = exp(theta) Lambda_N (Lambda_N from initRotation_)
     for (idx_t i = 0; i < ROT_DOF_COUNT; i++)
       rotVec[i] = disp[idofs_rot[i]];
     if (rotShift_.size() > 0)
       for (idx_t i = 0; i < ROT_DOF_COUNT; i++)
         rotVec[i] -= rotShift_[idofs_rot[i]];
-    expVec(nodeLambda[inode], rotVec);
-    mul3(nodeLambda[inode], nodeLambda[inode], LambdaN_[inodes[inode]]);
+    expVec(nodeLambda_[inode], rotVec);
+    mul3(nodeLambda_[inode], nodeLambda_[inode], LambdaN_[inode]);
   }
 }
 
@@ -1152,6 +1160,7 @@ void SpecialCosseratRodModel::assemble_(MatrixBuilder &mbld,
   Matrix blockK(dofCount, dofCount);
 
   // iterate through the elements
+  updNodeRotations_(disp);
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
     inodes.ref(elemNodes_[ie]);
@@ -1260,6 +1269,7 @@ void SpecialCosseratRodModel::assemble_(const Vector &fint,
   IdxVector Idofs(dofCount);
 
   // iterate through the elements
+  updNodeRotations_(disp);
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
     inodes.ref(elemNodes_[ie]);
@@ -1358,9 +1368,6 @@ void SpecialCosseratRodModel::assembleGyro_(const Vector &fgyro,
 
 void SpecialCosseratRodModel::assembleM_(MatrixBuilder &mbld, Vector &disp, bool lumped) const
 {
-  if (!nodeDofsValid_)
-    updNodeDofs_();
-
   // REPORT(JEM_FUNC)
   const idx_t dofCount = dofs_->typeCount();
   const idx_t nodeCount = shapeM_->nodeCount();
@@ -1378,6 +1385,7 @@ void SpecialCosseratRodModel::assembleM_(MatrixBuilder &mbld, Vector &disp, bool
   Quadix elemMass(dofCount, dofCount, nodeCount, nodeCount);
 
   // iterate through the elements
+  updNodeRotations_(disp);
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
     inodes.ref(elemNodes_[ie]);
@@ -1594,6 +1602,7 @@ void SpecialCosseratRodModel::getPotentialEnergy_(XTable &energy_table, const Ve
   // DOF INDICES
   IdxVector inodes;
 
+  updNodeRotations_(disp);
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
     inodes.ref(elemNodes_[ie]);
@@ -1633,36 +1642,28 @@ void SpecialCosseratRodModel::checkTwist_(const Properties &globdat)
   }
 }
 
-void SpecialCosseratRodModel::getEnergies_(double &E_pot, double &E_diss, double &viscPower, const Vector &) const
+void SpecialCosseratRodModel::getEnergies_(double &E_pot, double &E_diss, double &viscPower) const
 {
   const idx_t elemCount = rodElems_.size();
   const idx_t ipCount = shapeK_->ipointCount();
   const idx_t nodeCount = shapeK_->nodeCount();
-  const idx_t rank = shapeK_->globalRank();
 
   E_pot = 0.;
   E_diss = 0.;
   viscPower = 0.;
 
-  Matrix nodePhi_0(rank, nodeCount);
-  Matrix grads(shapeK_->shapeFuncCount(), ipCount);
-  Vector weights(ipCount);
   const Matrix shapes = shapeK_->getShapeFunctions();
-  IdxVector inodes;
 
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
-    inodes.ref(elemNodes_[ie]);
-    nodePhi_0 = nodeCoords_[inodes];
-    shapeK_->getShapeGradients(grads, weights, nodePhi_0);
-
     for (idx_t iNode = 0; iNode < nodeCount; iNode++)
     {
       for (idx_t ip = 0; ip < ipCount; ip++)
       {
-        E_pot += weights[ip] * shapes(iNode, ip) * material_->getPotentialEnergy(ie, ip);
-        E_diss += weights[ip] * shapes(iNode, ip) * material_->getDissipatedEnergy(ie, ip);
-        viscPower += weights[ip] * shapes(iNode, ip) * material_->getViscousPower(ie, ip);
+        const double weight = elemWeights_(ip, ie) * shapes(iNode, ip);
+        E_pot += weight * material_->getPotentialEnergy(ie, ip);
+        E_diss += weight * material_->getDissipatedEnergy(ie, ip);
+        viscPower += weight * material_->getViscousPower(ie, ip);
       }
     }
   }
@@ -1688,6 +1689,7 @@ void SpecialCosseratRodModel::getDissipatedEnergy_(XTable &energy_table, const V
   // DOF INDICES
   IdxVector inodes;
 
+  updNodeRotations_(disp);
   for (idx_t ie = 0; ie < elemCount; ie++)
   {
     inodes.ref(elemNodes_[ie]);
