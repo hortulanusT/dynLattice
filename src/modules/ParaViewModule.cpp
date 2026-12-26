@@ -10,6 +10,7 @@
  */
 
 #include "ParaViewModule.h"
+#include "utils/helpers.h"
 #include "utils/testing.h"
 
 //=======================================================================
@@ -479,16 +480,8 @@ void ParaViewModule::writePiece_
     }
     else if (info.nodeData[iPtDatum] == "fint")
     {
-      Vector fint(dofs->dofCount());
+      const Vector fint = jive_helpers::getIntForce(model, dofs->dofCount(), globdat);
       Matrix fint_mat(groupNodes.size(), dofs->typeCount());
-      fint = 0.;
-
-      if (!globdat.find(fint, ActionParams::INT_VECTOR))
-      {
-        params.set(ActionParams::INT_VECTOR, fint);
-        model->takeAction(Actions::GET_INT_VECTOR, params, globdat);
-        params.erase(ActionParams::INT_VECTOR);
-      }
 
       for (idx_t ipoint = 0; ipoint < groupNodes.size(); ipoint++)
       {
@@ -503,25 +496,15 @@ void ParaViewModule::writePiece_
     else if (info.nodeData[iPtDatum] == "fres")
     {
       Vector fext(dofs->dofCount());
-      Vector fint(dofs->dofCount());
       Vector fres(dofs->dofCount());
       Matrix fres_mat(groupNodes.size(), dofs->typeCount());
       fext = 0.;
-      fint = 0.;
-      fres = 0.;
 
       params.set(ActionParams::EXT_VECTOR, fext);
       model->takeAction(Actions::GET_EXT_VECTOR, params, globdat);
       params.erase(ActionParams::EXT_VECTOR);
 
-      if (!globdat.find(fint, ActionParams::INT_VECTOR))
-      {
-        params.set(ActionParams::INT_VECTOR, fint);
-        model->takeAction(Actions::GET_INT_VECTOR, params, globdat);
-        params.erase(ActionParams::INT_VECTOR);
-      }
-
-      fres = fext - fint;
+      fres = fext - jive_helpers::getIntForce(model, dofs->dofCount(), globdat);
 
       for (idx_t ipoint = 0; ipoint < groupNodes.size(); ipoint++)
       {

@@ -9,6 +9,7 @@
 
 #include <jem/base/IllegalInputException.h>
 #include <jem/base/ObjectTraits.h>
+#include <jive/model/Actions.h>
 #include <jive/util/Globdat.h>
 
 namespace
@@ -473,5 +474,21 @@ double getStepEnergy(const double oldPower, const double newPower, const jem::ut
   globdat.find(t_old, jive::util::Globdat::OLD_TIME);
 
   return 0.5 * (t_new - t_old) * (oldPower + newPower);
+}
+
+Vector getIntForce(const Ref<jive::model::Model> &model, const idx_t dofCount, const jem::util::Properties &globdat)
+{
+  using jive::model::ActionParams;
+
+  Vector fint;
+  if (globdat.find(fint, ActionParams::INT_VECTOR) && fint.size() == dofCount)
+    return fint;
+
+  jem::util::Properties params("actionParams");
+  fint.ref(Vector(dofCount));
+  fint = 0.;
+  params.set(ActionParams::INT_VECTOR, fint);
+  model->takeAction(jive::model::Actions::GET_INT_VECTOR, params, globdat);
+  return fint;
 }
 } // namespace jive_helpers

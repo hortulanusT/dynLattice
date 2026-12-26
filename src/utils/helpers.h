@@ -17,6 +17,7 @@
 #include <jem/util/Properties.h>
 
 #include <jive/Array.h>
+#include <jive/model/Model.h>
 #include <jive/util/Constraints.h>
 #include <jive/util/FuncUtils.h>
 
@@ -266,4 +267,13 @@ double getDampedFactor(const double xi);
 /// @param[in] newPower  power at its end
 /// @param[in] globdat  global data container with the times
 double getStepEnergy(const double oldPower, const double newPower, const jem::util::Properties &globdat);
+
+/// @brief internal force of the current state, for output
+///
+/// An explicit integrator publishes the force of the committed state in globdat; without it the model evaluates the force.
+/// @param[in] model  root of the model tree
+/// @param[in] dofCount  number of dofs
+/// @param[in] globdat  global data container
+/// @returns internal force of all dofs; do not change it, it can be the published one
+Vector getIntForce(const Ref<jive::model::Model> &model, const idx_t dofCount, const jem::util::Properties &globdat);
 }; // namespace jive_helpers

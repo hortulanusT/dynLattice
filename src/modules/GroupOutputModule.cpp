@@ -83,7 +83,6 @@ Module::Status GroupOutputModule::run(const Properties &globdat)
 
   // Retrieve all state vectors
   Vector allLoad(dofs->dofCount());
-  Vector allResp(dofs->dofCount());
   Vector allDisp(dofs->dofCount());
   Vector allVelo(dofs->dofCount());
   Vector allAcce(dofs->dofCount());
@@ -106,13 +105,7 @@ Module::Status GroupOutputModule::run(const Properties &globdat)
     params.erase(ActionParams::EXT_VECTOR);
   }
 
-  allResp = 0.;
-  if (!globdat.find(allResp, ActionParams::INT_VECTOR))
-  {
-    params.set(ActionParams::INT_VECTOR, allResp);
-    model->takeAction(Actions::GET_INT_VECTOR, params, globdat);
-    params.erase(ActionParams::INT_VECTOR);
-  }
+  const Vector allResp = jive_helpers::getIntForce(model, dofs->dofCount(), globdat);
   globdat.erase(PropNames::LOAD_CASE);
 
   Vector load, disp, velo, acce, resp;
