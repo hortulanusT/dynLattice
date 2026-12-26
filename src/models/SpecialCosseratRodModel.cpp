@@ -467,7 +467,8 @@ bool SpecialCosseratRodModel::takeAction
 
     double E_visc = 0.;
     vars.find(E_visc, "viscousEnergy");
-    if (jem::numeric::abs(viscPower_ + viscPower) > 0.)
+    // written so that a NaN is not skipped and reaches the output
+    if (!(jem::numeric::abs(viscPower_) <= 0. && jem::numeric::abs(viscPower) <= 0.))
       viscEnergy_ += jive_helpers::getStepEnergy(viscPower_, viscPower, globdat);
     viscPower_ = viscPower;
     vars.set("viscousEnergy", E_visc + viscEnergy_);

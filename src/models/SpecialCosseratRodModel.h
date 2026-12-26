@@ -320,6 +320,7 @@ class SpecialCosseratRodModel : public Model
   void initShape_();
 
   /// @brief Store the constant part of the element masses (reference geometry and material)
+  /// @details The material mass and inertia must not change after this call.
   void initMass_();
 
   /// @brief Initialize initial strain of elements

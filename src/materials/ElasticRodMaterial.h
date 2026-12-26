@@ -172,7 +172,7 @@ class ElasticRodMaterial : public Material
   /// @name Computed matrices and state
   /// @{
   Matrix materialK_; ///< Material stiffness matrix
-  bool diagStiff_;   ///< Whether materialK_ is diagonal
+  bool diagStiff_;   ///< Whether materialK_ is diagonal: stresses then use materialK_, not getMaterialStiff
   Matrix materialM_; ///< Material mass matrix
 
   Cubix oldStrains_;  ///< Strains from last converged step

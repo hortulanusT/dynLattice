@@ -203,11 +203,12 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   Vector hardGrad_;      ///< Its derivatives by the hardening stresses (part of yieldGrad_)
   Vector stiffGrad_;     ///< Stiffness times stressGrad_
   Vector hardStiffGrad_; ///< Hardening matrix times hardGrad_
-  mutable Vector yieldPow_; ///< Powers |s_i/d_i|^p_i of the last getSuperEllipse_
   Vector subStrain_;     ///< Strain at the end of a sub-increment
   Vector subStrainOld_;  ///< Committed strain (start of the first sub-increment)
   Vector subStress_;     ///< Stress at the start of a sub-increment
   Vector subPlast_;      ///< Plastic strain at the start of a sub-increment
+  /// Powers |s_i/d_i|^p_i of the last getSuperEllipse_ (read by getSuperEllipseGrad_)
+  mutable Vector yieldPow_;
   /// @}
 
   Matrix currDeltaFlow_;    ///< Current plastic flow increment
