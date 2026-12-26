@@ -134,6 +134,16 @@ class ElasticRodMaterial : public Material
   /// @brief Calculate material mass matrix
   void calcMaterialMass_();
 
+  /// @brief Elastic stress of an integration point (stiffer in the edge elements)
+  /// @param[out] stress  Stress
+  /// @param[in] strain  Elastic strain
+  /// @param[in] ielem  Element index
+  /// @param[in] ip  Integration point index
+  void calcElasticStress_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip);
+
+  /// @brief y = K x for a diagonal stiffness (without edge factor)
+  void mulDiagStiff_(const Vector &y, const Vector &x) const;
+
   /// @name Material properties
   /// @{
   double young_;      ///< Young's modulus
@@ -162,6 +172,7 @@ class ElasticRodMaterial : public Material
   /// @name Computed matrices and state
   /// @{
   Matrix materialK_; ///< Material stiffness matrix
+  bool diagStiff_;   ///< Whether materialK_ is diagonal
   Matrix materialM_; ///< Material mass matrix
 
   Cubix oldStrains_;  ///< Strains from last converged step

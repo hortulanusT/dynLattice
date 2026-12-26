@@ -239,6 +239,12 @@ void ElasticRodMaterial::configure(const Properties &props, const Properties &gl
     calcMaterialStiff_();
   }
 
+  diagStiff_ = true;
+  for (idx_t i = 0; i < materialK_.size(0); i++)
+    for (idx_t j = 0; j < materialK_.size(1); j++)
+      if (i != j && jem::numeric::abs(materialK_(i, j)) > 0.)
+        diagStiff_ = false;
+
   density_ = 0.;
   myProps.find(density_, DENSITY);
 
@@ -460,8 +466,28 @@ void ElasticRodMaterial::getStress(const Vector &stress, const Vector &strain)
 void ElasticRodMaterial::getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool)
 {
   currStrains_(ALL, ip, ielem) = strain;
+  calcElasticStress_(stress, strain, ielem, ip);
+}
+
+void ElasticRodMaterial::calcElasticStress_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip)
+{
+  const bool edge = jem::numeric::abs(edgeFact_ - 1.0) >= jem::Float::EPSILON && (ielem < edgeElems_ || ielem > nElem_ - edgeElems_ - 1);
+
+  if (diagStiff_ && !edge)
+  {
+    mulDiagStiff_(stress, strain);
+    return;
+  }
+
   getMaterialStiff(stiffWork_, ielem, ip);
   stress = matvec_.matmul(stiffWork_, strain);
+}
+
+void ElasticRodMaterial::mulDiagStiff_(const Vector &y, const Vector &x) const
+{
+  // 0. + ...: like the full product, never a negative zero
+  for (idx_t i = 0; i < x.size(); i++)
+    y[i] = 0. + materialK_(i, i) * x[i];
 }
 
 void ElasticRodMaterial::setElemLengths(const Vector &lengths)
