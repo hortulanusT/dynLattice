@@ -34,6 +34,9 @@ HingeModel::HingeModel
                                   Model(name)
 
 {
+  // the code below is from 2023 and has never been adapted to the present rod model: it would need that and tests first
+  NOT_IMPLEMENTED
+
   // Get the Properties associated with this model
   Properties myProps = props.findProps(myName_);
   Properties myConf = conf.makeProps(myName_);

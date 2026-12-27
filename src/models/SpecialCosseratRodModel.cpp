@@ -8,6 +8,7 @@
  */
 
 #include "models/SpecialCosseratRodModel.h"
+#include "models/HingeModel.h"
 #include "utils/SolverNames.h"
 
 #include <jem/base/ClassTemplate.h>
@@ -85,7 +86,7 @@ SpecialCosseratRodModel::SpecialCosseratRodModel
   myConf.set(ROT_DOF_NAMES, rot_dofs);
 
   if (myProps.contains(HINGES))
-    throw jem::IllegalInputException(getContext(), String(HINGES) + " in a rod are not implemented");
+    newInstance<HingeModel>(joinNames(myName_, HINGES), conf, props, globdat); // stops: not implemented
 
   // Get the elements and nodes from the global database
   allElems_ = ElementSet::get(globdat, getContext()); // all the elements
