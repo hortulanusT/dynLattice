@@ -95,8 +95,6 @@ class GroupInputModule : public Module
   virtual ~GroupInputModule();
 
  private:
-  /// @brief Number of nodes in the mesh
-
   //=======================================================================
   //   class NGroup_
   //=======================================================================

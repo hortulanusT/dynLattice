@@ -271,6 +271,7 @@ double getStepEnergy(const double oldPower, const double newPower, const jem::ut
 /// @brief internal force of the current state, for output
 ///
 /// An explicit integrator publishes the force of the committed state in globdat; without it the model evaluates the force.
+/// The caller sets the load case "output" before, so that this does not change the plastic state of the rods.
 /// @param[in] model  root of the model tree
 /// @param[in] dofCount  number of dofs
 /// @param[in] globdat  global data container

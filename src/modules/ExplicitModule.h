@@ -243,7 +243,7 @@ class ExplicitModule : public SolverModule
   /// @brief Rebuild the rotational DOF mask from rdofs_
   void updRotMask_();
 
-  /// @brief Stop a diverged run: a displacement is not finite or above maxDisp_, or a rotation is not finite
+  /// @brief Stop a diverged run: a displacement is not finite or above DIVERGED times the model size, or a rotation is not finite
   /// @param[in] globdat  Global data container
   void checkDiverged_(const Properties &globdat) const;
 
@@ -419,7 +419,7 @@ class ExplicitModule : public SolverModule
   double omegaMax_;    ///< Highest element frequency of the rods (logMaxFrequency_), 0 if there is none
   double contactDtime_; ///< Step allowed by contact, infinity before the first one
   bool contactWarned_;  ///< minDTime held the contact step back (warned)
-  double maxDisp_;      ///< Largest displacement of a run that has not diverged
+  double modelSize_;    ///< Diagonal of the box around all nodes, for the check for diverged runs
   /// @}
 
   /// @name Integration parameters

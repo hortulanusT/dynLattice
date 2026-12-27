@@ -10,10 +10,12 @@
 #include "utils/testing.h"
 
 #include <jem/base/ClassTemplate.h>
+#include <jem/base/Float.h>
 #include <jem/base/IllegalInputException.h>
 #include <jem/numeric/algebra/LUSolver.h>
 #include <jem/util/StringUtils.h>
 #include <jive/algebra/SparseMatrixObject.h>
+#include <jive/geom/boxes.h>
 
 #include <cmath>
 #include <limits>
@@ -67,7 +69,7 @@ ExplicitModule::ExplicitModule
   masslessCount_ = 0;
   minStepCount_ = 0;
   contactWarned_ = false;
-  maxDisp_ = std::numeric_limits<double>::max();
+  modelSize_ = 0.;
   lenScale_ = 1e-3;
   rotScale_ = lenScale_;
   dofsSO3_.resize(0);
@@ -256,12 +258,10 @@ Module::Status ExplicitModule::init
   // size of the model: diagonal of the box around all nodes
   NodeSet nodes = NodeSet::get(globdat, getContext());
   Matrix coords(nodes.rank(), nodes.size());
-  Vector extent(nodes.rank());
+  Vector box(2 * nodes.rank());
   nodes.getCoords(coords);
-  for (idx_t i = 0; i < nodes.rank(); i++)
-    extent[i] = max(coords(i, ALL)) - min(coords(i, ALL));
-  if (norm2(extent) > 0.)
-    maxDisp_ = DIVERGED * norm2(extent);
+  jive::geom::getBoundingBox(box, coords);
+  modelSize_ = jive::geom::sizeofBox(box);
 
   return OK;
 }
@@ -450,21 +450,26 @@ bool ExplicitModule::commit(const Properties &globdat)
 
 void ExplicitModule::checkDiverged_(const Properties &globdat) const
 {
+  using jem::Float;
+
   Vector disp;
   StateVector::get(disp, dofs_, globdat);
+
+  // a rotation, or a model without extent (a single point), only has to be finite
+  const double maxDisp = modelSize_ > 0. ? DIVERGED * modelSize_ : Float::MAX_VALUE;
 
   for (idx_t idof = 0; idof < disp.size(); idof++)
   {
     const bool isRot = idof < isRotDof_.size() && isRotDof_[idof];
 
     // also true for NaN
-    if (!(jem::numeric::abs(disp[idof]) <= (isRot ? std::numeric_limits<double>::max() : maxDisp_)))
+    if (!(jem::numeric::abs(disp[idof]) <= (isRot ? Float::MAX_VALUE : maxDisp)))
     {
       double time;
       globdat.get(time, Globdat::TIME);
       throw jem::ArithmeticException(getContext(), String("the run has diverged: ") + (isRot ? "rotation " : "displacement ") +
                                                        String(disp[idof]) + " at t = " + String(time) +
-                                                       ", the size of the model is " + String(maxDisp_ / DIVERGED));
+                                                       ", the size of the model is " + String(modelSize_));
     }
   }
 }
@@ -537,15 +542,10 @@ void ExplicitModule::solveRotBlock_(const Vector &a, const Ref<Constraints> &con
   if (!jem::numeric::invert(B, det) || det < 0.) // closed-form 3x3 inverse of JEM
     throw jem::ArithmeticException("Zero (or negative) rotational mass block cannot be inversed!");
 
+  const Vec3 acce = matmul(B, rhs);
   for (idx_t i = 0; i < 3; i++)
-  {
-    if (fixed[i])
-      continue;
-    double sum = 0.;
-    for (idx_t j = 0; j < 3; j++)
-      sum += B(i, j) * rhs[j];
-    a[rdofs_(i, inode)] = sum;
-  }
+    if (!fixed[i])
+      a[rdofs_(i, inode)] = acce[i];
 }
 
 //-----------------------------------------------------------------------

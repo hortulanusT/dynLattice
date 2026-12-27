@@ -507,7 +507,7 @@ void RodContactModel::getElemPositions_
   if (!nodeDofsValid_)
     updNodeDofs_();
 
-  allElems_.getElemNodes(nodes, iElem);
+  nodes = elemNodes_[iElem];
   allNodes_.getSomeCoords(poss, nodes);
   for (idx_t inode = 0; inode < nodes.size(); inode++)
     for (idx_t idof = 0; idof < poss.size(0); idof++)

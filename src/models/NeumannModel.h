@@ -29,7 +29,6 @@ using jem::String;
 using jem::System;
 using jem::io::Writer;
 using jem::util::Properties;
-using jive::IntVector;
 using jive::StringVector;
 using jive::Vector;
 using jive::fem::NodeGroup;

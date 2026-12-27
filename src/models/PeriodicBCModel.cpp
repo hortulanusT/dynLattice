@@ -246,7 +246,6 @@ void PeriodicBCModel::init_(const Properties &globdat)
       cons_->addConstraint(cornerRot);
     }
   }
-
 }
 
 void PeriodicBCModel::fixCorners_(const Properties &globdat,
@@ -362,7 +361,6 @@ void PeriodicBCModel::getExtVec_(const Vector &f,
         f[slaveEdgeDofs_(iDof, iDir)[iNode]] +=
             scale * grad_(iDof, iDir) * area / nNodes;
       }
-
     }
 }
 

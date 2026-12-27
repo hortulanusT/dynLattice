@@ -916,10 +916,10 @@ void SpecialCosseratRodModel::invalidateNodeDofs_()
 }
 
 void SpecialCosseratRodModel::getDisplacements_(const Matrix &nodePhi_0,
-                                               const Matrix &nodeU,
-                                               const Cubix &nodeLambda,
-                                               const Vector &disp,
-                                               const IdxVector &inodes) const
+                                                const Matrix &nodeU,
+                                                const Cubix &nodeLambda,
+                                                const Vector &disp,
+                                                const IdxVector &inodes) const
 {
   for (idx_t inode = 0; inode < inodes.size(); inode++)
   {

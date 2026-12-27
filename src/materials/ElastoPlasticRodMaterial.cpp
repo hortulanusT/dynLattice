@@ -9,7 +9,6 @@
 #include "utils/helpers.h"
 #include "utils/testing.h"
 
-#include <jem/base/Exception.h>
 #include <jem/base/Float.h>
 #include <jem/base/ClassTemplate.h>
 #include <jem/util/PropertyException.h>
@@ -206,11 +205,13 @@ void ElastoPlasticRodMaterial::configure(const Properties &props, const Properti
   myProps.find(substepYield_, SUBSTEP_PROP, 0., 1e30);
   myProps.find(maxSubsteps_, MAX_SUBSTEP_PROP, 1, 1000000);
 
-  // relative to the yield value without stress, so that the unit of the yield condition does not matter
+  // relative to the yield value without stress, so that the unit of the yield condition does not matter (1 if it is zero)
   yieldArgs_ = 0.;
-  const double yieldRef = jem::numeric::abs(getYield_(yieldArgs_));
-  substepSize_ = yieldRef > 0. ? substepYield_ * yieldRef : substepYield_;
-  yieldTol_ = yieldRef > 0. ? precision_ * yieldRef : precision_;
+  double yieldRef = jem::numeric::abs(getYield_(yieldArgs_));
+  if (!(yieldRef > 0.))
+    yieldRef = 1.;
+  substepSize_ = substepYield_ * yieldRef;
+  yieldTol_ = precision_ * yieldRef;
 }
 
 void ElastoPlasticRodMaterial::getConfig(const Properties &conf, const Properties &globdat) const

@@ -233,7 +233,6 @@ class ParaViewModule : public Module
   /// @details Writes XTable data for specified rows in VTK DataArray format
   void writeDataArray_(const Ref<PrintWriter> &file, const Ref<XTable> &data,
                        const IdxVector &rows, const String &type, const String &name);
-
   /// @}
 
  private:

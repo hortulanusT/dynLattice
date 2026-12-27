@@ -11,7 +11,6 @@
 
 #include "ParaViewModule.h"
 #include "utils/helpers.h"
-#include "utils/testing.h"
 
 //=======================================================================
 //   class ParaViewModule

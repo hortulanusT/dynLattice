@@ -180,7 +180,7 @@ class ElasticRodMaterial : public Material
   /// Matrix-vector products without creating new arrays; the result is valid
   /// until the next call (see the note in utils/helpers.h)
   jem::numeric::MatmulChain<double, 1> matvec_;
-  Matrix stiffWork_; ///< Work array for the stiffness in getStress and applyDeform
+  Matrix stiffWork_; ///< Work array for the stiffness in calcElasticStress_ and addViscousStress
 
   String rodName_; ///< Material instance name
   /// @}

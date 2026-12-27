@@ -56,7 +56,6 @@
 
 #include "misc/Line3D.h"
 #include "utils/helpers.h"
-#include "utils/testing.h"
 
 using jem::Slice;
 using jem::SliceFrom;
@@ -433,10 +432,10 @@ class SpecialCosseratRodModel : public Model
   /// @param[in] disp  Displacement vector
   /// @param[in] inodes  Rod-local node indices
   void getDisplacements_(const Matrix &nodePhi_0,
-                        const Matrix &nodeU,
-                        const Cubix &nodeLambda,
-                        const Vector &disp,
-                        const IdxVector &inodes) const;
+                         const Matrix &nodeU,
+                         const Cubix &nodeLambda,
+                         const Vector &disp,
+                         const IdxVector &inodes) const;
 
   /// @brief The step is accepted: the material stores its state, the energies of the rod are added to the global ones
   /// @param[in] globdat  Global data container
