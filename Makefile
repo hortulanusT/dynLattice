@@ -56,6 +56,8 @@ MY_CXX_STD_FLAGS += -MMD -MP
 include $(JIVEDIR)/makefiles/packages/*.mk
 include $(JIVEDIR)/makefiles/prog.mk
 -include $(wildcard $(OBJDIR)*/*.d)
+# compile everything again when this file changes: flags, or objects of an older version without .d
+$(objects) $(objects-opt) $(objects-dbg): Makefile
 
 MKDIR_P	= mkdir -p --
 
