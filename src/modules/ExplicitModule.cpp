@@ -397,6 +397,11 @@ bool ExplicitModule::commit(const Properties &globdat)
   }
   accept = accept && (error <= prec_ || dtime_ <= minDtime_);
 
+  // the error says how much shorter the next try has to be: not possible with NaN
+  if (!accept && std::isnan(error))
+    throw jem::ArithmeticException(getContext(), "the error of a time step of " + String(dtime_) +
+                                                     " is not a number: use a smaller deltaTime or maxDTime");
+
   // at minDTime a step is accepted whatever its error: say so (not for a fixed step, minDTime = maxDTime)
   if (accept && error > prec_ && minDtime_ < maxDtime_)
   {

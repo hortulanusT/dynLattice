@@ -73,7 +73,7 @@ Two things to watch in runs with contact:
 - `loadIncr` and `dispIncr` add a fixed amount every time step, not per second. Since contact shortens the step, a load or displacement ramped this way grows faster while rods touch.
 - `minDTime` also holds in contact. If a contact needs a shorter step than that, the run can become unstable; a warning says so the first time. Keep `minDTime` well below the free time step or leave it out.
 
-An explicit run stops with an error if it has diverged, i.e. if a displacement is not finite or larger than \f$10^6\f$ times the size of the model.
+An explicit run stops with an error if it has diverged, i.e. if a displacement is not finite or larger than \f$10^6\f$ times the size of the model. An adaptive run also stops if the error of a step is not a number, because the step was much too large.
 
 **Adaptive integrators.** `"MilneDevice"` and `"EmbeddedRK"` (with `kind = "ode23"` or `"ode45"`) adjust the time step during the run, starting from `deltaTime`, so that the estimated error stays below `precision`. Displacement errors are measured relative to `lengthScale` (default \f$10^{-3}\f$ m); rotation errors are first converted into displacements with the length `rotationScale` (default: equal to `lengthScale`). The time step also stays at or below `cflFactor` times the stability limit of the scheme, contact included.
 
