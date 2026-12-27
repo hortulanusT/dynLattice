@@ -241,7 +241,15 @@ Module::Status ExplicitModule::init
   Globdat::initTime(globdat);
   Globdat::initStep(globdat);
   model_->takeAction(Actions::INIT, params, globdat);
-  StateVector::updateOld(dofs_, globdat); // cancel() goes back to this state if the first step is rejected
+
+  // cancel() goes back to this state if the first step is rejected. updateOld only saves vectors that exist: in a run from
+  // rest get creates them here, with zeros
+  Vector disp;
+  Vector velo;
+  StateVector::get(disp, jive::model::STATE0, dofs_, globdat);
+  StateVector::get(velo, jive::model::STATE1, dofs_, globdat);
+  StateVector::updateOld(dofs_, globdat);
+
   updateMass_(globdat);
   logMaxFrequency_(globdat);
 
