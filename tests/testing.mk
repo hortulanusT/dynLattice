@@ -116,7 +116,8 @@ tests/contact/test3c/result.pdf: tests/contact/test3a/disp.csv # 3c compares wit
 
 # INTEGRATOR TEST RESULTS
 # Each test runs its input several times, with other integrators, fixed time steps or settings; the scripts only
-# evaluate the runs. $(call integrator_run,<test>,<run>,<integrator>,<time step>,<end time>,<further -p settings>)
+# evaluate the runs. $(call integrator_run,<test>,<run>,<integrator>,<time step>,<end time>,<further -p settings>,
+# <|| true for a run that is meant to blow up>)
 # writes tests/integrator/<test>/<run>.csv. Settings with a comma go into a variable first.
 # With PARAVIEW=1 the runs that are made also write ParaView frames (every 1e-3) to <test>/<run>_visual/, e.g.
 #   rm tests/integrator/test1/LeapFrog_3D_2.csv; make PARAVIEW=1 tests/integrator/test1/LeapFrog_3D_2.csv
@@ -146,7 +147,7 @@ tests/integrator/$(1)/$(2).csv: $(program) tests/integrator/$(1).pro $(integrato
 	@$(MKDIR_P) $$(@D)
 	-@$(program) tests/integrator/$(1).pro $(3) -p Solver.integrator.deltaTime=$(4) -p Solver.integrator.minDTime=$(4) \
 		-p Solver.integrator.maxDTime=$(4) -p "control.runWhile='t < $(5) - $(4) / 2'" -p "Output.sampling.file='$$@'" \
-		$(6) $(if $(PARAVIEW),$(integrator_paraview)) > $$(@:.csv=.log)
+		$(6) $(if $(PARAVIEW),$(integrator_paraview)) > $$(@:.csv=.log) $(7)
 endef
 
 # test 1, convergence order: four steps each, halving, to t = 1 (about one and a half periods of the first mode).
@@ -298,7 +299,7 @@ $(eval $(call integrator_run,test6,LeapFrog_4,$(leapfrog),6.25e-5,5.01,$(test6_n
 # test 7, damped axial wave over one cycle: LeapFrog just below and above its critical step with damping
 test7_cfl = -p Solver.integrator.minDTime=0. -p Solver.integrator.maxDTime=1. -p Solver.integrator.cflFactor=$(1)
 $(eval $(call integrator_run,test7,LeapFrog,$(leapfrog),2.5e-4,4.,$(call test7_cfl,0.99)))
-$(eval $(call integrator_run,test7,cfl_101,$(leapfrog),2.5e-4,4.,$(call test7_cfl,1.01)))
+$(eval $(call integrator_run,test7,cfl_101,$(leapfrog),2.5e-4,4.,$(call test7_cfl,1.01),|| true))
 $(eval $(call integrator_run,test7,Milne,$(milne),2.5e-4,4.))
 $(eval $(call integrator_run,test7,ode23,$(ode23),2.5e-4,4.))
 $(eval $(call integrator_run,test7,ode45,$(ode45),2.5e-4,4.))
