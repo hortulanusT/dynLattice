@@ -154,7 +154,8 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   Ref<Function> yieldCond_;         ///< Yield condition function
   FuncUtils::FuncArray yieldDeriv_; ///< Derivatives of yield condition
   idx_t maxIter_;                   ///< Max iterations for stress update
-  double precision_;                ///< Convergence tolerance for stress update
+  double precision_;                ///< Largest yield value after the stress update, relative to the one without stress
+  double yieldTol_;                 ///< The same in the unit of the yield condition
   double substepYield_;             ///< Largest trial yield value of a sub-increment, relative to the one without stress (0: none)
   double substepSize_;              ///< The same in the unit of the yield condition
   idx_t maxSubsteps_;               ///< Cap of the number of sub-increments

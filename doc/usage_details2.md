@@ -98,6 +98,7 @@ With isotropic hardening the constant 1 of the built-in surface becomes \f$1+h_0
 - `model.model.lattice.child.material.substepYield = 0.02;` is the default (about 0.01 yield strains per sub-increment). The error is proportional to this value: a smaller value is more accurate, but slower.
 - `substepYield = 0.;` switches the splitting off.
 - `maxSubsteps` (default 250) limits \f$n\f$. A warning is printed once if this limit is reached.
+- `precision` (default \f$10^{-5}\f$) ends the iterations of the return mapping: the yield function is then below \f$\mathrm{precision}\,|f_0|\f$.
 
 \section output2 Output
 | Command | Explanation |

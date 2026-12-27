@@ -210,6 +210,7 @@ void ElastoPlasticRodMaterial::configure(const Properties &props, const Properti
   yieldArgs_ = 0.;
   const double yieldRef = jem::numeric::abs(getYield_(yieldArgs_));
   substepSize_ = yieldRef > 0. ? substepYield_ * yieldRef : substepYield_;
+  yieldTol_ = yieldRef > 0. ? precision_ * yieldRef : precision_;
 }
 
 void ElastoPlasticRodMaterial::getConfig(const Properties &conf, const Properties &globdat) const
@@ -427,7 +428,7 @@ void ElastoPlasticRodMaterial::returnMap_(const Vector &stress, const Vector &st
     if (verbosity_ > 2)
       jem::System::debug(myName_) << "        iter = " << liter << ", f = " << yieldValue << "\n";
     JEM_PRECHECK2(liter < maxIter_, "Too many iterations in plasticity loop");
-    if (yieldValue < precision_)
+    if (yieldValue < yieldTol_)
     {
       if (verbosity_ > 1)
         jem::System::debug(myName_) << "        converged after " << liter << " iterations\n";
@@ -465,7 +466,7 @@ idx_t ElastoPlasticRodMaterial::countSubsteps_(const double trial) const
     return 1;
 
   if (trial < substepSize_)
-    return trial < precision_ ? 0 : 1; // 0: elastic, the trial is the result
+    return trial < yieldTol_ ? 0 : 1; // 0: elastic, the trial is the result
 
   const double count = ceil(trial / substepSize_);
 
