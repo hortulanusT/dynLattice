@@ -20,7 +20,6 @@
 #include <jive/util/DofSpace.h>
 
 #include "utils/helpers.h"
-#include "utils/testing.h"
 
 using jem::newInstance;
 using jem::Ref;

@@ -10,10 +10,12 @@
 #include "utils/testing.h"
 
 #include <jem/base/ClassTemplate.h>
+#include <jem/base/Float.h>
 #include <jem/base/IllegalInputException.h>
 #include <jem/numeric/algebra/LUSolver.h>
 #include <jem/util/StringUtils.h>
 #include <jive/algebra/SparseMatrixObject.h>
+#include <jive/geom/boxes.h>
 
 #include <cmath>
 #include <limits>
@@ -32,7 +34,6 @@ JEM_DEFINE_CLASS(ExplicitModule);
 //-----------------------------------------------------------------------
 
 const char *ExplicitModule::TYPE_NAME = "Explicit";
-const char *ExplicitModule::STEP_COUNT = "stepCount";
 const char *ExplicitModule::SO3_DOFS = "dofs_SO3";
 const char *ExplicitModule::LEN_SCALE = "lengthScale";
 const char *ExplicitModule::ROT_SCALE = "rotationScale";
@@ -42,6 +43,7 @@ const char *ExplicitModule::CFL_FACTOR = "cflFactor";
 const double ExplicitModule::CFL_DEFAULT = 0.9;
 const double ExplicitModule::CONTACT_FACTOR = 0.4;
 const double ExplicitModule::CONTACT_GROWTH = 1.05;
+const double ExplicitModule::DIVERGED = 1e6;
 
 //-----------------------------------------------------------------------
 //   constructor & destructor
@@ -58,7 +60,7 @@ ExplicitModule::ExplicitModule
   omegaMax_ = 0.;
   critDtime_ = 0.;
   contactDtime_ = std::numeric_limits<double>::infinity();
-  valid_ = false;
+  massValid_ = false;
   updMassStep_ = false;
   massAtState_ = false;
   fintCacheValid_ = false;
@@ -67,6 +69,7 @@ ExplicitModule::ExplicitModule
   masslessCount_ = 0;
   minStepCount_ = 0;
   contactWarned_ = false;
+  modelSize_ = 0.;
   lenScale_ = 1e-3;
   rotScale_ = lenScale_;
   dofsSO3_.resize(0);
@@ -240,9 +243,25 @@ Module::Status ExplicitModule::init
   Globdat::initTime(globdat);
   Globdat::initStep(globdat);
   model_->takeAction(Actions::INIT, params, globdat);
-  StateVector::updateOld(dofs_, globdat); // cancel() goes back to this state if the first step is rejected
+
+  // cancel() goes back to this state if the first step is rejected. updateOld only saves vectors that exist: in a run from
+  // rest get creates them here, with zeros
+  Vector disp;
+  Vector velo;
+  StateVector::get(disp, jive::model::STATE0, dofs_, globdat);
+  StateVector::get(velo, jive::model::STATE1, dofs_, globdat);
+  StateVector::updateOld(dofs_, globdat);
+
   updateMass_(globdat);
   logMaxFrequency_(globdat);
+
+  // size of the model: diagonal of the box around all nodes
+  NodeSet nodes = NodeSet::get(globdat, getContext());
+  Matrix coords(nodes.rank(), nodes.size());
+  Vector box(2 * nodes.rank());
+  nodes.getCoords(coords);
+  jive::geom::getBoundingBox(box, coords);
+  modelSize_ = jive::geom::sizeofBox(box);
 
   return OK;
 }
@@ -333,8 +352,8 @@ void ExplicitModule::advance(const Properties &globdat)
 
   // check if mass needs to be updated (not if the last step already built it at its end state)
   updMassStep_ = FuncUtils::evalCond(*updCond_, globdat);
-  valid_ = valid_ && (!updMassStep_ || massAtState_);
-  if (!valid_)
+  massValid_ = massValid_ && (!updMassStep_ || massAtState_);
+  if (!massValid_)
     updateMass_(globdat);
   massAtState_ = false;
 
@@ -371,15 +390,17 @@ bool ExplicitModule::commit(const Properties &globdat)
 
   SolverInfo::get(globdat).get(error, SolverInfo::RESIDUAL);
 
-  // Hairer, Norsett, Wanner (1993), Eq. (4.12)
-  double dtime_opt = dtime_ * pow(prec_ / error, 1. / static_cast<double>(errorPower_));
-
   accept = true;
   if (model_->takeAction(Actions::CHECK_COMMIT, params, globdat))
   {
     params.find(accept, ActionParams::ACCEPT);
   }
   accept = accept && (error <= prec_ || dtime_ <= minDtime_);
+
+  // the error says how much shorter the next try has to be: not possible with NaN
+  if (!accept && std::isnan(error))
+    throw jem::ArithmeticException(getContext(), "the error of a time step of " + String(dtime_) +
+                                                     " is not a number: use a smaller deltaTime or maxDTime");
 
   // at minDTime a step is accepted whatever its error: say so (not for a fixed step, minDTime = maxDTime)
   if (accept && error > prec_ && minDtime_ < maxDtime_)
@@ -391,15 +412,11 @@ bool ExplicitModule::commit(const Properties &globdat)
     minStepCount_++;
   }
 
-  // next step from the error estimate: after an accepted step at most incrFact_ times larger, never below
-  // decrFact_ times the old one, within [minDtime_, maxDtime_] (a step rejected by the model can have a small error)
-  double dtime_next = saftey_ * dtime_opt;
-  if (accept)
-    dtime_next = jem::min(dtime_next, incrFact_ * dtime_);
-  dtime_next = jem::min(jem::max(dtime_next, decrFact_ * dtime_, minDtime_), maxDtime_);
+  const double dtime_next = getErrorStep_(error, accept);
 
   if (accept)
   {
+    checkDiverged_(globdat);
     params.clear();
     evalCommittedForce_(globdat);
     // contact limit: at once down with the contacts of this force evaluation, slowly up again, since a step that
@@ -425,6 +442,36 @@ bool ExplicitModule::commit(const Properties &globdat)
                                      dtime_);
 
   return accept;
+}
+
+//-----------------------------------------------------------------------
+//   checkDiverged_
+//-----------------------------------------------------------------------
+
+void ExplicitModule::checkDiverged_(const Properties &globdat) const
+{
+  using jem::Float;
+
+  Vector disp;
+  StateVector::get(disp, dofs_, globdat);
+
+  // a rotation, or a model without extent (a single point), only has to be finite
+  const double maxDisp = modelSize_ > 0. ? DIVERGED * modelSize_ : Float::MAX_VALUE;
+
+  for (idx_t idof = 0; idof < disp.size(); idof++)
+  {
+    const bool isRot = idof < isRotDof_.size() && isRotDof_[idof];
+
+    // also true for NaN
+    if (!(jem::numeric::abs(disp[idof]) <= (isRot ? Float::MAX_VALUE : maxDisp)))
+    {
+      double time;
+      globdat.get(time, Globdat::TIME);
+      throw jem::ArithmeticException(getContext(), String("the run has diverged: ") + (isRot ? "rotation " : "displacement ") +
+                                                       String(disp[idof]) + " at t = " + String(time) +
+                                                       ", the size of the model is " + String(modelSize_));
+    }
+  }
 }
 
 //-----------------------------------------------------------------------
@@ -462,44 +509,43 @@ void ExplicitModule::getAcce(const Vector &a,
           throw jem::ArithmeticException("Zero mass at a free dof cannot be inversed!");
 
       for (idx_t inode = 0; inode < rdofs_.size(1); inode++)
-      {
-        if (rdofs_(0, inode) < 0)
-          continue;
-
-        // rotations of the node: M_FF a_F = f_F - M_FS a_S, F free and S fixed dofs (a holds a_S, zero at the free dofs);
-        // the fixed dofs get identity rows, which keeps B symmetric positive definite
-        Vec3 rhs;
-        Mat3 B;
-        jem::Tuple<bool, 3> fixed;
-        for (idx_t i = 0; i < 3; i++)
-          fixed[i] = cons.get() && cons->isSlaveDof(rdofs_(i, inode));
-        for (idx_t i = 0; i < 3; i++)
-        {
-          rhs[i] = fixed[i] ? 0. : fres[rdofs_(i, inode)];
-          for (idx_t j = 0; j < 3; j++)
-          {
-            B(i, j) = (fixed[i] || fixed[j]) ? (i == j ? 1. : 0.) : rotMass_(i, j, inode);
-            if (!fixed[i])
-              rhs[i] -= rotMass_(i, j, inode) * a[rdofs_(j, inode)];
-          }
-        }
-
-        double det;
-        if (!jem::numeric::invert(B, det) || det < 0.) // closed-form 3x3 inverse of JEM
-          throw jem::ArithmeticException("Zero (or negative) rotational mass block cannot be inversed!");
-
-        for (idx_t i = 0; i < 3; i++)
-        {
-          if (fixed[i])
-            continue;
-          double sum = 0.;
-          for (idx_t j = 0; j < 3; j++)
-            sum += B(i, j) * rhs[j];
-          a[rdofs_(i, inode)] = sum;
-        }
-      }
+        if (rdofs_(0, inode) >= 0)
+          solveRotBlock_(a, cons, fres, inode);
     }
   }
+}
+
+//-----------------------------------------------------------------------
+//   solveRotBlock_
+//-----------------------------------------------------------------------
+void ExplicitModule::solveRotBlock_(const Vector &a, const Ref<Constraints> &cons, const Vector &fres, const idx_t inode) const
+{
+  // M_FF a_F = f_F - M_FS a_S, F free and S fixed dofs (a holds a_S, zero at the free dofs);
+  // the fixed dofs get identity rows, which keeps B symmetric positive definite
+  Vec3 rhs;
+  Mat3 B;
+  jem::Tuple<bool, 3> fixed;
+  for (idx_t i = 0; i < 3; i++)
+    fixed[i] = cons.get() && cons->isSlaveDof(rdofs_(i, inode));
+  for (idx_t i = 0; i < 3; i++)
+  {
+    rhs[i] = fixed[i] ? 0. : fres[rdofs_(i, inode)];
+    for (idx_t j = 0; j < 3; j++)
+    {
+      B(i, j) = (fixed[i] || fixed[j]) ? (i == j ? 1. : 0.) : rotMass_(i, j, inode);
+      if (!fixed[i])
+        rhs[i] -= rotMass_(i, j, inode) * a[rdofs_(j, inode)];
+    }
+  }
+
+  double det;
+  if (!jem::numeric::invert(B, det) || det < 0.) // closed-form 3x3 inverse of JEM
+    throw jem::ArithmeticException("Zero (or negative) rotational mass block cannot be inversed!");
+
+  const Vec3 acce = matmul(B, rhs);
+  for (idx_t i = 0; i < 3; i++)
+    if (!fixed[i])
+      a[rdofs_(i, inode)] = acce[i];
 }
 
 //-----------------------------------------------------------------------
@@ -596,7 +642,7 @@ ExplicitModule::getForce(const Vector &fint,
     fint = fintCache_;
     // only the gyroscopic term depends on the (new) mass matrix
     if (mode_ != DIAGONAL)
-      model_->takeAction("GET_GYRO_VECTOR", params, globdat);
+      model_->takeAction(SolverNames::GET_GYRO_VECTOR, params, globdat);
 
 #ifndef NDEBUG
     Vector fintFresh(fint.size());
@@ -674,7 +720,7 @@ Vector ExplicitModule::getEndForce_(const Vector &fint,
   if (mode_ != DIAGONAL)
   {
     params.set(ActionParams::MATRIX2, solver_->getMatrix());
-    model_->takeAction("GET_GYRO_VECTOR", params, globdat);
+    model_->takeAction(SolverNames::GET_GYRO_VECTOR, params, globdat);
   }
 
   return Vector(fext - fint);
@@ -793,7 +839,7 @@ void ExplicitModule::updateMass_(const Properties &globdat)
 
   globdat.set(SolverNames::INVERSE_MASS, massInv_);
 
-  valid_ = true;
+  massValid_ = true;
 }
 
 //-----------------------------------------------------------------------
@@ -870,6 +916,35 @@ void ExplicitModule::updBlocks_()
 }
 
 //-----------------------------------------------------------------------
+//   logMaxFrequency_
+//-----------------------------------------------------------------------
+
+void ExplicitModule::logMaxFrequency_(const Properties &globdat)
+{
+  Properties params;
+  double omega = 0.;
+
+  if (!model_->takeAction(SolverNames::GET_MAX_FREQUENCY, params, globdat))
+    return; // no rods
+
+  params.get(omega, SolverNames::MAX_FREQUENCY);
+
+  if (omega <= 0.)
+    return;
+
+  if (std::isinf(omega))
+  {
+    jem::System::warn() << myName_ << " : an element of the rods has no mass: no bound for the time step from the rods\n";
+    return;
+  }
+
+  omegaMax_ = omega;
+
+  jem::System::info(myName_) << " ...highest element frequency of the rods " << omega
+                             << " rad/s, critical LeapFrog step 2/omega = " << 2. / omega << " s\n";
+}
+
+//-----------------------------------------------------------------------
 //   initStepCap_
 //-----------------------------------------------------------------------
 
@@ -924,6 +999,33 @@ void ExplicitModule::initStepCap_(const Properties &conf, const Properties &prop
 
   jem::System::info(myName_) << " ...largest time step " << maxDtime_ << " s = " << maxDtime_ / critDtime_
                              << " x critical step, set by " << setBy << "\n";
+}
+
+//-----------------------------------------------------------------------
+//   warnAboveCrit_
+//-----------------------------------------------------------------------
+
+void ExplicitModule::warnAboveCrit_(const String &scheme) const
+{
+  if (critDtime_ > 0. && dtime_ > critDtime_ && (cflFactor_ > 0. || minDtime_ >= maxDtime_))
+    jem::System::warn() << myName_ << " : time step " << dtime_ << " is above the critical " << scheme << " step "
+                        << critDtime_ << " (from the frequency of the rods): unstable\n";
+}
+
+//-----------------------------------------------------------------------
+//   getErrorStep_
+//-----------------------------------------------------------------------
+
+double ExplicitModule::getErrorStep_(const double error, const bool accept) const
+{
+  // Hairer, Norsett, Wanner (1993), Eq. (4.12)
+  double dtime_next = saftey_ * (dtime_ * pow(prec_ / error, 1. / static_cast<double>(errorPower_)));
+
+  // after an accepted step at most incrFact_ times larger, never below decrFact_ times the old one, within
+  // [minDtime_, maxDtime_] (a step rejected by the model can have a small error)
+  if (accept)
+    dtime_next = jem::min(dtime_next, incrFact_ * dtime_);
+  return jem::min(jem::max(dtime_next, decrFact_ * dtime_, minDtime_), maxDtime_);
 }
 
 //-----------------------------------------------------------------------
@@ -1001,46 +1103,6 @@ double ExplicitModule::getMinContactStep_() const
 }
 
 //-----------------------------------------------------------------------
-//   warnAboveCrit_
-//-----------------------------------------------------------------------
-
-void ExplicitModule::warnAboveCrit_(const String &scheme) const
-{
-  if (critDtime_ > 0. && dtime_ > critDtime_ && (cflFactor_ > 0. || minDtime_ >= maxDtime_))
-    jem::System::warn() << myName_ << " : time step " << dtime_ << " is above the critical " << scheme << " step "
-                        << critDtime_ << " (from the frequency of the rods): unstable\n";
-}
-
-//-----------------------------------------------------------------------
-//   logMaxFrequency_
-//-----------------------------------------------------------------------
-
-void ExplicitModule::logMaxFrequency_(const Properties &globdat)
-{
-  Properties params;
-  double omega = 0.;
-
-  if (!model_->takeAction(SolverNames::GET_MAX_FREQUENCY, params, globdat))
-    return; // no rods
-
-  params.get(omega, SolverNames::MAX_FREQUENCY);
-
-  if (omega <= 0.)
-    return;
-
-  if (std::isinf(omega))
-  {
-    jem::System::warn() << myName_ << " : an element of the rods has no mass: no bound for the time step from the rods\n";
-    return;
-  }
-
-  omegaMax_ = omega;
-
-  jem::System::info(myName_) << " ...highest element frequency of the rods " << omega
-                             << " rad/s, critical LeapFrog step 2/omega = " << 2. / omega << " s\n";
-}
-
-//-----------------------------------------------------------------------
 //   updRotMask_
 //-----------------------------------------------------------------------
 
@@ -1064,7 +1126,7 @@ void ExplicitModule::updRotMask_()
 
 void ExplicitModule::invalidate_()
 {
-  valid_ = false;
+  massValid_ = false;
   fintCacheValid_ = false;
   rotDofsValid_ = false;
 }
@@ -1139,27 +1201,3 @@ ExplicitModule::getQuality(const Vector &y_pre, const Vector &y_cor, const bool 
       y_diff[i] /= rotDiv;
   return norm2(y_diff) / sqrt(static_cast<double>(y_diff.size()));
 }
-
-// //-----------------------------------------------------------------------
-// //   makeNew
-// //-----------------------------------------------------------------------
-
-// Ref<Module> ExplicitModule::makeNew
-
-//     (const String &name, const Properties &conf, const Properties &props,
-//      const Properties &globdat)
-
-// {
-//   return newInstance<Self>(name);
-// }
-
-// //-----------------------------------------------------------------------
-// //   declare
-// //-----------------------------------------------------------------------
-
-// void ExplicitModule::declare()
-// {
-//   using jive::app::ModuleFactory;
-
-//   ModuleFactory::declare(TYPE_NAME, &ExplicitModule::makeNew);
-// }

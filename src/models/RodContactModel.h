@@ -131,6 +131,17 @@ class RodContactModel : public Model
   static void declare();
 
  protected:
+  /// @brief Fill an output table: contact energy, forces or moments per node
+  /// @param[in] params  Parameters of the action GET_TABLE
+  /// @param[in] globdat  Global data container
+  /// @return false if the table is not one of this model
+  bool getTable_(const Properties &params,
+                 const Properties &globdat);
+
+  /// @brief The step is accepted: add the energies of the last force evaluation to the global ones
+  /// @param[in] globdat  Global data container
+  void commit_(const Properties &globdat);
+
   /// @brief Find pairs of contacts
   /// @details The pairs of a search with a margin are kept and reused, as in Verlet (1967, p. 99),
   /// https://doi.org/10.1103/PhysRev.159.98. There they are renewed after a fixed number of steps, here when needed:
@@ -157,6 +168,18 @@ class RodContactModel : public Model
   /// @param[in] disp  Displacement vector of all elements
   void getElementBoxes_(Matrix &elemBoxes,
                         const Vector &disp) const;
+
+  /// @brief Nodes, translational dofs and current positions of a rod element
+  /// @param[out] nodes  Node indices
+  /// @param[out] dofs  Dof indices (globalRank x nodes)
+  /// @param[out] poss  Positions (globalRank x nodes)
+  /// @param[in] iElem  Element index
+  /// @param[in] disp  Displacement vector of all elements
+  void getElemPositions_(const IdxVector &nodes,
+                         const IdxMatrix &dofs,
+                         const Matrix &poss,
+                         const idx_t iElem,
+                         const Vector &disp) const;
 
   /// @brief Find beams of possible contact pairs
   /// @details The box of a rod is the union of the boxes of its elements. The pairs come in a fixed order (A ascending,
@@ -207,6 +230,24 @@ class RodContactModel : public Model
                                 const IdxVector &elementsB,
                                 const Vector &disp,
                                 const Properties &globdat);
+
+  /// @brief Add the damping of one contact term to its force
+  /// @details A dashpot c = 2 xi sqrt(k m) next to the spring k, with 1 / m = sum of h_i^2 / m_i over the nodes (h_i:
+  /// weight of the node in the gap). The pair never pulls (Schwager, Poeschel 2007): F = max(0, k g + c dg/dt) with the
+  /// overlap g. The force f of the spring is k g h, so it is scaled.
+  /// @param[in,out] f  Force of the spring
+  /// @param[in] dofs  Dof indices of f
+  /// @param[in] k  Penalty
+  /// @param[in] e  Penalty energy of the term
+  /// @param[in] velo  Velocities of all dofs
+  /// @param[in] invMass  Inverse masses of all dofs
+  /// @return Power lost
+  double addDamping_(const Vector &f,
+                     const IdxVector &dofs,
+                     const double k,
+                     const double e,
+                     const Vector &velo,
+                     const Vector &invMass) const;
 
   /// @brief Build the list of nodes initially in contact
   /// @param[in] elementsA  Element indices A

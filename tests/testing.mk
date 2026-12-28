@@ -4,6 +4,8 @@ tests: beam-tests transient-tests plastic-tests contact-tests integrator-tests
 
 clean-all: clean-tests
 
+# Every run first deletes its output of the run before, so that a test cannot pass on old files.
+
 # SETTINGS
 # the scripts write their figures to files: no display
 export MPLBACKEND = Agg
@@ -19,9 +21,9 @@ integrator_cases = 1 2 3 4 5 6 7
 check_tests = tests/integrator/test5 $(addprefix tests/beam/test, $(filter-out 4, $(beam_cases))) \
 	$(addprefix tests/plastic/test, $(plastic_cases)) $(addprefix tests/contact/test, $(contact_cases)) tests/transient/test2
 
-# QUICK CHECK for every change: clean build without warnings from src/, then the short tests without old output
+# QUICK CHECK for every change: clean build without warnings from src/, then the short tests
 check:
-	@$(RM_R) $(OBJDIR) $(program) $(check_tests)
+	@$(RM_R) $(OBJDIR) $(program)
 	@$(MAKE) HYGIENE=1 $(program) > bin/check.log 2>&1 || { tail -n 30 bin/check.log; exit 1; }
 	@! grep "warning:" bin/check.log | grep "^src/"
 	@$(MAKE) $(addsuffix /result.pdf, $(check_tests))
@@ -48,6 +50,7 @@ tests/beam/test%/result.pdf: tests/beam/test%.py\
 
 tests/beam/test%/disp.csv tests/beam/test%/resp.csv:\
 															$(program) tests/beam/test%.pro
+	@$(RM_R) $(dir $@)
 	@$(MKDIR_P) $(dir $@)
 	@$^ $(paraview) > tests/beam/test$*/run.log
 
@@ -63,6 +66,7 @@ tests/transient/test%/result.pdf: tests/transient/test%.py\
 	@$<
 
 tests/transient/test%/disp.gz: $(program) tests/transient/test%.pro
+	@$(RM_R) $(dir $@)
 	@$(MKDIR_P) $(dir $@)
 	-@$^ $(paraview) > tests/transient/test$*/run.log
 
@@ -80,6 +84,7 @@ tests/plastic/test%/result.pdf: tests/plastic/test%.py\
 
 tests/plastic/test%/disp.csv tests/plastic/test%/resp.csv:\
 															$(program) tests/plastic/test%.pro
+	@$(RM_R) $(dir $@)
 	@$(MKDIR_P) $(dir $@)
 	-@$^ $(paraview) > tests/plastic/test$*/run.log
 
@@ -97,6 +102,7 @@ tests/contact/test%/result.pdf: tests/contact/test%.py\
 
 tests/contact/test%/disp.csv tests/contact/test%/resp.csv:\
 															$(program) tests/contact/test%.pro
+	@$(RM_R) $(dir $@)
 	@$(MKDIR_P) $(dir $@)
 	-@$^ $(paraview) > tests/contact/test$*/run.log
 
@@ -110,7 +116,8 @@ tests/contact/test3c/result.pdf: tests/contact/test3a/disp.csv # 3c compares wit
 
 # INTEGRATOR TEST RESULTS
 # Each test runs its input several times, with other integrators, fixed time steps or settings; the scripts only
-# evaluate the runs. $(call integrator_run,<test>,<run>,<integrator>,<time step>,<end time>,<further -p settings>)
+# evaluate the runs. $(call integrator_run,<test>,<run>,<integrator>,<time step>,<end time>,<further -p settings>,
+# <|| true for a run that is meant to blow up>)
 # writes tests/integrator/<test>/<run>.csv. Settings with a comma go into a variable first.
 # With PARAVIEW=1 the runs that are made also write ParaView frames (every 1e-3) to <test>/<run>_visual/, e.g.
 #   rm tests/integrator/test1/LeapFrog_3D_2.csv; make PARAVIEW=1 tests/integrator/test1/LeapFrog_3D_2.csv
@@ -136,10 +143,11 @@ integrator_paraview = -p "Output.paraview.type='ParaView'" -p "Output.paraview.o
 define integrator_run
 tests/integrator/$(1)/result.pdf: tests/integrator/$(1)/$(2).csv
 tests/integrator/$(1)/$(2).csv: $(program) tests/integrator/$(1).pro $(integrator_inputs)
+	@$(RM_R) $$@ $$(@:.csv=_state.gz) $$(@:.csv=_visual)
 	@$(MKDIR_P) $$(@D)
 	-@$(program) tests/integrator/$(1).pro $(3) -p Solver.integrator.deltaTime=$(4) -p Solver.integrator.minDTime=$(4) \
 		-p Solver.integrator.maxDTime=$(4) -p "control.runWhile='t < $(5) - $(4) / 2'" -p "Output.sampling.file='$$@'" \
-		$(6) $(if $(PARAVIEW),$(integrator_paraview)) > $$(@:.csv=.log)
+		$(6) $(if $(PARAVIEW),$(integrator_paraview)) > $$(@:.csv=.log) $(7)
 endef
 
 # test 1, convergence order: four steps each, halving, to t = 1 (about one and a half periods of the first mode).
@@ -212,6 +220,7 @@ $(eval $(call integrator_run,test2,ode45_lumped,$(ode45),2e-3,12.,$(lumped)))
 define cfl_run
 tests/integrator/test2/result.pdf: tests/integrator/test2/$(1).csv
 tests/integrator/test2/$(1).csv: $(program) tests/integrator/test2.pro $(integrator_inputs)
+	@$(RM_R) $$@ $$(@:.csv=_state.gz) $$(@:.csv=_visual)
 	@$(MKDIR_P) $$(@D)
 	-@$(program) tests/integrator/test2.pro $(2) -p Solver.integrator.cflFactor=$(3) -p Solver.integrator.minDTime=0. \
 		-p Solver.integrator.maxDTime=1. -p "control.runWhile='t < 11.99'" -p "Output.sampling.file='$$@'" $(4) \
@@ -290,7 +299,7 @@ $(eval $(call integrator_run,test6,LeapFrog_4,$(leapfrog),6.25e-5,5.01,$(test6_n
 # test 7, damped axial wave over one cycle: LeapFrog just below and above its critical step with damping
 test7_cfl = -p Solver.integrator.minDTime=0. -p Solver.integrator.maxDTime=1. -p Solver.integrator.cflFactor=$(1)
 $(eval $(call integrator_run,test7,LeapFrog,$(leapfrog),2.5e-4,4.,$(call test7_cfl,0.99)))
-$(eval $(call integrator_run,test7,cfl_101,$(leapfrog),2.5e-4,4.,$(call test7_cfl,1.01)))
+$(eval $(call integrator_run,test7,cfl_101,$(leapfrog),2.5e-4,4.,$(call test7_cfl,1.01),|| true))
 $(eval $(call integrator_run,test7,Milne,$(milne),2.5e-4,4.))
 $(eval $(call integrator_run,test7,ode23,$(ode23),2.5e-4,4.))
 $(eval $(call integrator_run,test7,ode45,$(ode45),2.5e-4,4.))

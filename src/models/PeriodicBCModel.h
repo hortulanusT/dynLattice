@@ -81,7 +81,6 @@ class PeriodicBCModel : public Model
   /// @{
   static const char *TYPE_NAME;       ///< Model type name
   static const char *MODE_PROP;       ///< Operation mode property
-  static const char *GRAD_PROP;       ///< Gradient property
   static const char *DOF_NAMES_PROP;  ///< DOF names property
   static const char *ROT_NAMES_PROP;  ///< Rotation DOF names property
   static const char *FIXEDGRAD_PARAM; ///< Fixed gradient parameter

@@ -127,5 +127,4 @@ class SymBCModel : public Model
   IdxVector secondaryOppoDofs_;  ///< Secondary opposing DOFs
   IdxVector mainEqualDofs_;      ///< Main equal DOFs
   IdxVector secondaryEqualDofs_; ///< Secondary equal DOFs
-  idx_t pbcRank_;                ///< PBC rank
 };

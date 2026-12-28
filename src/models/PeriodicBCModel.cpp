@@ -21,7 +21,6 @@ JEM_DEFINE_CLASS(PeriodicBCModel);
 
 const char *PeriodicBCModel::TYPE_NAME = "PeriodicBC";
 const char *PeriodicBCModel::MODE_PROP = "mode";
-const char *PeriodicBCModel::GRAD_PROP = "grad";
 const char *PeriodicBCModel::DOF_NAMES_PROP = "dofs";
 const char *PeriodicBCModel::ROT_NAMES_PROP = "rotDofs";
 const char *PeriodicBCModel::FIXEDGRAD_PARAM = "fixedGrad";
@@ -247,8 +246,6 @@ void PeriodicBCModel::init_(const Properties &globdat)
       cons_->addConstraint(cornerRot);
     }
   }
-
-  // TEST_PRINTER((*cons_))
 }
 
 void PeriodicBCModel::fixCorners_(const Properties &globdat,
@@ -261,7 +258,6 @@ void PeriodicBCModel::fixCorners_(const Properties &globdat,
 
   System::debug(myName_) << " ...Applying strain matrix \n"
                          << applyGrad << "\n";
-  // TEST_PRINTER((*cons_))
   Matrix corner_deform(pbcRank_, pbcRank_);
   double size;
 
@@ -270,7 +266,6 @@ void PeriodicBCModel::fixCorners_(const Properties &globdat,
     Globdat::getVariables("all.extent", globdat).get(size, dofNames_[i]);
     corner_deform[i] = size * applyGrad[i];
   }
-  // TEST_CONTEXT(corner_deform)
 
   // fix zero corner
   for (idx_t corner0Dof : corner0Dofs_)
@@ -311,7 +306,6 @@ void PeriodicBCModel::setConstraints_()
                              {1., 1., -1.});
     }
   }
-  // TEST_PRINTER((*cons_))
 }
 
 void PeriodicBCModel::getExtVec_(const Vector &f,
@@ -328,7 +322,6 @@ void PeriodicBCModel::getExtVec_(const Vector &f,
     for (idx_t iDir = 0; iDir < pbcRank_; iDir++)
     {
       idx_t iEdge = dofs_->getTypeIndex(dofNames_[iDir]);
-      // TEST_CONTEXT(f[slaveEdgeDofs_(iDof, iDir)])
       if (std::isnan(grad_(iDof, iDir)))
         continue; // if the dispGrad for this is not configured, skip
                   // it
@@ -352,7 +345,6 @@ void PeriodicBCModel::getExtVec_(const Vector &f,
           area *= extent;
         }
       nNodes = masterEdgeDofs_(iDof, iDir).size();
-      // TEST_CONTEXT(area)
 
       System::info(myName_) << " ...Applying stress in direction of "
                             << dofNames_[iDof] << "\n";
@@ -369,8 +361,6 @@ void PeriodicBCModel::getExtVec_(const Vector &f,
         f[slaveEdgeDofs_(iDof, iDir)[iNode]] +=
             scale * grad_(iDof, iDir) * area / nNodes;
       }
-
-      // TEST_CONTEXT(f[slaveEdgeDofs_(iDof, iDir)])
     }
 }
 

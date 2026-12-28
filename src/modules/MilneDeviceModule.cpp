@@ -65,10 +65,8 @@ void MilneDeviceModule::solve(const Properties &info, const Properties &globdat)
   Vector a_pre(dofCount);
   Vector u_cur, v_cur;
   Vector a_cur(dofCount);
-  Vector u_old, v_old, a_old;
   Vector u_new(dofCount);
   Vector v_new(dofCount);
-  Vector a_new(dofCount);
   Vector dv(dofCount);
   Vector du(dofCount);
   Vector fres(dofCount);

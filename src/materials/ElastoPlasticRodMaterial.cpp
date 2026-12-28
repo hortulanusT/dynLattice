@@ -9,7 +9,6 @@
 #include "utils/helpers.h"
 #include "utils/testing.h"
 
-#include <jem/base/Exception.h>
 #include <jem/base/Float.h>
 #include <jem/base/ClassTemplate.h>
 #include <jem/util/PropertyException.h>
@@ -101,21 +100,14 @@ void ElastoPlasticRodMaterial::configure(const Properties &props, const Properti
     }
   }
 
+  // hardening parameters: h_0 (if isoHard_), then h_i (if kinHard_)
+  const idx_t kinOffset = isoHard_ ? 1 : 0;
   materialH_.resize(argCount_ - dofCount_, argCount_ - dofCount_);
-  if (argCount_ == 7)
-  {
-    materialH_ = isoCoeff;
-  }
-  if (argCount_ == 12)
-  {
-    materialH_ = kinFacts;
-  }
-  if (argCount_ == 13)
-  {
-    materialH_ = 0.;
+  materialH_ = 0.;
+  if (isoHard_)
     materialH_(0, 0) = isoCoeff;
-    materialH_(jem::SliceFrom(1), jem::SliceFrom(1)) = kinFacts;
-  }
+  if (kinHard_)
+    materialH_(jem::SliceFrom(kinOffset), jem::SliceFrom(kinOffset)) = kinFacts;
 
   if (verbosity_ > 0)
     jem::System::debug(myName_)
@@ -212,6 +204,14 @@ void ElastoPlasticRodMaterial::configure(const Properties &props, const Properti
   myProps.find(precision_, jive::implict::PropNames::PRECISION);
   myProps.find(substepYield_, SUBSTEP_PROP, 0., 1e30);
   myProps.find(maxSubsteps_, MAX_SUBSTEP_PROP, 1, 1000000);
+
+  // relative to the yield value without stress, so that the unit of the yield condition does not matter (1 if it is zero)
+  yieldArgs_ = 0.;
+  double yieldRef = jem::numeric::abs(getYield_(yieldArgs_));
+  if (!(yieldRef > 0.))
+    yieldRef = 1.;
+  substepSize_ = substepYield_ * yieldRef;
+  yieldTol_ = precision_ * yieldRef;
 }
 
 void ElastoPlasticRodMaterial::getConfig(const Properties &conf, const Properties &globdat) const
@@ -238,23 +238,15 @@ void ElastoPlasticRodMaterial::getConfig(const Properties &conf, const Propertie
     break;
   }
 
-  if (argCount_ == 7)
-  {
+  if (isoHard_)
     myConf.set(ISO_HARD_PROP, materialH_(0, 0));
-  }
-  if (argCount_ == 12)
+  if (kinHard_)
   {
-    Vector kinHard(materialH_.size(0) * materialH_.size(1));
-    jive_helpers::mat2vec(kinHard, materialH_);
-    myConf.set(KIN_HARD_PROP, kinHard);
-  }
-  if (argCount_ == 13)
-  {
-    myConf.set(ISO_HARD_PROP, materialH_(0, 0));
-
-    Vector kinHard((materialH_.size(0) - 1) * (materialH_.size(1) - 1));
-    Matrix kinFacts((materialH_.size(0) - 1), (materialH_.size(1) - 1));
-    jive_helpers::vec2mat(kinFacts.transpose(), kinHard);
+    // in the order of the input, see configure
+    const idx_t kinOffset = isoHard_ ? 1 : 0;
+    const Matrix kinFacts = materialH_(jem::SliceFrom(kinOffset), jem::SliceFrom(kinOffset));
+    Vector kinHard(dofCount_ * dofCount_);
+    jive_helpers::mat2vec(kinHard, kinFacts.transpose());
     myConf.set(KIN_HARD_PROP, kinHard);
   }
 
@@ -351,19 +343,10 @@ void ElastoPlasticRodMaterial::getHardVals(const Vector &hardVals, const Vector 
   hardVals *= -1.;
 }
 
-void ElastoPlasticRodMaterial::getStress(const Vector &, const Vector &)
-{
-  throw jem::Exception(
-      JEM_FUNC,
-      "ElastoPlasticRodMaterial requires element and integration-point indices; "
-      "use getStress(stress, strain, ielem, ip, inelastic)");
-}
-
 void ElastoPlasticRodMaterial::getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic)
 {
   if (verbosity_ > 1)
     jem::System::debug(myName_) << "elastoplastic material behavior for element " << ielem << " and integration point " << ip << "\n";
-  // REPORT("Step 1")
   // start from the old state of this integration point (copied into the work arrays)
   plastStrain_ = oldPlastStrains_(ALL, ip, ielem);
   hardParams_ = oldHardParams_(ALL, ip, ielem);
@@ -446,14 +429,14 @@ void ElastoPlasticRodMaterial::returnMap_(const Vector &stress, const Vector &st
     if (verbosity_ > 2)
       jem::System::debug(myName_) << "        iter = " << liter << ", f = " << yieldValue << "\n";
     JEM_PRECHECK2(liter < maxIter_, "Too many iterations in plasticity loop");
-    if (yieldValue < precision_)
+    if (yieldValue < yieldTol_)
     {
       if (verbosity_ > 1)
         jem::System::debug(myName_) << "        converged after " << liter << " iterations\n";
       break;
     }
-    // SUBHEADER2("Step 3", liter)
 
+    // step 3: increment of the plastic multiplier
     getYieldGrad_(yieldGrad_, yieldArgs_);
 
     // materialK_ as it is: edge elements are elastic (see getStress) and never get here
@@ -465,28 +448,28 @@ void ElastoPlasticRodMaterial::returnMap_(const Vector &stress, const Vector &st
 
     const double deltaDeltaFlow = yieldValue / (dotProduct(stressGrad_, stiffGrad_) + dotProduct(hardGrad_, hardStiffGrad_));
 
-    // SUBHEADER2("Step 4", liter)
+    // step 4: plastic strain and hardening parameters
     plastStrain_ += deltaDeltaFlow * stressGrad_;
     hardParams_ += deltaDeltaFlow * hardGrad_;
     deltaFlow += deltaDeltaFlow;
 
     liter++;
-    // SUBHEADER2("Step 2", liter)
+    // step 2: stress and yield value of the new state
     yieldValue = evalYield_(stress, strain, ielem, ip);
   }
 }
 
-// from the yield value of the elastic trial: n = ceil(trial / substepYield_)
+// from the yield value of the elastic trial: n = ceil(trial / substepSize_)
 
 idx_t ElastoPlasticRodMaterial::countSubsteps_(const double trial) const
 {
-  if (substepYield_ <= 0.)
+  if (substepSize_ <= 0.)
     return 1;
 
-  if (trial < substepYield_)
-    return trial < precision_ ? 0 : 1; // 0: elastic, the trial is the result
+  if (trial < substepSize_)
+    return trial < yieldTol_ ? 0 : 1; // 0: elastic, the trial is the result
 
-  const double count = ceil(trial / substepYield_);
+  const double count = ceil(trial / substepSize_);
 
   if (count > maxSubsteps_)
   {
@@ -593,13 +576,6 @@ double ElastoPlasticRodMaterial::getDissipatedEnergy(const idx_t &ielem, const i
 double ElastoPlasticRodMaterial::getPotentialEnergy(const idx_t &ielem, const idx_t &ip) const
 {
   return energyPot_(ip, ielem);
-}
-
-double ElastoPlasticRodMaterial::getHardeningPotential(const idx_t &ielem, const idx_t &ip) const
-{
-  // of the last converged step, as the other energies
-  const Vector hardParams = oldHardParams_(ALL, ip, ielem);
-  return 0.5 * dotProduct(hardParams, matmul(materialH_, hardParams));
 }
 
 Ref<Material> ElastoPlasticRodMaterial::makeNew

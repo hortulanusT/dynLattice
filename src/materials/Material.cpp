@@ -43,8 +43,3 @@ void Material::configure(const Properties &, const Properties &)
 void Material::getConfig(const Properties &, const Properties &) const
 {
 }
-
-Matrix Material::getLumpedMass(double l) const
-{
-  return Matrix(getMaterialMass() * l);
-}

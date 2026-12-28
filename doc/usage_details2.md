@@ -39,7 +39,7 @@
 | `model.model.lattice.child.type = "specialCosseratRod";` | each rod in the lattice is again a SpecialCosseratRodModel |
 | `model.model.lattice.child.dofNamesTrans = ["dx", "dy", "dz"];` | translational degrees of freedom |
 | `model.model.lattice.child.dofNamesRot = ["rx", "ry", "rz"];` | rotational degrees of freedom |
-| `model.model.lattice.child.material_ey = [ 0., 0., 1. ];` | set the rod's local cross-section "up" direction, needed to orient the (non-circular) rectangular cross-section |
+| `model.model.lattice.child.material_ey = [ 0., 0., 1. ];` | set the rod's local cross-section "up" direction, needed to orient the (non-circular) rectangular cross-section: a unit vector perpendicular to the rods (the program stops if it is off by more than 2 % in length or about 1 degree) |
 | `model.model.lattice.child.material.type="ElastoPlasticRod";` | unlike Test 1's purely elastic rod, use the elasto-plastic rod material to capture plastic hinge formation |
 | `model.model.lattice.child.material.cross_section = "rectangle";` | rectangular cross-section |
 | `model.model.lattice.child.material.side_length=[0.0015, 0.0015];` | 1.5mm × 1.5mm cross-section, also twice as large as in the experiment: the relative density stays the same |
@@ -94,10 +94,11 @@ model.model.lattice.child.material.yieldCond = "(dz/350)^2 + (rx/0.2)^2 - 1";
 ```
 With isotropic hardening the constant 1 of the built-in surface becomes \f$1+h_0\f$.
 
-\note **Sub-increments of the plastic update.** The return mapping (convex cutting plane) is only first order accurate: a large strain increment in one step gives a large error. The material therefore splits a large increment into \f$n=\lceil f_\mathrm{trial}/\mathrm{substepYield}\rceil\f$ equal sub-increments. Here \f$f_\mathrm{trial}\f$ is the value of the yield function if the whole increment were elastic, i.e. a measure of how far it overshoots the yield surface. The result then hardly depends on the size of the load or time step.
+\note **Sub-increments of the plastic update.** The return mapping (convex cutting plane) is only first order accurate: a large strain increment in one step gives a large error. The material therefore splits a large increment into \f$n=\lceil f_\mathrm{trial}/(\mathrm{substepYield}\,|f_0|)\rceil\f$ equal sub-increments. Here \f$f_\mathrm{trial}\f$ is the value of the yield function if the whole increment were elastic, i.e. a measure of how far it overshoots the yield surface, and \f$f_0\f$ its value without stress (\f$-1\f$ in the examples above), so that the unit of the yield function does not matter. The result then hardly depends on the size of the load or time step.
 - `model.model.lattice.child.material.substepYield = 0.02;` is the default (about 0.01 yield strains per sub-increment). The error is proportional to this value: a smaller value is more accurate, but slower.
 - `substepYield = 0.;` switches the splitting off.
 - `maxSubsteps` (default 250) limits \f$n\f$. A warning is printed once if this limit is reached.
+- `precision` (default \f$10^{-5}\f$) ends the iterations of the return mapping: the yield function is then below \f$\mathrm{precision}\,|f_0|\f$.
 
 \section output2 Output
 | Command | Explanation |

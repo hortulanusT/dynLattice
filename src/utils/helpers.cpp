@@ -9,6 +9,7 @@
 
 #include <jem/base/IllegalInputException.h>
 #include <jem/base/ObjectTraits.h>
+#include <jive/model/Actions.h>
 #include <jive/util/Globdat.h>
 
 namespace
@@ -28,11 +29,11 @@ inline void skew3(Mat3 &S, const Vec3 &v)
   S(2, 1) = 1 * v[0];
 }
 
-// Coefficients of T(v) = I + a [v x] + b [v x]^2 and their derivatives in t = |v|^2: c = {a, da/dt, b, db/dt},
+// Coefficients of T(v) = I + a [v x] + b [v x]^2 and their derivatives in t = |v|^2, da = da/dt and db = db/dt:
 // a = (1 - cos x)/x^2, b = (x - sin x)/x^3, x = |v|. For t < 1 the power series a = sum_k (-t)^k/(2k+2)!,
 // b = sum_k (-t)^k/(2k+3)! (9 terms, error < 1e-16), else the closed forms. Not sin/cos throughout: for small x they
 // subtract nearly equal numbers (at x = 1e-4 about 8 digits of a are left) and x = 0 divides by zero.
-void tangentCoeffs(double c[4], const double t)
+void tangentCoeffs(double &a, double &da, double &b, double &db, const double t)
 {
   static const double A[9] = {1. / 2., -1. / 24., 1. / 720., -1. / 40320., 1. / 3628800., -1. / 479001600.,
                               1. / 87178291200., -1. / 20922789888000., 1. / 6402373705728000.};
@@ -40,16 +41,15 @@ void tangentCoeffs(double c[4], const double t)
                               1. / 1307674368000., -1. / 355687428096000., 1. / 121645100408832000.};
   if (t < 1.)
   {
-    for (int i = 0; i < 4; i++)
-      c[i] = 0.;
+    a = da = b = db = 0.;
     for (int k = 8; k >= 0; k--)
     {
-      c[0] = c[0] * t + A[k];
-      c[2] = c[2] * t + B[k];
+      a = a * t + A[k];
+      b = b * t + B[k];
       if (k >= 1)
       {
-        c[1] = c[1] * t + k * A[k];
-        c[3] = c[3] * t + k * B[k];
+        da = da * t + k * A[k];
+        db = db * t + k * B[k];
       }
     }
     return;
@@ -57,10 +57,10 @@ void tangentCoeffs(double c[4], const double t)
   const double x = sqrt(t);
   const double s = sin(x);
   const double co = cos(x);
-  c[0] = (1. - co) / t;
-  c[1] = (x * s - 2. * (1. - co)) / (2. * t * t);
-  c[2] = (x - s) / (x * t);
-  c[3] = (x * (1. - co) - 3. * (x - s)) / (2. * x * t * t);
+  a = (1. - co) / t;
+  da = (x * s - 2. * (1. - co)) / (2. * t * t);
+  b = (x - s) / (x * t);
+  db = (x * (1. - co) - 3. * (x - s)) / (2. * x * t * t);
 }
 
 // Kronecker delta
@@ -93,57 +93,6 @@ Vector evalFuncs(const FuncUtils::FuncArray funcs, const Vector &args)
   for (idx_t i = 0; i < funcs.size(); i++)
   {
     res[i] = funcs[i]->getValue(args.addr());
-  }
-
-  return res;
-}
-
-Matrix funcHessian(const Ref<Function> func, const Vector &args)
-{
-  const idx_t argc = func->argCount();
-
-  Matrix res(argc, argc);
-  Vector g1(argc), g2(argc);
-  Vector x1(argc), x2(argc);
-  double dx;
-
-  for (idx_t iarg = 0; iarg < argc; iarg++)
-  {
-    dx = 1.0e-6 * args[iarg];
-
-    if (jem::isTiny(dx))
-    {
-      res[iarg] = 0.0;
-      continue;
-    }
-
-    x1 = args;
-    x2 = args;
-    x1[iarg] -= dx;
-    x2[iarg] += dx;
-    dx = x2[iarg] - x1[iarg];
-
-    g1 = funcGrad(func, x1);
-    g2 = funcGrad(func, x2);
-
-    res[iarg] = (g2 - g1) / dx;
-  }
-
-  return res;
-}
-
-Matrix gradFuncs(const FuncUtils::FuncArray funcs, const Vector &args)
-{
-  const idx_t argc = funcs.size();
-
-  Matrix res(argc, argc);
-
-  for (idx_t iarg = 0; iarg < argc; iarg++)
-  {
-    for (idx_t jarg = 0; jarg < argc; jarg++)
-    {
-      res(iarg, jarg) = funcs[iarg]->getDeriv(jarg, args.addr());
-    }
   }
 
   return res;
@@ -341,14 +290,14 @@ void expTangent(const Matrix &T, const Vector &v)
 {
   const double t = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
   const Vec3 p = {v[0], v[1], v[2]};
-  double c[4];
-  tangentCoeffs(c, t);
+  double a, da, b, db;
+  tangentCoeffs(a, da, b, db, t);
   Mat3 S;
   skew3(S, p);
   // [v x]^2 = v v^T - t I
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
-      T(i, j) = kron(i, j) + c[0] * S(i, j) + c[2] * (v[i] * v[j] - t * kron(i, j));
+      T(i, j) = kron(i, j) + a * S(i, j) + b * (v[i] * v[j] - t * kron(i, j));
 }
 
 void expTangentInv(const Matrix &Tinv, const Vector &v)
@@ -374,8 +323,8 @@ void expTangentD(const Matrix &dT, const Vector &v, const Vector &w)
 {
   const double t = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
   const double vw = v[0] * w[0] + v[1] * w[1] + v[2] * w[2];
-  double c[4];
-  tangentCoeffs(c, t);
+  double a, da, b, db;
+  tangentCoeffs(a, da, b, db, t);
   const Vec3 p = {v[0], v[1], v[2]};
   const Vec3 q = {w[0], w[1], w[2]};
   Mat3 S, Sw;
@@ -384,7 +333,7 @@ void expTangentD(const Matrix &dT, const Vector &v, const Vector &w)
   // [w x][v x] + [v x][w x] = v w^T + w v^T - 2 (v.w) I
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
-      dT(i, j) = 2. * c[1] * vw * S(i, j) + c[0] * Sw(i, j) + 2. * c[3] * vw * (v[i] * v[j] - t * kron(i, j)) + c[2] * (v[i] * w[j] + w[i] * v[j] - 2. * vw * kron(i, j));
+      dT(i, j) = 2. * da * vw * S(i, j) + a * Sw(i, j) + 2. * db * vw * (v[i] * v[j] - t * kron(i, j)) + b * (v[i] * w[j] + w[i] * v[j] - 2. * vw * kron(i, j));
 }
 
 double trace(const Matrix &mat)
@@ -397,26 +346,6 @@ double trace(const Matrix &mat)
     ret += mat(i, i);
   }
   return ret;
-}
-
-idx_t factorial(const idx_t n)
-{
-  JEM_PRECHECK2(n >= 0,
-                "Cannot calculate the factorial of a negative number");
-
-  if (n == 0)
-    return 1;
-  else
-    return n * factorial(n - 1);
-}
-
-idx_t binom(const idx_t n, const idx_t k)
-{
-  JEM_PRECHECK2(
-      n >= k,
-      "Cannot compute the binomial coefficient for n smaller than k");
-
-  return factorial(n) / factorial(k) / factorial(n - k);
 }
 
 double matrixNorm2(const Matrix &mat)
@@ -545,5 +474,21 @@ double getStepEnergy(const double oldPower, const double newPower, const jem::ut
   globdat.find(t_old, jive::util::Globdat::OLD_TIME);
 
   return 0.5 * (t_new - t_old) * (oldPower + newPower);
+}
+
+Vector getIntForce(const Ref<jive::model::Model> &model, const idx_t dofCount, const jem::util::Properties &globdat)
+{
+  using jive::model::ActionParams;
+
+  Vector fint;
+  if (globdat.find(fint, ActionParams::INT_VECTOR) && fint.size() == dofCount)
+    return fint;
+
+  jem::util::Properties params("actionParams");
+  fint.ref(Vector(dofCount));
+  fint = 0.;
+  params.set(ActionParams::INT_VECTOR, fint);
+  model->takeAction(jive::model::Actions::GET_INT_VECTOR, params, globdat);
+  return fint;
 }
 } // namespace jive_helpers

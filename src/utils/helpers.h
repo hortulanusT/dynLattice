@@ -17,6 +17,7 @@
 #include <jem/util/Properties.h>
 
 #include <jive/Array.h>
+#include <jive/model/Model.h>
 #include <jive/util/Constraints.h>
 #include <jive/util/FuncUtils.h>
 
@@ -48,10 +49,7 @@ namespace jive_helpers
 typedef Array<double, 4> Quadix;
 typedef Array<IdxVector, 2> IdxVectorMatrix;
 
-const Vector e1 = {1., 0., 0.};
-const Vector e2 = {0., 1., 0.};
 const Vector e3 = {0., 0., 1.};
-const Vector vec0 = {0., 0., 0.};
 const double TINY = __DBL_EPSILON__ * 1e6;
 
 /// @brief gets the gradient of a multivariate function.
@@ -67,20 +65,6 @@ Vector funcGrad(const Ref<Function> func, const Vector &args);
 /// @param[in] args  point to evaluate at
 /// @returns results of the evaluation
 Vector evalFuncs(const FuncUtils::FuncArray funcs, const Vector &args);
-
-/// @brief gets the Hessian of a multivariate function.
-///
-/// @param[in] func  function of which to evaluate the Hessian
-/// @param[in] args  point to evaluate the Hessian
-/// @returns Hessian
-Matrix funcHessian(const Ref<Function> func, const Vector &args);
-
-/// @brief gets the gradients of an array of multivariate functions.
-///
-/// @param[in] funcs  array of functions of which to evaluate the gradient
-/// @param[in] args  point to evaluate the gradient
-/// @returns Matrix of the gradients
-Matrix gradFuncs(const FuncUtils::FuncArray funcs, const Vector &args);
 
 /// @brief generates an identity matrix of the given dimension.
 ///
@@ -213,19 +197,6 @@ void expTangentD(const Matrix &dT, const Vector &v, const Vector &w);
 /// @returns the trace of the given matrix
 double trace(const Matrix &mat);
 
-/// @brief calculates the factorial of an integer.
-///
-/// @param[in] n  Integer to calculate the factorial from
-/// @returns the calculated factorial
-idx_t factorial(const idx_t n);
-
-/// @brief calculate the binomial coefficient.
-///
-/// @param[in] n  Parameter n
-/// @param[in] k  Parameter k
-/// @returns binomial coefficient nCk
-idx_t binom(const idx_t n, const idx_t k);
-
 /// @brief calculates the 2-norm of a matrix.
 ///
 /// @param[in] mat  Matrix
@@ -296,4 +267,14 @@ double getDampedFactor(const double xi);
 /// @param[in] newPower  power at its end
 /// @param[in] globdat  global data container with the times
 double getStepEnergy(const double oldPower, const double newPower, const jem::util::Properties &globdat);
+
+/// @brief internal force of the current state, for output
+///
+/// An explicit integrator publishes the force of the committed state in globdat; without it the model evaluates the force.
+/// The caller sets the load case "output" before, so that this does not change the plastic state of the rods.
+/// @param[in] model  root of the model tree
+/// @param[in] dofCount  number of dofs
+/// @param[in] globdat  global data container
+/// @returns internal force of all dofs; do not change it, it can be the published one
+Vector getIntForce(const Ref<jive::model::Model> &model, const idx_t dofCount, const jem::util::Properties &globdat);
 }; // namespace jive_helpers

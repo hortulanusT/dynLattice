@@ -27,7 +27,7 @@ dynLattice is a small scientific community code, maintained by computational sci
 ## Build and tests
 
 - `make` uses all cores; for fewer add e.g. `MAKEFLAGS=--jobs=6`.
-- Header dependencies are not tracked: outside `make check`, run `make clean` after changing a header. After a failed build the old program is still in `bin/`.
+- After a failed build the old program is still in `bin/`.
 - After changing an integrator run in `tests/testing.mk`, delete its CSV file: make does not notice the change.
 
 ## JEM/JIVE

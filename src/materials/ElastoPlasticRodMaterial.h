@@ -82,20 +82,16 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   /// @param[in] hardParams  Hardening parameters
   virtual void getHardVals(const Vector &hardVals, const Vector &hardParams) const;
 
-  /// @brief Elastic stress computation based on elastic rod material model
-  /// @throws jem::Exception as this method should not be called directly for elasto-plastic materials
-  virtual void getStress(const Vector &stress, const Vector &strain) override;
-
   /// @brief Plastic stress update (convex cutting plane)
   /// @details The cutting plane is inaccurate for large strain increments, so these are split into
-  /// n = ceil(f_trial / substepYield) equal parts (Sloan 1987).
+  /// n = ceil(f_trial / (substepYield |f_0|)) equal parts (Sloan 1987), f_0: yield value without stress.
   /// @param[out] stress  Calculated stress vector
   /// @param[in] strain  Input strain vector
   /// @param[in] ielem  Element index
   /// @param[in] ip  Integration point index
   /// @param[in] inelastic  Whether to compute the inelastic stress update
   /// @see [Computational Inelasticity](https://doi.org/10.1007/b98904) Box 3.6
-  virtual void getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic = true) override;
+  virtual void getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic) override;
 
   virtual void applyDeform() override;
 
@@ -104,8 +100,6 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   virtual void getTable(XTable &strain_table, const Vector &weights, const String &name, const IdxVector &items) const override;
 
   virtual double getDissipatedEnergy(const idx_t &ielem, const idx_t &ip) const override;
-
-  virtual double getHardeningPotential(const idx_t &ielem, const idx_t &ip) const override;
 
   virtual double getPotentialEnergy(const idx_t &ielem, const idx_t &ip) const override;
 
@@ -160,8 +154,10 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   Ref<Function> yieldCond_;         ///< Yield condition function
   FuncUtils::FuncArray yieldDeriv_; ///< Derivatives of yield condition
   idx_t maxIter_;                   ///< Max iterations for stress update
-  double precision_;                ///< Convergence tolerance for stress update
-  double substepYield_;             ///< Largest trial yield value of a sub-increment (0: none)
+  double precision_;                ///< Largest yield value after the stress update, relative to the one without stress
+  double yieldTol_;                 ///< The same in the unit of the yield condition
+  double substepYield_;             ///< Largest trial yield value of a sub-increment, relative to the one without stress (0: none)
+  double substepSize_;              ///< The same in the unit of the yield condition
   idx_t maxSubsteps_;               ///< Cap of the number of sub-increments
   YieldType yieldType_;             ///< Selected yield condition implementation
   bool isoHard_;                    ///< Isotropic hardening stress is a yield function argument

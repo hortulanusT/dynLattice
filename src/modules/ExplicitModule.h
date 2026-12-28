@@ -26,6 +26,7 @@
 #include <jive/app/ModuleFactory.h>
 #include <jive/fem/ElementGroup.h>
 #include <jive/fem/ElementSet.h>
+#include <jive/fem/NodeSet.h>
 #include <jive/implict/Names.h>
 #include <jive/implict/SolverInfo.h>
 #include <jive/implict/SolverModule.h>
@@ -62,6 +63,7 @@ using jive::algebra::FlexMatrixBuilder;
 using jive::app::Module;
 using jive::fem::ElementGroup;
 using jive::fem::ElementSet;
+using jive::fem::NodeSet;
 using jive::implict::newSolverParams;
 using jive::implict::SolverInfo;
 using jive::implict::SolverModule;
@@ -93,6 +95,37 @@ using jive_helpers::mul3;
 /// (dofs_SO3, or if not given those the model reports with SolverNames::GET_ROT_DOFS) are
 /// rotation vectors; they are updated with the exponential map, Lambda_new = exp(dt omega) Lambda_old,
 /// their velocities being spatial angular velocities. All other dofs are updated additively.
+///
+/// One time step, from t_n to t_n + dt (called by JIVE's SolverModule::run in this order):
+/// 1. advance: removes the published force of the last step, rebuilds the mass if it is outdated and moves the time
+///    to t_n + dt.
+/// 2. solve: the scheme. Takes the state at t_n from StateVector, stores the one at t_n + dt there, and gives its error
+///    estimate as SolverInfo::RESIDUAL (0: none).
+/// 3. commit: accepts the step or not and chooses the next dt. An accepted step is committed in all models; before that
+///    the internal force is evaluated at the new state (unless getEndForce_ has done it), so that energies, contacts
+///    and outputs belong to it.
+/// 4. cancel: only after a rejected step. Back to the state at t_n; JIVE then starts again with advance.
+///
+/// The flags, when they become true and false:
+///
+/// flag            | true                                    | false
+/// ----------------|-----------------------------------------|------------------------------------------------------
+/// massValid_      | updateMass_                             | new dof space; advance with updMassStep_, unless massAtState_
+/// massAtState_    | solve, if it built the mass at t_n + dt | next advance, rejected step
+/// updMassStep_    | advance, if updateWhen holds            | advance, if not
+/// fintCacheFresh_ | getEndForce_                            | commit, rejected step
+/// fintCacheValid_ | commit                                  | getEndForce_, rejected step, new dof space
+/// rotDofsValid_   | updateMass_                             | new dof space
+///
+/// A new scheme overrides init and solve (MilneDeviceModule is the shortest example):
+/// - constructor: order_ and errorPower_; init: Super::init, then initStepCap_ with the stability limit
+/// - start of solve: warnAboveCrit_, getStartForce_, getAcce; then limitStep_ if fintCacheValid_ is false, for
+///   contacts that are closed at the start
+/// - stages: updateVec (with rot = true for the displacements), StateVector::store, updateMass_ if updMassStep_ is set,
+///   then getForce, which reads the stored state, and getAcce. A stage before the end of the step also sets
+///   Globdat::TIME (EmbeddedRKModule)
+/// - a scheme whose last evaluation is at the new state can use getEndForce_ for it (then commit does not evaluate the
+///   force again), and sets massAtState_ if it built the mass there (then advance does not build it again)
 class ExplicitModule : public SolverModule
 {
  public:
@@ -109,7 +142,6 @@ class ExplicitModule : public SolverModule
   /// @name Property identifiers
   /// @{
   static const char *TYPE_NAME;  ///< Module type name
-  static const char *STEP_COUNT; ///< Step count property
   static const char *SO3_DOFS;   ///< SO(3) DOF types property (default: the rotation dofs reported by the model)
   static const char *LEN_SCALE;  ///< Length scale property
   static const char *ROT_SCALE;  ///< Rotation scale property (length; default: the length scale)
@@ -119,6 +151,7 @@ class ExplicitModule : public SolverModule
   static const double CFL_DEFAULT; ///< Default cflFactor
   static const double CONTACT_FACTOR; ///< Largest step in contact as a fraction of 2 / omega_contact
   static const double CONTACT_GROWTH; ///< Largest growth per step of the step limited by contact
+  static const double DIVERGED; ///< A displacement above this multiple of the model size stops the run
   /// @}
 
   /// @brief Initialize the module
@@ -173,13 +206,6 @@ class ExplicitModule : public SolverModule
   /// @return Current convergence tolerance
   virtual double getPrecision() const override;
 
-  // static Ref<Module> makeNew
-
-  //     (const String &name, const Properties &conf,
-  //      const Properties &props, const Properties &globdat);
-
-  // static void declare();
-
  protected:
   /// @brief Protected constructor
   /// @param[in] name  Module name
@@ -192,7 +218,7 @@ class ExplicitModule : public SolverModule
   /// @param[in] globdat  Global data container
   void updateMass_(const Properties &globdat);
 
-  /// @brief invalidate_ current state
+  /// @brief Mass, stored force and rotation dofs are outdated (connected to the DofSpace events)
   void invalidate_();
 
   /// @brief Evaluate the internal force at the committed state
@@ -217,6 +243,12 @@ class ExplicitModule : public SolverModule
   /// @brief Rebuild the rotational DOF mask from rdofs_
   void updRotMask_();
 
+  /// @brief Stop a diverged run: a displacement is not finite or above DIVERGED times the model size, or a rotation is not finite
+  /// @param[in] globdat  Global data container
+  void checkDiverged_(const Properties &globdat) const;
+
+  /// @name Time step size
+  /// @{
   /// @brief Compute and log the highest element frequency of the rods (omegaMax_)
   /// @details Once at the start, from the undeformed rods. Springs and added masses are ignored; contact is added
   /// during the run (getContactStep_).
@@ -230,6 +262,16 @@ class ExplicitModule : public SolverModule
   /// @param[in] globdat  Global data container
   /// @param[in] limit  Stability limit of the scheme, omega dt
   void initStepCap_(const Properties &conf, const Properties &props, const Properties &globdat, const double limit);
+
+  /// @brief Warn if a step that is fixed or set with cflFactor is above the critical step
+  /// @param[in] scheme  Name of the scheme
+  void warnAboveCrit_(const String &scheme) const;
+
+  /// @brief Next step from the error estimate, within minDTime and maxDTime
+  /// @param[in] error  Error of this step
+  /// @param[in] accept  Whether this step is accepted
+  /// @return Time step
+  double getErrorStep_(const double error, const bool accept) const;
 
   /// @brief Longest step for the closed contacts (infinity if there is no limit, or without cflFactor)
   /// @details Stability limit with omega^2 = omega_rods^2 + the largest contact stiffness / mass of a node, from the
@@ -249,10 +291,7 @@ class ExplicitModule : public SolverModule
 
   /// @brief Smallest step getContactStep_ may return (minDTime)
   virtual double getMinContactStep_() const;
-
-  /// @brief Warn if a step that is fixed or set with cflFactor is above the critical step
-  /// @param[in] scheme  Name of the scheme
-  void warnAboveCrit_(const String &scheme) const;
+  /// @}
 
   /// @brief Adams-Bashforth 2-step update
   /// @param[out] delta_y  Displacement increment
@@ -280,7 +319,7 @@ class ExplicitModule : public SolverModule
                  const Vector &delta_y,
                  const bool rot = false);
 
-  /// @brief Get acceleration and return resulting force vector
+  /// @brief Get the acceleration of a resulting force
   /// @param[out] a  Acceleration vector
   /// @param[in] cons  Constraint manager
   /// @param[in] fres  Resulting force vector
@@ -289,6 +328,16 @@ class ExplicitModule : public SolverModule
                const Ref<Constraints> &cons,
                const Vector &fres,
                const Properties &globdat);
+
+  /// @brief LUMPED: angular acceleration of one node from its 3x3 rotation block
+  /// @param[in,out] a  Acceleration vector, with the values of the fixed dofs
+  /// @param[in] cons  Constraint manager
+  /// @param[in] fres  Resulting force vector
+  /// @param[in] inode  Node index as in rdofs_
+  void solveRotBlock_(const Vector &a,
+                      const Ref<Constraints> &cons,
+                      const Vector &fres,
+                      const idx_t inode) const;
 
   /// @brief Get force vector
   /// @param[out] fint  Internal force vector
@@ -341,7 +390,7 @@ class ExplicitModule : public SolverModule
  protected:
   /// @name Module state
   /// @{
-  bool valid_;       ///< State validity flag
+  bool massValid_;   ///< The mass matrix is up to date
   bool updMassStep_; ///< updateWhen held at the start of this step: schemes rebuild the mass at their stage states too
   bool massAtState_; ///< The mass was built at the state of the step end; advance() need not rebuild it
   /// @}
@@ -370,6 +419,7 @@ class ExplicitModule : public SolverModule
   double omegaMax_;    ///< Highest element frequency of the rods (logMaxFrequency_), 0 if there is none
   double contactDtime_; ///< Step allowed by contact, infinity before the first one
   bool contactWarned_;  ///< minDTime held the contact step back (warned)
+  double modelSize_;    ///< Diagonal of the box around all nodes, for the check for diverged runs
   /// @}
 
   /// @name Integration parameters

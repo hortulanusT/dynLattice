@@ -182,7 +182,6 @@ void EmbeddedRKModule::solve
   Matrix kv_tab(dofCount, butchSize_);
   Vector u_new(dofCount);
   Vector v_new(dofCount);
-  Vector a_new(dofCount);
 
   // get the current vectors
   StateVector::get(u_cur, jive::model::STATE0, dofs_, globdat);
