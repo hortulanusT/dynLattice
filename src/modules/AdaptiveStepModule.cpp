@@ -138,7 +138,15 @@ Module::Status AdaptiveStepModule::init(const Properties &conf,
   model_ = Model::get(globdat, getContext());
   dofs_ = DofSpace::get(globdat, getContext());
 
-  return solver_->init(conf, props, globdat);
+  const Status status = solver_->init(conf, props, globdat);
+
+  // cancel() goes back to this state if the first load step is rejected. updateOld only saves vectors that exist: in a run
+  // from rest get creates the displacements here, with zeros
+  jive::Vector disp;
+  StateVector::get(disp, dofs_, globdat);
+  StateVector::updateOld(dofs_, globdat);
+
+  return status;
 }
 
 //-----------------------------------------------------------------------
