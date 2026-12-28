@@ -7,6 +7,7 @@
 #pragma once
 #include "materials/ElasticRodMaterial.h"
 #include <jem/numeric/algebra/utilities.h>
+#include <jem/util/Flex.h>
 #include <jive/util/FuncUtils.h>
 
 // Forward declarations
@@ -144,7 +145,8 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   /// @param[in] ip  Integration point index
   /// @param[in,out] deltaFlow  Accumulated plastic multiplier
   /// @param[in] yieldValue  Yield value of the elastic trial
-  void returnMap_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, double &deltaFlow, double yieldValue);
+  /// @return Number of iterations
+  idx_t returnMap_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, double &deltaFlow, double yieldValue);
 
   /// @brief Number of sub-increments of a strain increment
   /// @details 0: the step is elastic, the trial is the result
@@ -159,7 +161,8 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   /// @param[in] ip  Integration point index
   /// @param[in] subCount  Number of sub-increments
   /// @param[in] linearize  Also compute the derivatives dPlast_ and dHard_
-  void repeatUpdate_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const idx_t subCount, const bool linearize);
+  /// @param[in] sameIters  Take the numbers of iterations of the last call without this option, instead of iterating to the precision
+  void repeatUpdate_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const idx_t subCount, const bool linearize, const bool sameIters);
 
   /// @brief Tangent K (I - dPlast_) from the derivatives of every iteration of the stress update
   /// @see [Starman, Halilovič, Vrh, Štok (2014)](https://doi.org/10.1016/j.cma.2013.12.012)
@@ -257,6 +260,8 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   Vector pertStrain_;    ///< Slightly changed strain
   Vector pertStress_;    ///< Its stress
   double linFraction_;   ///< Part of the strain increment applied so far, for linearizeIteration_ (0: not called)
+  idx_t fixedIter_;      ///< Number of iterations of returnMap_ (-1: until the precision is reached)
+  jem::util::Flex<idx_t> subIters_; ///< Number of iterations of each sub-increment, see repeatUpdate_
   Matrix dPlast_;        ///< Derivative of plastStrain_ by the strain
   Matrix dHard_;         ///< Derivative of hardParams_ by the strain
   Vector denomGrad_;     ///< Derivative of the denominator by yieldGrad_

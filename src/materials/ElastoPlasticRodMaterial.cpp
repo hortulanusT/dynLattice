@@ -51,6 +51,7 @@ ElastoPlasticRodMaterial::ElastoPlasticRodMaterial(const String &name,
   maxSubsteps_ = 250;
   yieldType_ = EXPRESSION;
   linFraction_ = 0.;
+  fixedIter_ = -1;
   materialH_.resize(0);
   argCount_ = 0;
 
@@ -489,7 +490,7 @@ double ElastoPlasticRodMaterial::evalYield_(const Vector &stress, const Vector &
 
 // Cutting plane iterations of Simo, Hughes (1998) Box 3.6 (Ortiz, Simo 1986) from plastStrain_ and hardParams_ to `strain`
 
-void ElastoPlasticRodMaterial::returnMap_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, double &deltaFlow, double yieldValue)
+idx_t ElastoPlasticRodMaterial::returnMap_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, double &deltaFlow, double yieldValue)
 {
   idx_t liter = 0;
 
@@ -497,10 +498,12 @@ void ElastoPlasticRodMaterial::returnMap_(const Vector &stress, const Vector &st
   {
     if (verbosity_ > 2)
       jem::System::debug(myName_) << "        iter = " << liter << ", f = " << yieldValue << "\n";
+    if (liter == fixedIter_)
+      break;
     // not a precheck: AdaptiveStepModule catches this and repeats the load step with a smaller one
     if (liter >= maxIter_)
       throw jem::ArithmeticException(getContext(), "the plastic update did not converge in " + String(maxIter_) + " iterations");
-    if (yieldValue < yieldTol_)
+    if (yieldValue < yieldTol_ && fixedIter_ < 0)
     {
       if (verbosity_ > 1)
         jem::System::debug(myName_) << "        converged after " << liter << " iterations\n";
@@ -531,6 +534,8 @@ void ElastoPlasticRodMaterial::returnMap_(const Vector &stress, const Vector &st
     // step 2: stress and yield value of the new state
     yieldValue = evalYield_(stress, strain, ielem, ip);
   }
+
+  return liter;
 }
 
 // from the yield value of the elastic trial: n = ceil(trial / substepSize_)
@@ -578,7 +583,7 @@ void ElastoPlasticRodMaterial::getTangent(const Matrix &tangent, const idx_t &ie
     getNumericalTangent_(tangent, ielem, ip, subCount);
 }
 
-void ElastoPlasticRodMaterial::repeatUpdate_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const idx_t subCount, const bool linearize)
+void ElastoPlasticRodMaterial::repeatUpdate_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const idx_t subCount, const bool linearize, const bool sameIters)
 {
   plastStrain_ = oldPlastStrains_(ALL, ip, ielem);
   hardParams_ = oldHardParams_(ALL, ip, ielem);
@@ -587,6 +592,9 @@ void ElastoPlasticRodMaterial::repeatUpdate_(const Vector &stress, const Vector 
   // the state at the start does not depend on the strain
   dPlast_ = 0.;
   dHard_ = 0.;
+
+  if (!sameIters)
+    subIters_.clear();
 
   double deltaFlow = 0.; // not used
   for (idx_t k = 1; k <= subCount; k++)
@@ -597,14 +605,18 @@ void ElastoPlasticRodMaterial::repeatUpdate_(const Vector &stress, const Vector 
       subStrain_ = subStrainOld_ + (strain - subStrainOld_) * (double(k) / double(subCount));
 
     linFraction_ = linearize ? double(k) / double(subCount) : 0.;
-    returnMap_(stress, subStrain_, ielem, ip, deltaFlow, evalYield_(stress, subStrain_, ielem, ip));
+    fixedIter_ = sameIters ? subIters_[k - 1] : idx_t(-1);
+    const idx_t iters = returnMap_(stress, subStrain_, ielem, ip, deltaFlow, evalYield_(stress, subStrain_, ielem, ip));
+    if (!sameIters)
+      subIters_.pushBack(iters);
   }
   linFraction_ = 0.;
+  fixedIter_ = -1;
 }
 
 void ElastoPlasticRodMaterial::getRecursiveTangent_(const Matrix &tangent, const idx_t &ielem, const idx_t &ip, const idx_t subCount)
 {
-  repeatUpdate_(tangStress_, tangStrain_, ielem, ip, subCount, true);
+  repeatUpdate_(tangStress_, tangStrain_, ielem, ip, subCount, true, false);
 
   for (idx_t j = 0; j < dofCount_; j++)
   {
@@ -648,9 +660,9 @@ void ElastoPlasticRodMaterial::linearizeIteration_(const double deltaFlow, const
 
 void ElastoPlasticRodMaterial::getNumericalTangent_(const Matrix &tangent, const idx_t &ielem, const idx_t &ip, const idx_t subCount)
 {
-  // stress and elastic energy (times 2) of the last stress update
-  elasticStrain_ = tangStrain_ - currPlastStrains_(ALL, ip, ielem);
-  calcElasticStress_(tangStress_, elasticStrain_, ielem, ip);
+  // stress and elastic energy (times 2) of the last stress update. The differences need its numbers of iterations: one more
+  // or less changes the stress by about the precision, much more than the small step does
+  repeatUpdate_(tangStress_, tangStrain_, ielem, ip, subCount, false, false);
   const double energy = dotProduct(tangStress_, elasticStrain_);
 
   for (idx_t j = 0; j < dofCount_; j++)
@@ -660,7 +672,7 @@ void ElastoPlasticRodMaterial::getNumericalTangent_(const Matrix &tangent, const
 
     pertStrain_ = tangStrain_;
     pertStrain_[j] += step;
-    repeatUpdate_(pertStress_, pertStrain_, ielem, ip, subCount, false);
+    repeatUpdate_(pertStress_, pertStrain_, ielem, ip, subCount, false, true);
     tangent[j] = (pertStress_ - tangStress_) / step;
   }
 }
