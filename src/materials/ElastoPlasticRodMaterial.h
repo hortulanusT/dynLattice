@@ -35,6 +35,7 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   static const char *KIN_HARD_PROP;    ///< Kinematic hardening parameters
   static const char *SUBSTEP_PROP;     ///< Size of a sub-increment in yield value (default 0.02, 0: off)
   static const char *MAX_SUBSTEP_PROP; ///< Largest number of sub-increments of one strain increment
+  static const char *TANGENT_TYPE_PROP; ///< Tangent of static runs (see TangentType)
   /// @}
 
   /// @brief Yield condition implementations, selected by the property `yieldType`
@@ -42,6 +43,13 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   {
     EXPRESSION,   ///< "Expression": interpreted function `yieldCond` (default)
     SUPER_ELLIPSE ///< "SuperEllipse": native Lamé curve, see getSuperEllipse_
+  };
+
+  /// @brief Tangents of the plastic stress update for static runs, selected by the property `tangentType`
+  enum TangentType
+  {
+    ELASTIC,  ///< "Elastic": elastic stiffness; many iterations, but robust for very large load steps
+    NUMERICAL ///< "Numerical": differences of the stress update for slightly changed strains (default)
   };
 
   JEM_DECLARE_CLASS(ElastoPlasticRodMaterial, ElasticRodMaterial);
@@ -93,6 +101,9 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   /// @see [Computational Inelasticity](https://doi.org/10.1007/b98904) Box 3.6
   virtual void getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic) override;
 
+  /// @brief Tangent of the last getStress(), as selected by `tangentType`; elastic if the point does not yield
+  virtual void getTangent(const Matrix &tangent, const idx_t &ielem, const idx_t &ip) override;
+
   virtual void applyDeform() override;
 
   virtual void rejectDeform() override;
@@ -139,6 +150,23 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   /// @param[in] trial  Yield value of the elastic trial
   idx_t countSubsteps_(const double trial) const;
 
+  /// @brief The stress update of getStress() once more, with a given number of sub-increments
+  /// @details Starts from the last converged step and changes only the work arrays, not the state of the point
+  /// @param[out] stress  Stress
+  /// @param[in] strain  Total strain
+  /// @param[in] ielem  Element index
+  /// @param[in] ip  Integration point index
+  /// @param[in] subCount  Number of sub-increments
+  void repeatUpdate_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const idx_t subCount);
+
+  /// @brief Tangent from forward differences of the stress update, one strain component at a time
+  /// @see [Pérez-Foguet, Rodríguez-Ferran, Huerta (2000)](https://doi.org/10.1016/S0045-7825(99)00296-0)
+  /// @param[out] tangent  Tangent matrix
+  /// @param[in] ielem  Element index
+  /// @param[in] ip  Integration point index
+  /// @param[in] subCount  Number of sub-increments of the last stress update
+  void getNumericalTangent_(const Matrix &tangent, const idx_t &ielem, const idx_t &ip, const idx_t subCount);
+
   /// @brief Super-ellipse yield condition f = sum_i |s_i/(c_i-h_i)|^p_i - (1+h_0)
   /// @details Kinematic hardening h_i shifts the strengths c_i (Herrnböck et al., Comput. Mech. 2023,
   /// Eq. 39), isotropic hardening h_0 acts on the sum (Herrnböck et al., Comput. Mech. 2021, Eq. 47).
@@ -160,6 +188,7 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   double substepSize_;              ///< The same in the unit of the yield condition
   idx_t maxSubsteps_;               ///< Cap of the number of sub-increments
   YieldType yieldType_;             ///< Selected yield condition implementation
+  TangentType tangentType_;         ///< Selected tangent of static runs
   bool isoHard_;                    ///< Isotropic hardening stress is a yield function argument
   bool kinHard_;                    ///< Kinematic hardening stresses are yield function arguments
   Vector yieldStrength_;            ///< Strengths c_i of the super-ellipse yield condition
@@ -203,6 +232,10 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   Vector subStrainOld_;  ///< Committed strain (start of the first sub-increment)
   Vector subStress_;     ///< Stress at the start of a sub-increment
   Vector subPlast_;      ///< Plastic strain at the start of a sub-increment
+  Vector tangStrain_;    ///< Strain of the tangent
+  Vector tangStress_;    ///< Stress of the tangent
+  Vector pertStrain_;    ///< Slightly changed strain
+  Vector pertStress_;    ///< Its stress
   /// Powers |s_i/d_i|^p_i of the last getSuperEllipse_ (read by getSuperEllipseGrad_)
   mutable Vector yieldPow_;
   /// @}

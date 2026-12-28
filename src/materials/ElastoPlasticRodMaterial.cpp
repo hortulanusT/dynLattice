@@ -37,6 +37,7 @@ const char *ElastoPlasticRodMaterial::ISO_HARD_PROP = "isotropicCoefficient";
 const char *ElastoPlasticRodMaterial::KIN_HARD_PROP = "kinematicTensor";
 const char *ElastoPlasticRodMaterial::SUBSTEP_PROP = "substepYield";
 const char *ElastoPlasticRodMaterial::MAX_SUBSTEP_PROP = "maxSubsteps";
+const char *ElastoPlasticRodMaterial::TANGENT_TYPE_PROP = "tangentType";
 
 ElastoPlasticRodMaterial::ElastoPlasticRodMaterial(const String &name,
                                                    const Properties &conf,
@@ -48,6 +49,7 @@ ElastoPlasticRodMaterial::ElastoPlasticRodMaterial(const String &name,
   substepYield_ = 0.02;
   maxSubsteps_ = 250;
   yieldType_ = EXPRESSION;
+  tangentType_ = NUMERICAL;
   materialH_.resize(0);
   argCount_ = 0;
 
@@ -134,6 +136,10 @@ void ElastoPlasticRodMaterial::configure(const Properties &props, const Properti
   subStrainOld_.resize(dofCount_);
   subStress_.resize(dofCount_);
   subPlast_.resize(dofCount_);
+  tangStrain_.resize(dofCount_);
+  tangStress_.resize(dofCount_);
+  pertStrain_.resize(dofCount_);
+  pertStress_.resize(dofCount_);
 
   oldPlastStrains_.resize(dofCount_, ipCount, elemCount);
   oldPlastStrains_ = 0.;
@@ -205,6 +211,18 @@ void ElastoPlasticRodMaterial::configure(const Properties &props, const Properti
   myProps.find(substepYield_, SUBSTEP_PROP, 0., 1e30);
   myProps.find(maxSubsteps_, MAX_SUBSTEP_PROP, 1, 1000000);
 
+  String tangentTypeName;
+  if (myProps.find(tangentTypeName, TANGENT_TYPE_PROP))
+  {
+    if (tangentTypeName == "Elastic")
+      tangentType_ = ELASTIC;
+    else if (tangentTypeName == "Numerical")
+      tangentType_ = NUMERICAL;
+    else
+      myProps.propertyError(TANGENT_TYPE_PROP,
+                            "invalid tangent type: " + tangentTypeName + "; valid types are `Elastic' and `Numerical'");
+  }
+
   // relative to the yield value without stress, so that the unit of the yield condition does not matter (1 if it is zero)
   yieldArgs_ = 0.;
   double yieldRef = jem::numeric::abs(getYield_(yieldArgs_));
@@ -254,6 +272,7 @@ void ElastoPlasticRodMaterial::getConfig(const Properties &conf, const Propertie
   myConf.set(jive::implict::PropNames::PRECISION, precision_);
   myConf.set(SUBSTEP_PROP, substepYield_);
   myConf.set(MAX_SUBSTEP_PROP, maxSubsteps_);
+  myConf.set(TANGENT_TYPE_PROP, tangentType_ == ELASTIC ? "Elastic" : "Numerical");
 }
 
 double ElastoPlasticRodMaterial::getYield_(const Vector &args) const
@@ -482,6 +501,60 @@ idx_t ElastoPlasticRodMaterial::countSubsteps_(const double trial) const
     return maxSubsteps_;
   }
   return static_cast<idx_t>(count);
+}
+
+void ElastoPlasticRodMaterial::getTangent(const Matrix &tangent, const idx_t &ielem, const idx_t &ip)
+{
+  if (tangentType_ == ELASTIC || !(currDeltaFlow_(ip, ielem) > 0.))
+  {
+    getMaterialStiff(tangent, ielem, ip);
+    return;
+  }
+
+  // the number of sub-increments of the last stress update, see getStress
+  tangStrain_ = currStrains_(ALL, ip, ielem);
+  plastStrain_ = oldPlastStrains_(ALL, ip, ielem);
+  hardParams_ = oldHardParams_(ALL, ip, ielem);
+  const idx_t subCount = countSubsteps_(evalYield_(tangStress_, tangStrain_, ielem, ip));
+
+  getNumericalTangent_(tangent, ielem, ip, subCount);
+}
+
+void ElastoPlasticRodMaterial::repeatUpdate_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const idx_t subCount)
+{
+  plastStrain_ = oldPlastStrains_(ALL, ip, ielem);
+  hardParams_ = oldHardParams_(ALL, ip, ielem);
+  subStrainOld_ = oldStrains_(ALL, ip, ielem);
+
+  double deltaFlow = 0.; // not used
+  for (idx_t k = 1; k <= subCount; k++)
+  {
+    if (k == subCount)
+      subStrain_ = strain;
+    else
+      subStrain_ = subStrainOld_ + (strain - subStrainOld_) * (double(k) / double(subCount));
+
+    returnMap_(stress, subStrain_, ielem, ip, deltaFlow, evalYield_(stress, subStrain_, ielem, ip));
+  }
+}
+
+void ElastoPlasticRodMaterial::getNumericalTangent_(const Matrix &tangent, const idx_t &ielem, const idx_t &ip, const idx_t subCount)
+{
+  // stress and elastic energy (times 2) of the last stress update
+  elasticStrain_ = tangStrain_ - currPlastStrains_(ALL, ip, ielem);
+  calcElasticStress_(tangStress_, elasticStrain_, ielem, ip);
+  const double energy = dotProduct(tangStress_, elasticStrain_);
+
+  for (idx_t j = 0; j < dofCount_; j++)
+  {
+    // half of the digits of the strain; if it is small, of the strain that alone would store the same elastic energy
+    const double step = sqrt(jem::Float::EPSILON) * jem::max(jem::numeric::abs(tangStrain_[j]), sqrt(energy / materialK_(j, j)));
+
+    pertStrain_ = tangStrain_;
+    pertStrain_[j] += step;
+    repeatUpdate_(pertStress_, pertStrain_, ielem, ip, subCount);
+    tangent[j] = (pertStress_ - tangStress_) / step;
+  }
 }
 
 void ElastoPlasticRodMaterial::applyDeform()
