@@ -48,8 +48,9 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   /// @brief Tangents of the plastic stress update for static runs, selected by the property `tangentType`
   enum TangentType
   {
-    ELASTIC,  ///< "Elastic": elastic stiffness; many iterations, but robust for very large load steps
-    NUMERICAL ///< "Numerical": differences of the stress update for slightly changed strains (default)
+    ELASTIC,   ///< "Elastic": elastic stiffness; many iterations, but robust for very large load steps
+    RECURSIVE, ///< "Recursive": derivative of every iteration of the stress update; only and default for SUPER_ELLIPSE
+    NUMERICAL  ///< "Numerical": differences of the stress update for slightly changed strains (default for EXPRESSION)
   };
 
   JEM_DECLARE_CLASS(ElastoPlasticRodMaterial, ElasticRodMaterial);
@@ -157,7 +158,22 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   /// @param[in] ielem  Element index
   /// @param[in] ip  Integration point index
   /// @param[in] subCount  Number of sub-increments
-  void repeatUpdate_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const idx_t subCount);
+  /// @param[in] linearize  Also compute the derivatives dPlast_ and dHard_
+  void repeatUpdate_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const idx_t subCount, const bool linearize);
+
+  /// @brief Tangent K (I - dPlast_) from the derivatives of every iteration of the stress update
+  /// @see [Starman, Halilovič, Vrh, Štok (2014)](https://doi.org/10.1016/j.cma.2013.12.012)
+  /// @param[out] tangent  Tangent matrix
+  /// @param[in] ielem  Element index
+  /// @param[in] ip  Integration point index
+  /// @param[in] subCount  Number of sub-increments of the last stress update
+  void getRecursiveTangent_(const Matrix &tangent, const idx_t &ielem, const idx_t &ip, const idx_t subCount);
+
+  /// @brief Update dPlast_ and dHard_ in an iteration of returnMap_, before plastStrain_ and hardParams_ change
+  /// @details Eqs. 31 and 33 of Starman et al. (2014). Not their Eq. 32, which is exact only for quadratic yield conditions
+  /// @param[in] deltaFlow  Increment of the plastic multiplier in this iteration
+  /// @param[in] denom  Its denominator
+  void linearizeIteration_(const double deltaFlow, const double denom);
 
   /// @brief Tangent from forward differences of the stress update, one strain component at a time
   /// @see [Pérez-Foguet, Rodríguez-Ferran, Huerta (2000)](https://doi.org/10.1016/S0045-7825(99)00296-0)
@@ -175,6 +191,10 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   /// @brief Gradient of the super-ellipse yield condition (zero stress derivative for |s_i| < EPS)
   /// @details Uses the powers of the last getSuperEllipse_, which must have had the same arguments
   void getSuperEllipseGrad_(const Vector &grad, const Vector &args) const;
+
+  /// @brief Change of the super-ellipse gradient for a small change of its arguments (second derivatives times dArgs)
+  /// @details Uses the powers of the last getSuperEllipse_, which must have had the same arguments
+  void getSuperEllipseGradChange_(const Vector &dGrad, const Vector &args, const Vector &dArgs) const;
 
  protected:
   /// @name Plasticity algorithm components
@@ -236,6 +256,13 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   Vector tangStress_;    ///< Stress of the tangent
   Vector pertStrain_;    ///< Slightly changed strain
   Vector pertStress_;    ///< Its stress
+  double linFraction_;   ///< Part of the strain increment applied so far, for linearizeIteration_ (0: not called)
+  Matrix dPlast_;        ///< Derivative of plastStrain_ by the strain
+  Matrix dHard_;         ///< Derivative of hardParams_ by the strain
+  Vector denomGrad_;     ///< Derivative of the denominator by yieldGrad_
+  Vector dElastic_;      ///< Change of the elastic strain for one strain component
+  Vector dArgs_;         ///< Change of yieldArgs_ for one strain component
+  Vector dGrad_;         ///< Change of yieldGrad_ for one strain component
   /// Powers |s_i/d_i|^p_i of the last getSuperEllipse_ (read by getSuperEllipseGrad_)
   mutable Vector yieldPow_;
   /// @}

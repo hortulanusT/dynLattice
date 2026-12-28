@@ -49,7 +49,7 @@ ElastoPlasticRodMaterial::ElastoPlasticRodMaterial(const String &name,
   substepYield_ = 0.02;
   maxSubsteps_ = 250;
   yieldType_ = EXPRESSION;
-  tangentType_ = NUMERICAL;
+  linFraction_ = 0.;
   materialH_.resize(0);
   argCount_ = 0;
 
@@ -140,6 +140,12 @@ void ElastoPlasticRodMaterial::configure(const Properties &props, const Properti
   tangStress_.resize(dofCount_);
   pertStrain_.resize(dofCount_);
   pertStress_.resize(dofCount_);
+  dPlast_.resize(dofCount_, dofCount_);
+  dHard_.resize(argCount_ - dofCount_, dofCount_);
+  denomGrad_.resize(argCount_);
+  dElastic_.resize(dofCount_);
+  dArgs_.resize(argCount_);
+  dGrad_.resize(argCount_);
 
   oldPlastStrains_.resize(dofCount_, ipCount, elemCount);
   oldPlastStrains_ = 0.;
@@ -211,16 +217,21 @@ void ElastoPlasticRodMaterial::configure(const Properties &props, const Properti
   myProps.find(substepYield_, SUBSTEP_PROP, 0., 1e30);
   myProps.find(maxSubsteps_, MAX_SUBSTEP_PROP, 1, 1000000);
 
+  // the recursion needs the second derivatives of the yield condition
+  tangentType_ = yieldType_ == SUPER_ELLIPSE ? RECURSIVE : NUMERICAL;
   String tangentTypeName;
   if (myProps.find(tangentTypeName, TANGENT_TYPE_PROP))
   {
     if (tangentTypeName == "Elastic")
       tangentType_ = ELASTIC;
+    else if (tangentTypeName == "Recursive" && yieldType_ == SUPER_ELLIPSE)
+      tangentType_ = RECURSIVE;
     else if (tangentTypeName == "Numerical")
       tangentType_ = NUMERICAL;
     else
       myProps.propertyError(TANGENT_TYPE_PROP,
-                            "invalid tangent type: " + tangentTypeName + "; valid types are `Elastic' and `Numerical'");
+                            "invalid tangent type: " + tangentTypeName
+                                + "; valid types are `Elastic', `Numerical' and, only for the yield type `SuperEllipse', `Recursive'");
   }
 
   // relative to the yield value without stress, so that the unit of the yield condition does not matter (1 if it is zero)
@@ -272,7 +283,20 @@ void ElastoPlasticRodMaterial::getConfig(const Properties &conf, const Propertie
   myConf.set(jive::implict::PropNames::PRECISION, precision_);
   myConf.set(SUBSTEP_PROP, substepYield_);
   myConf.set(MAX_SUBSTEP_PROP, maxSubsteps_);
-  myConf.set(TANGENT_TYPE_PROP, tangentType_ == ELASTIC ? "Elastic" : "Numerical");
+  switch (tangentType_)
+  {
+  case ELASTIC:
+    myConf.set(TANGENT_TYPE_PROP, "Elastic");
+    break;
+
+  case RECURSIVE:
+    myConf.set(TANGENT_TYPE_PROP, "Recursive");
+    break;
+
+  case NUMERICAL:
+    myConf.set(TANGENT_TYPE_PROP, "Numerical");
+    break;
+  }
 }
 
 double ElastoPlasticRodMaterial::getYield_(const Vector &args) const
@@ -353,6 +377,31 @@ void ElastoPlasticRodMaterial::getSuperEllipseGrad_(const Vector &grad, const Ve
 
   if (isoHard_)
     grad[dofCount_] = -1.;
+}
+
+// derivatives of the gradient above by s_i and h_i, times the changes ds_i and dh_i
+
+void ElastoPlasticRodMaterial::getSuperEllipseGradChange_(const Vector &dGrad, const Vector &args, const Vector &dArgs) const
+{
+  const idx_t kinOffset = dofCount_ + (isoHard_ ? 1 : 0);
+
+  for (idx_t i = 0; i < dofCount_; i++)
+  {
+    const double p = yieldExponent_[i];
+    const double ppow = p * yieldPow_[i];
+    const double d = yieldStrength_[i] - (kinHard_ ? args[kinOffset + i] : 0.);
+    const double dh = kinHard_ ? dArgs[kinOffset + i] : 0.;
+    // relative change of s_i; as in the gradient nothing for s_i = 0
+    const bool zero = jem::numeric::abs(args[i]) < jem::Float::EPSILON;
+    const double ds = zero ? 0. : dArgs[i] / args[i];
+
+    dGrad[i] = zero ? 0. : ppow / args[i] * ((p - 1.) * ds + p * dh / d);
+    if (kinHard_)
+      dGrad[kinOffset + i] = ppow / d * (p * ds + (p + 1.) * dh / d);
+  }
+
+  if (isoHard_)
+    dGrad[dofCount_] = 0.;
 }
 
 void ElastoPlasticRodMaterial::getHardVals(const Vector &hardVals, const Vector &hardParams) const
@@ -465,7 +514,10 @@ void ElastoPlasticRodMaterial::returnMap_(const Vector &stress, const Vector &st
       matmul(stiffGrad_, materialK_, stressGrad_);
     matmul(hardStiffGrad_, materialH_, hardGrad_);
 
-    const double deltaDeltaFlow = yieldValue / (dotProduct(stressGrad_, stiffGrad_) + dotProduct(hardGrad_, hardStiffGrad_));
+    const double denom = dotProduct(stressGrad_, stiffGrad_) + dotProduct(hardGrad_, hardStiffGrad_);
+    const double deltaDeltaFlow = yieldValue / denom;
+    if (linFraction_ > 0.)
+      linearizeIteration_(deltaDeltaFlow, denom);
 
     // step 4: plastic strain and hardening parameters
     plastStrain_ += deltaDeltaFlow * stressGrad_;
@@ -517,14 +569,21 @@ void ElastoPlasticRodMaterial::getTangent(const Matrix &tangent, const idx_t &ie
   hardParams_ = oldHardParams_(ALL, ip, ielem);
   const idx_t subCount = countSubsteps_(evalYield_(tangStress_, tangStrain_, ielem, ip));
 
-  getNumericalTangent_(tangent, ielem, ip, subCount);
+  if (tangentType_ == RECURSIVE)
+    getRecursiveTangent_(tangent, ielem, ip, subCount);
+  else
+    getNumericalTangent_(tangent, ielem, ip, subCount);
 }
 
-void ElastoPlasticRodMaterial::repeatUpdate_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const idx_t subCount)
+void ElastoPlasticRodMaterial::repeatUpdate_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const idx_t subCount, const bool linearize)
 {
   plastStrain_ = oldPlastStrains_(ALL, ip, ielem);
   hardParams_ = oldHardParams_(ALL, ip, ielem);
   subStrainOld_ = oldStrains_(ALL, ip, ielem);
+
+  // the state at the start does not depend on the strain
+  dPlast_ = 0.;
+  dHard_ = 0.;
 
   double deltaFlow = 0.; // not used
   for (idx_t k = 1; k <= subCount; k++)
@@ -534,7 +593,53 @@ void ElastoPlasticRodMaterial::repeatUpdate_(const Vector &stress, const Vector 
     else
       subStrain_ = subStrainOld_ + (strain - subStrainOld_) * (double(k) / double(subCount));
 
+    linFraction_ = linearize ? double(k) / double(subCount) : 0.;
     returnMap_(stress, subStrain_, ielem, ip, deltaFlow, evalYield_(stress, subStrain_, ielem, ip));
+  }
+  linFraction_ = 0.;
+}
+
+void ElastoPlasticRodMaterial::getRecursiveTangent_(const Matrix &tangent, const idx_t &ielem, const idx_t &ip, const idx_t subCount)
+{
+  repeatUpdate_(tangStress_, tangStrain_, ielem, ip, subCount, true);
+
+  for (idx_t j = 0; j < dofCount_; j++)
+  {
+    dElastic_ = -1. * dPlast_[j];
+    dElastic_[j] += 1.;
+    matmul(tangent[j], materialK_, dElastic_);
+  }
+}
+
+// chain rule for the lines of an iteration, for one strain component after the other:
+//   elastic strain = strain - plastStrain_,  stress = K elastic strain,  hardening stress = -H hardParams_
+//   deltaFlow = f / D,  D = stressGrad_ K stressGrad_ + hardGrad_ H hardGrad_
+//   plastStrain_ += deltaFlow stressGrad_,  hardParams_ += deltaFlow hardGrad_
+
+void ElastoPlasticRodMaterial::linearizeIteration_(const double deltaFlow, const double denom)
+{
+  const jem::SliceTo STRESS(dofCount_);
+  const jem::SliceFrom HARD(dofCount_);
+
+  // dD = denomGrad_ dGrad_
+  matmul(denomGrad_[STRESS], materialK_.transpose(), stressGrad_);
+  denomGrad_[STRESS] += stiffGrad_;
+  matmul(denomGrad_[HARD], materialH_.transpose(), hardGrad_);
+  denomGrad_[HARD] += hardStiffGrad_;
+
+  for (idx_t j = 0; j < dofCount_; j++)
+  {
+    dElastic_ = -1. * dPlast_[j];
+    dElastic_[j] += linFraction_;
+    matmul(dArgs_[STRESS], materialK_, dElastic_);
+    getHardVals(dArgs_[HARD], dHard_[j]);
+    getSuperEllipseGradChange_(dGrad_, yieldArgs_, dArgs_);
+
+    // df = yieldGrad_ dArgs_
+    const double dDeltaFlow = (dotProduct(yieldGrad_, dArgs_) - deltaFlow * dotProduct(denomGrad_, dGrad_)) / denom;
+
+    dPlast_[j] += dDeltaFlow * stressGrad_ + deltaFlow * dGrad_[STRESS];
+    dHard_[j] += dDeltaFlow * hardGrad_ + deltaFlow * dGrad_[HARD];
   }
 }
 
@@ -552,7 +657,7 @@ void ElastoPlasticRodMaterial::getNumericalTangent_(const Matrix &tangent, const
 
     pertStrain_ = tangStrain_;
     pertStrain_[j] += step;
-    repeatUpdate_(pertStress_, pertStrain_, ielem, ip, subCount);
+    repeatUpdate_(pertStress_, pertStrain_, ielem, ip, subCount, false);
     tangent[j] = (pertStress_ - tangStress_) / step;
   }
 }
