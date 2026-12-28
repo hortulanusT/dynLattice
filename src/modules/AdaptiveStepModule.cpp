@@ -8,6 +8,7 @@
 #include "modules/AdaptiveStepModule.h"
 #include "utils/testing.h"
 
+#include <jem/base/ArithmeticException.h>
 #include <jem/base/ClassTemplate.h>
 #include <jive/util/Constraints.h>
 
@@ -171,6 +172,10 @@ void AdaptiveStepModule::solve(const Properties &info,
   }
   catch (const jem::Exception &e)
   {
+    // a failed plastic update or NaN: there is no state that commit could accept at the smallest step
+    if (incr_ <= minIncr_ && dynamic_cast<const jem::ArithmeticException *>(&e))
+      throw;
+
     jem::System::info(myName_) << e.name() << " occured in " << e.where() << "\n\t"
                                << e.what() << "\n";
 #ifndef NDEBUG
