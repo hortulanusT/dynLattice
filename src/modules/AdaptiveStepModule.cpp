@@ -9,6 +9,7 @@
 #include "utils/testing.h"
 
 #include <jem/base/ClassTemplate.h>
+#include <jive/util/Constraints.h>
 
 //=======================================================================
 //   class AdaptiveStepModule
@@ -155,6 +156,15 @@ Module::Status AdaptiveStepModule::init(const Properties &conf,
 void AdaptiveStepModule::solve(const Properties &info,
                                const Properties &globdat)
 {
+  using jive::util::Constraints;
+
+  // during its iterations the solver sets the prescribed values to zero, and an exception leaves them there
+  Ref<Constraints> cons = Constraints::get(dofs_, globdat);
+  const jive::IdxVector consDofs = cons->getSlaveDofs();
+  jive::Vector consVals(consDofs.size());
+  for (idx_t i = 0; i < consDofs.size(); i++)
+    consVals[i] = cons->getRvalue(consDofs[i]);
+
   try
   {
     solver_->solve(info, globdat);
@@ -167,6 +177,10 @@ void AdaptiveStepModule::solve(const Properties &info,
     jem::System::debug(myName_) << "\n\n"
                                 << e.getStackTrace() << "\n\n";
 #endif
+    for (idx_t i = 0; i < consDofs.size(); i++)
+      if (cons->hasRvalue(consDofs[i]))
+        cons->setRvalue(consDofs[i], consVals[i]);
+
     info.set(SolverInfo::CONVERGED, false);
   }
 }
