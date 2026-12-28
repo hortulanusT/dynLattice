@@ -9,6 +9,7 @@
 #include "utils/helpers.h"
 #include "utils/testing.h"
 
+#include <jem/base/ArithmeticException.h>
 #include <jem/base/Float.h>
 #include <jem/base/ClassTemplate.h>
 #include <jem/util/PropertyException.h>
@@ -496,7 +497,9 @@ void ElastoPlasticRodMaterial::returnMap_(const Vector &stress, const Vector &st
   {
     if (verbosity_ > 2)
       jem::System::debug(myName_) << "        iter = " << liter << ", f = " << yieldValue << "\n";
-    JEM_PRECHECK2(liter < maxIter_, "Too many iterations in plasticity loop");
+    // not a precheck: AdaptiveStepModule catches this and repeats the load step with a smaller one
+    if (liter >= maxIter_)
+      throw jem::ArithmeticException(getContext(), "the plastic update did not converge in " + String(maxIter_) + " iterations");
     if (yieldValue < yieldTol_)
     {
       if (verbosity_ > 1)
