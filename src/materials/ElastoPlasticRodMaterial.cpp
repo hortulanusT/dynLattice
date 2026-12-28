@@ -219,8 +219,12 @@ void ElastoPlasticRodMaterial::configure(const Properties &props, const Properti
   myProps.find(substepYield_, SUBSTEP_PROP, 0., 1e30);
   myProps.find(maxSubsteps_, MAX_SUBSTEP_PROP, 1, 1000000);
 
-  // the recursion needs the second derivatives of the yield condition
-  tangentType_ = yieldType_ == SUPER_ELLIPSE ? RECURSIVE : NUMERICAL;
+  // the recursion needs the second derivatives of the yield condition. Without hardening a yielding rod has no stiffness left
+  // in the flow direction: with its exact tangent the global stiffness matrix can be singular
+  if (argCount_ == dofCount_)
+    tangentType_ = ELASTIC;
+  else
+    tangentType_ = yieldType_ == SUPER_ELLIPSE ? RECURSIVE : NUMERICAL;
   String tangentTypeName;
   if (myProps.find(tangentTypeName, TANGENT_TYPE_PROP))
   {

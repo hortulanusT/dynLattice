@@ -49,9 +49,9 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   /// @brief Tangents of the plastic stress update for static runs, selected by the property `tangentType`
   enum TangentType
   {
-    ELASTIC,   ///< "Elastic": elastic stiffness; many iterations, but robust for very large load steps
+    ELASTIC,   ///< "Elastic": elastic stiffness; many iterations, but robust for very large load steps (default without hardening)
     RECURSIVE, ///< "Recursive": derivative of every iteration of the stress update; only and default for SUPER_ELLIPSE
-    NUMERICAL  ///< "Numerical": differences of the stress update for slightly changed strains (default for EXPRESSION)
+    NUMERICAL  ///< "Numerical": differences of the stress update for slightly changed strains (default for EXPRESSION with hardening)
   };
 
   JEM_DECLARE_CLASS(ElastoPlasticRodMaterial, ElasticRodMaterial);

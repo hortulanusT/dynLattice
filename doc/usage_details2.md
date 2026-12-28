@@ -102,8 +102,8 @@ With isotropic hardening the constant 1 of the built-in surface becomes \f$1+h_0
 
 \note **Tangent of static runs.** Static runs solve every load step with Newton's method, which needs the derivative of the stress by the strain. `model.model.lattice.child.material.tangentType` selects how it is computed. This changes the number of iterations, but not the solution (within the precision of the solver). Explicit runs do not use it. The background is explained in \ref physics.
 - `"Recursive"` differentiates every iteration of the return mapping. The solver converges quadratically: a few iterations per load step. It is the default for `yieldType = "SuperEllipse"` and only available there.
-- `"Numerical"` repeats the return mapping with slightly changed strains. The solver also converges quadratically in practice. It works for every yield surface and is the default for `yieldCond`.
-- `"Elastic"` uses the elastic stiffness. The solver converges only linearly once the rod yields: many iterations, the more the weaker the hardening. It can still converge for very large load steps where the other two fail.
+- `"Numerical"` repeats the return mapping with slightly changed strains. The solver also converges quadratically in practice. It works for every yield surface and is the default for `yieldCond` with hardening.
+- `"Elastic"` uses the elastic stiffness. The solver converges only linearly once the rod yields: many iterations, the more the weaker the hardening. It can still converge for very large load steps where the other two fail. It is the default without hardening: a yielding rod then has no stiffness left in the direction of the plastic flow, and with `"Numerical"` the stiffness matrix can become singular.
 
 \section output2 Output
 | Command | Explanation |
