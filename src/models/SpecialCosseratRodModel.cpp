@@ -1076,7 +1076,7 @@ void SpecialCosseratRodModel::assemble_(MatrixBuilder &mbld,
     for (idx_t ip = 0; ip < ipCount; ip++)
     {
       // spatial stiffness c = Pi C Pi^T (SVQ Eqs. 4.5, 4.11)
-      material_->getMaterialStiff(materialC, ie, ip);
+      material_->getTangent(materialC, ie, ip);
       PI = 0.;
       PI(TRANS_PART, TRANS_PART) = ipLambda_[ip];
       PI(ROT_PART, ROT_PART) = ipLambda_[ip];
