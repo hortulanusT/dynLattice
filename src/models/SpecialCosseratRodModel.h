@@ -474,7 +474,7 @@ class SpecialCosseratRodModel : public Model
   mutable bool nodeDofsValid_;   ///< False after the DofSpace changed
   mutable Cubix nodeLambda_;     ///< Current node rotations (updNodeRotations_), 3 x 3 x rod nodes
 
-  bool symOnly_;        ///< Symmetric tangent: material part w Xi c Xi^T only
+  bool symOnly_;        ///< Symmetric tangent: material part w Xi c Xi^T only, with the elastic c
   bool staticRun_;      ///< A tangent was requested: rotations are evaluated in the reduced chart
   Vector rotShift_;     ///< Static runs: total minus reduced rotation vector, per dof (SolverNames::ROT_SHIFT)
 
