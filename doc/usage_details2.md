@@ -100,6 +100,11 @@ With isotropic hardening the constant 1 of the built-in surface becomes \f$1+h_0
 - `maxSubsteps` (default 250) limits \f$n\f$. A warning is printed once if this limit is reached.
 - `precision` (default \f$10^{-5}\f$) ends the iterations of the return mapping: the yield function is then below \f$\mathrm{precision}\,|f_0|\f$.
 
+\note **Tangent of static runs.** Static runs solve every load step with Newton's method, which needs the derivative of the stress by the strain. `model.model.lattice.child.material.tangentType` selects how it is computed. This changes the number of iterations, but not the solution (within the precision of the solver). Explicit runs do not use it. The background is explained in \ref physics.
+- `"Recursive"` differentiates every iteration of the return mapping. The solver converges quadratically: a few iterations per load step. It is the default for `yieldType = "SuperEllipse"` and only available there.
+- `"Numerical"` repeats the return mapping with slightly changed strains. The solver also converges quadratically in practice. It works for every yield surface and is the default for `yieldCond`.
+- `"Elastic"` uses the elastic stiffness. The solver converges only linearly once the rod yields: many iterations, the more the weaker the hardening. It can still converge for very large load steps where the other two fail.
+
 \section output2 Output
 | Command | Explanation |
 | ------- | ----------- |
