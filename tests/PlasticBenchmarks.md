@@ -27,3 +27,8 @@ Test 4 bends a short rod to +8 %, -8 % and +8 % outer fibre strain, with the sec
 Test 5 repeats test 4 with 40 times larger load steps (25 instead of 1000 per phase, 0.85 yield curvatures per step), against the same exact solution and energy balance. It checks the sub-increments of the plastic update (`substepYield = 0.02`, the default). The return mapping (convex cutting plane, [Simo, Hughes (1998)](https://doi.org/10.1007/b98904), Box 3.6) is only first order in the strain increment, so large increments are split into parts that each overshoot the yield surface only slightly. The result then hardly depends on the load step: at this step size the whole cycle is off by about 0.6 %, compared with about 11 % without sub-increments.
 
 ![Test 5 Results](plastic5_result.png)
+
+## Test 6
+Test 6 loads a cantilever with the section of test 3 by an end moment of 1.3 times the yield moment, with adaptive load steps (`AdaptiveStep`). The first load step is 20 times the whole load. It does not converge, so the solver has to undo it and try again with smaller steps; if it did not undo it, the rod would end with whole turns too many. Afterwards the steps grow again. The moment is constant along the rod, so the exact solution of the stress resultant model is known, and the end rotation is compared with it after every accepted load step.
+
+![Test 6 Results](plastic6_result.png)
