@@ -7,7 +7,7 @@
 #pragma once
 #include "materials/ElasticRodMaterial.h"
 #include <jem/numeric/algebra/utilities.h>
-#include <jem/util/Flex.h>
+#include <jem/util/ArrayBuffer.h>
 #include <jive/util/FuncUtils.h>
 
 // Forward declarations
@@ -145,46 +145,46 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   /// @param[in] ip  Integration point index
   /// @param[in,out] deltaFlow  Accumulated plastic multiplier
   /// @param[in] yieldValue  Yield value of the elastic trial
+  /// @param[in] fixedIter  Number of iterations (-1: until the precision is reached)
+  /// @param[in] linFraction  Part of the strain increment applied so far, for linearizeIteration_ (0: not called)
   /// @return Number of iterations
-  idx_t returnMap_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, double &deltaFlow, double yieldValue);
+  idx_t returnMap_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, double &deltaFlow, double yieldValue, const idx_t fixedIter = -1, const double linFraction = 0.);
 
   /// @brief Number of sub-increments of a strain increment
   /// @details 0: the step is elastic, the trial is the result
   /// @param[in] trial  Yield value of the elastic trial
   idx_t countSubsteps_(const double trial) const;
 
-  /// @brief The stress update of getStress() once more, with a given number of sub-increments
-  /// @details Starts from the last converged step and changes only the work arrays, not the state of the point
+  /// @brief The stress update of getStress() once more, for the tangent
+  /// @details Starts from the last converged step and changes only the work arrays, not the state of the point.
+  /// For the recursive tangent it also updates the derivatives dPlast_ and dHard_
   /// @param[out] stress  Stress
   /// @param[in] strain  Total strain
   /// @param[in] ielem  Element index
   /// @param[in] ip  Integration point index
-  /// @param[in] subCount  Number of sub-increments
-  /// @param[in] linearize  Also compute the derivatives dPlast_ and dHard_
-  /// @param[in] sameIters  Take the numbers of iterations of the last call without this option, instead of iterating to the precision
-  void repeatUpdate_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const idx_t subCount, const bool linearize, const bool sameIters);
+  /// @param[in] sameIters  Take the numbers of sub-increments and iterations of the last call without this option
+  void repeatUpdate_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool sameIters);
 
   /// @brief Tangent K (I - dPlast_) from the derivatives of every iteration of the stress update
   /// @see [Starman, Halilovič, Vrh, Štok (2014)](https://doi.org/10.1016/j.cma.2013.12.012)
   /// @param[out] tangent  Tangent matrix
   /// @param[in] ielem  Element index
   /// @param[in] ip  Integration point index
-  /// @param[in] subCount  Number of sub-increments of the last stress update
-  void getRecursiveTangent_(const Matrix &tangent, const idx_t &ielem, const idx_t &ip, const idx_t subCount);
+  void getRecursiveTangent_(const Matrix &tangent, const idx_t &ielem, const idx_t &ip);
 
   /// @brief Update dPlast_ and dHard_ in an iteration of returnMap_, before plastStrain_ and hardParams_ change
   /// @details Eqs. 31 and 33 of Starman et al. (2014). Not their Eq. 32, which is exact only for quadratic yield conditions
   /// @param[in] deltaFlow  Increment of the plastic multiplier in this iteration
   /// @param[in] denom  Its denominator
-  void linearizeIteration_(const double deltaFlow, const double denom);
+  /// @param[in] linFraction  Part of the strain increment applied so far
+  void linearizeIteration_(const double deltaFlow, const double denom, const double linFraction);
 
   /// @brief Tangent from forward differences of the stress update, one strain component at a time
   /// @see [Pérez-Foguet, Rodríguez-Ferran, Huerta (2000)](https://doi.org/10.1016/S0045-7825(99)00296-0)
   /// @param[out] tangent  Tangent matrix
   /// @param[in] ielem  Element index
   /// @param[in] ip  Integration point index
-  /// @param[in] subCount  Number of sub-increments of the last stress update
-  void getNumericalTangent_(const Matrix &tangent, const idx_t &ielem, const idx_t &ip, const idx_t subCount);
+  void getNumericalTangent_(const Matrix &tangent, const idx_t &ielem, const idx_t &ip);
 
   /// @brief Super-ellipse yield condition f = sum_i |s_i/(c_i-h_i)|^p_i - (1+h_0)
   /// @details Kinematic hardening h_i shifts the strengths c_i (Herrnböck et al., Comput. Mech. 2023,
@@ -236,9 +236,9 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
 
   Cubix oldStresses_; ///< Elastic stresses from last converged step (set in applyDeform)
 
-  /// @name Work arrays of getStress
-  /// Created once in configure and overwritten in every call, so that getStress
-  /// does not have to create new arrays for every integration point
+  /// @name Work arrays of getStress and getTangent
+  /// Created once in configure and overwritten in every call, so that they
+  /// do not have to create new arrays for every integration point
   /// (see the note in utils/helpers.h). Not thread safe.
   /// @{
   Vector plastStrain_;   ///< Plastic strain iterate
@@ -255,13 +255,9 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   Vector subStrainOld_;  ///< Committed strain (start of the first sub-increment)
   Vector subStress_;     ///< Stress at the start of a sub-increment
   Vector subPlast_;      ///< Plastic strain at the start of a sub-increment
-  Vector tangStrain_;    ///< Strain of the tangent
   Vector tangStress_;    ///< Stress of the tangent
   Vector pertStrain_;    ///< Slightly changed strain
-  Vector pertStress_;    ///< Its stress
-  double linFraction_;   ///< Part of the strain increment applied so far, for linearizeIteration_ (0: not called)
-  idx_t fixedIter_;      ///< Number of iterations of returnMap_ (-1: until the precision is reached)
-  jem::util::Flex<idx_t> subIters_; ///< Number of iterations of each sub-increment, see repeatUpdate_
+  jem::util::ArrayBuffer<idx_t> subIters_; ///< Number of iterations of each sub-increment, see repeatUpdate_
   Matrix dPlast_;        ///< Derivative of plastStrain_ by the strain
   Matrix dHard_;         ///< Derivative of hardParams_ by the strain
   Vector denomGrad_;     ///< Derivative of the denominator by yieldGrad_

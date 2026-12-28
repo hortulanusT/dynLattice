@@ -26,7 +26,7 @@ Design decisions that can look like mistakes in the code. Defaults and input opt
   - `"Numerical"`: quadratic in practice. The differences have a relative error of about 1e-8, which only matters once the residual is near round-off.
   - `"Elastic"`: linear, \f$r_{k+1} \approx q\,r_k\f$, with q about \f$1 - K_t/K\f$ for the plastic stiffness \f$K_t\f$. The weaker the hardening, the closer q is to 1: with \f$K_t = 0.1\,K\f$ one more digit takes about 22 iterations. Without yielding the elastic stiffness is exact and all three converge quadratically.
 - Exception: for exponents below 2 the second derivative of the super-ellipse is infinite at zero force. If a force stays zero, for example the axial force in pure bending, `"Recursive"` and `"Numerical"` also converge only linearly, but still much faster than `"Elastic"`.
-- Far from the solution none of this holds: for large load steps the two consistent tangents can diverge. Smaller load steps help. Both also keep the number of sub-increments fixed, although it can change with the strain.
+- Far from the solution none of this holds: for large load steps the two consistent tangents can diverge. Smaller load steps help. Both also keep the numbers of sub-increments and iterations fixed, although they can change with the strain.
 
 # Mass
 - The rotational inertia is lumped per node, also with the consistent mass.
