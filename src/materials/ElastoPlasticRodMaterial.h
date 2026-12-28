@@ -196,8 +196,11 @@ class ElastoPlasticRodMaterial : public ElasticRodMaterial
   void getSuperEllipseGrad_(const Vector &grad, const Vector &args) const;
 
   /// @brief Change of the super-ellipse gradient for a small change of its arguments (second derivatives times dArgs)
-  /// @details Uses the powers of the last getSuperEllipse_, which must have had the same arguments
-  void getSuperEllipseGradChange_(const Vector &dGrad, const Vector &args, const Vector &dArgs) const;
+  /// @param[out] dGrad  Change of the gradient
+  /// @param[in] grad  Gradient for args, see getSuperEllipseGrad_
+  /// @param[in] args  Arguments of the yield condition
+  /// @param[in] dArgs  Their change
+  void getSuperEllipseGradChange_(const Vector &dGrad, const Vector &grad, const Vector &args, const Vector &dArgs) const;
 
  protected:
   /// @name Plasticity algorithm components

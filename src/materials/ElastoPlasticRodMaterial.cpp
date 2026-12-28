@@ -383,23 +383,21 @@ void ElastoPlasticRodMaterial::getSuperEllipseGrad_(const Vector &grad, const Ve
 
 // derivatives of the gradient above by s_i and h_i, times the changes ds_i and dh_i
 
-void ElastoPlasticRodMaterial::getSuperEllipseGradChange_(const Vector &dGrad, const Vector &args, const Vector &dArgs) const
+void ElastoPlasticRodMaterial::getSuperEllipseGradChange_(const Vector &dGrad, const Vector &grad, const Vector &args, const Vector &dArgs) const
 {
   const idx_t kinOffset = dofCount_ + (isoHard_ ? 1 : 0);
 
   for (idx_t i = 0; i < dofCount_; i++)
   {
     const double p = yieldExponent_[i];
-    const double ppow = p * yieldPow_[i];
     const double d = yieldStrength_[i] - (kinHard_ ? args[kinOffset + i] : 0.);
     const double dh = kinHard_ ? dArgs[kinOffset + i] : 0.;
     // relative change of s_i; as in the gradient nothing for s_i = 0
-    const bool zero = jem::numeric::abs(args[i]) < jem::Float::EPSILON;
-    const double ds = zero ? 0. : dArgs[i] / args[i];
+    const double ds = (jem::numeric::abs(args[i]) < jem::Float::EPSILON) ? 0. : dArgs[i] / args[i];
 
-    dGrad[i] = zero ? 0. : ppow / args[i] * ((p - 1.) * ds + p * dh / d);
+    dGrad[i] = grad[i] * ((p - 1.) * ds + p * dh / d);
     if (kinHard_)
-      dGrad[kinOffset + i] = ppow / d * (p * ds + (p + 1.) * dh / d);
+      dGrad[kinOffset + i] = grad[kinOffset + i] * (p * ds + (p + 1.) * dh / d);
   }
 
   if (isoHard_)
@@ -636,7 +634,7 @@ void ElastoPlasticRodMaterial::linearizeIteration_(const double deltaFlow, const
     dElastic_[j] += linFraction;
     matmul(dArgs_[STRESS], materialK_, dElastic_);
     getHardVals(dArgs_[HARD], dHard_[j]);
-    getSuperEllipseGradChange_(dGrad_, yieldArgs_, dArgs_);
+    getSuperEllipseGradChange_(dGrad_, yieldGrad_, yieldArgs_, dArgs_);
 
     // df = yieldGrad_ dArgs_
     const double dDeltaFlow = (dotProduct(yieldGrad_, dArgs_) - deltaFlow * dotProduct(denomGrad_, dGrad_)) / denom;
