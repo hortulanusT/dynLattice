@@ -5,13 +5,13 @@
  */
 #include "materials/SolidMaterial.h"
 
+#include "utils/helpers.h"
+
 #include <jem/base/ClassTemplate.h>
 #include <jem/base/IllegalInputException.h>
 #include <jem/base/System.h>
 #include <jem/base/Tuple.h>
 #include <jem/numeric/algebra.h>
-#include <jem/numeric/algebra/Cholesky.h>
-#include <jem/numeric/algebra/LUSolver.h>
 #include <jive/util/ObjectConverter.h>
 
 using jem::IllegalInputException;
@@ -30,8 +30,6 @@ const int SolidMaterial::STRAIN_COUNT;
 const int SolidMaterial::GLOB_RANK;
 
 const idx_t SolidMaterial::VOIGT[GLOB_RANK][GLOB_RANK] = {{0, 5, 4}, {5, 1, 3}, {4, 3, 2}};
-const idx_t SolidMaterial::VOIGT_I[STRAIN_COUNT] = {0, 1, 2, 1, 0, 0};
-const idx_t SolidMaterial::VOIGT_J[STRAIN_COUNT] = {0, 1, 2, 2, 2, 1};
 
 SolidMaterial::SolidMaterial(const String &name,
                              const Properties &conf,
@@ -56,13 +54,17 @@ void SolidMaterial::configure(const Properties &props, const Properties &globdat
         getContext(), "Density cannot be negative, got " + String(density_));
 
   materialM_.resize(GLOB_RANK, GLOB_RANK);
-  materialM_ = 0.;
-  for (idx_t i = 0; i < GLOB_RANK; i++)
-    materialM_(i, i) = density_;
+  materialM_ = density_ * jive_helpers::eye(GLOB_RANK);
 
   idx_t ipCount;
   idx_t elemCount;
-  readCounts_(myProps, ipCount, elemCount);
+  myProps.get(ipCount, "ipCount");
+  myProps.get(elemCount, "elemCount");
+
+  if (ipCount <= 0 || elemCount < 0)
+    throw IllegalInputException(
+        getContext(), "'ipCount' has to be positive and 'elemCount' non-negative, got " +
+                          String(ipCount) + " and " + String(elemCount));
 
   energyPot_.resize(ipCount, elemCount);
   energyPot_ = 0.;
@@ -87,7 +89,7 @@ Matrix SolidMaterial::getLumpedMass(const double volume, const idx_t &) const
 
 void SolidMaterial::getTable(XTable &, const Vector &, const String &name, const IdxVector &) const
 {
-  jem::System::warn() << name << " not supported by this material\n";
+  WARN(name + " not supported by this material");
 }
 
 void SolidMaterial::applyDeform()
@@ -153,11 +155,10 @@ void SolidMaterial::getLame_(const Properties &myProps, double &mu, double &lamb
 
 Matrix SolidMaterial::makeStiffness_(const Properties &myProps) const
 {
+  if (hasDirectStiffness_(myProps))
+    return readDirectStiffness_(myProps);
+
   Matrix C(STRAIN_COUNT, STRAIN_COUNT);
-
-  if (readDirectStiffness_(C, myProps))
-    return C;
-
   String symmetry = "isotropic";
   myProps.find(symmetry, "symmetry");
 
@@ -244,17 +245,6 @@ void SolidMaterial::writeStiffness_(const Properties &conf, const Matrix &stiff)
       myConf.set("C_" + String(i + 1) + String(j + 1), stiff(i, j));
 }
 
-void SolidMaterial::readCounts_(const Properties &myProps, idx_t &ipCount, idx_t &elemCount) const
-{
-  myProps.get(ipCount, "ipCount");
-  myProps.get(elemCount, "elemCount");
-
-  if (ipCount <= 0 || elemCount < 0)
-    throw IllegalInputException(
-        getContext(), "'ipCount' has to be positive and 'elemCount' non-negative, got " +
-                          String(ipCount) + " and " + String(elemCount));
-}
-
 bool SolidMaterial::hasDirectStiffness_(const Properties &myProps) const
 {
   for (idx_t i = 0; i < STRAIN_COUNT; i++)
@@ -265,11 +255,8 @@ bool SolidMaterial::hasDirectStiffness_(const Properties &myProps) const
   return false;
 }
 
-bool SolidMaterial::readDirectStiffness_(const Matrix &C, const Properties &myProps) const
+Matrix SolidMaterial::readDirectStiffness_(const Properties &myProps) const
 {
-  if (!hasDirectStiffness_(myProps))
-    return false;
-
   // the other stiffness input would be silently ignored
   static const char *OTHER_INPUT[] = {"symmetry", "young", "poisson_ratio", "shear_modulus",
                                       "young_1", "young_2", "young_3", "poisson_12", "poisson_13", "poisson_23",
@@ -282,32 +269,25 @@ bool SolidMaterial::readDirectStiffness_(const Matrix &C, const Properties &myPr
                                             "'C_ij' in the global frame or the elastic constants with their directions, not both");
   }
 
+  Matrix C(STRAIN_COUNT, STRAIN_COUNT);
+  C = 0.;
   for (idx_t i = 0; i < STRAIN_COUNT; i++)
   {
-    for (idx_t j = 0; j < i; j++)
+    for (idx_t j = 0; j < STRAIN_COUNT; j++)
     {
-      String key = "C_" + String(i + 1) + String(j + 1);
-      if (myProps.contains(key))
+      const String key = "C_" + String(i + 1) + String(j + 1);
+
+      if (i == j)
+        myProps.get(C(i, i), key);
+      else if (j > i)
+      {
+        myProps.find(C(i, j), key);
+        C(j, i) = C(i, j);
+      }
+      else if (myProps.contains(key))
         throw IllegalInputException(
             getContext(), "'" + key + "' is below the diagonal: the stiffness is symmetric, give 'C_" +
                               String(j + 1) + String(i + 1) + "' instead");
-    }
-  }
-
-  for (idx_t i = 0; i < STRAIN_COUNT; i++)
-  {
-    for (idx_t j = i; j < STRAIN_COUNT; j++)
-    {
-      String key = "C_" + String(i + 1) + String(j + 1);
-      double value = 0.;
-
-      if (i == j)
-        myProps.get(value, key);
-      else
-        myProps.find(value, key);
-
-      C(i, j) = value;
-      C(j, i) = value;
     }
   }
 
@@ -316,7 +296,7 @@ bool SolidMaterial::readDirectStiffness_(const Matrix &C, const Properties &myPr
   if (!jem::numeric::Cholesky::factor(L))
     throw IllegalInputException(getContext(), "the stiffness 'C_ij' is not positive definite");
 
-  return true;
+  return C;
 }
 
 void SolidMaterial::readOrientation_(const Matrix &R, const Properties &myProps) const
@@ -363,9 +343,7 @@ void SolidMaterial::readOrientation_(const Matrix &R, const Properties &myProps)
   // third axis: cross product
   R(ALL, 0) = a1;
   R(ALL, 1) = a2;
-  R(0, 2) = a1[1] * a2[2] - a1[2] * a2[1];
-  R(1, 2) = a1[2] * a2[0] - a1[0] * a2[2];
-  R(2, 2) = a1[0] * a2[1] - a1[1] * a2[0];
+  R(ALL, 2) = matmul(jive_helpers::skew(a1), a2);
 }
 
 Matrix SolidMaterial::orthotropicStiffness_(double E1, double E2, double E3,
@@ -408,21 +386,15 @@ Matrix SolidMaterial::orthotropicStiffness_(double E1, double E2, double E3,
 
 void SolidMaterial::rotateStiffness_(const Matrix &C, const Matrix &R)
 {
+  // sigma_ij = R_ik R_jl sigma'_kl: (k,l) and (l,k) add up in the same shear column
   Matrix T(STRAIN_COUNT, STRAIN_COUNT);
-
-  for (idx_t p = 0; p < STRAIN_COUNT; p++)
-  {
-    idx_t i = VOIGT_I[p], j = VOIGT_J[p];
-    for (idx_t q = 0; q < STRAIN_COUNT; q++)
-    {
-      idx_t k = VOIGT_I[q], l = VOIGT_J[q];
-      T(p, q) = (q < GLOB_RANK) ? R(i, k) * R(j, k)
-                                : R(i, k) * R(j, l) + R(i, l) * R(j, k);
-    }
-  }
+  T = 0.;
+  for (idx_t i = 0; i < GLOB_RANK; i++)
+    for (idx_t j = i; j < GLOB_RANK; j++)
+      for (idx_t k = 0; k < GLOB_RANK; k++)
+        for (idx_t l = 0; l < GLOB_RANK; l++)
+          T(VOIGT[i][j], VOIGT[k][l]) += R(i, k) * R(j, l);
 
   // C <- T C T^T
-  Matrix TC(STRAIN_COUNT, STRAIN_COUNT);
-  jem::numeric::matmul(TC, T, C);
-  jem::numeric::matmul(C, TC, T.transpose());
+  C = matmul(matmul(T, C), T.transpose());
 }

@@ -8,8 +8,10 @@
 #include "materials/MaterialFactory.h"
 
 #include <jem/base/ClassTemplate.h>
+#include <jem/numeric/algebra/utilities.h>
 
 using jem::newInstance;
+using jem::numeric::dotProduct;
 
 JEM_DEFINE_CLASS(ElasticSolidMaterial);
 
@@ -32,8 +34,7 @@ void ElasticSolidMaterial::configure(const Properties &props, const Properties &
 {
   Super::configure(props, globdat);
 
-  materialK_.resize(STRAIN_COUNT, STRAIN_COUNT);
-  materialK_ = readStiffness_(props, globdat);
+  materialK_.ref(readStiffness_(props, globdat));
 }
 
 void ElasticSolidMaterial::getConfig(const Properties &conf, const Properties &globdat) const
@@ -45,20 +46,10 @@ void ElasticSolidMaterial::getConfig(const Properties &conf, const Properties &g
 
 void ElasticSolidMaterial::getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool)
 {
-  // sigma = C epsilon and energy density 1/2 epsilon : sigma, collected first: stress may be the same array as strain
-  jem::Tuple<double, STRAIN_COUNT> sigma;
-  double energy = 0.;
-  for (idx_t i = 0; i < STRAIN_COUNT; i++)
-  {
-    sigma[i] = 0.;
-    for (idx_t j = 0; j < STRAIN_COUNT; j++)
-      sigma[i] += materialK_(i, j) * strain[j];
-    energy += strain[i] * sigma[i];
-  }
-  currEnergy_(ip, ielem) = 0.5 * energy;
-
-  for (idx_t i = 0; i < STRAIN_COUNT; i++)
-    stress[i] = sigma[i];
+  // the product is in the array of matvec_: stress may be the same array as strain
+  const Vector sigma = matvec_.matmul(materialK_, strain);
+  currEnergy_(ip, ielem) = 0.5 * dotProduct(strain, sigma);
+  stress = sigma;
 }
 
 Matrix ElasticSolidMaterial::getMaterialStiff() const

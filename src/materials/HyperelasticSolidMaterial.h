@@ -22,9 +22,6 @@ class HyperelasticSolidMaterial : public SolidMaterial
                             const Properties &props,
                             const Properties &globdat);
 
-  using Material::getMaterialStiff;
-  using Material::getStress;
-
   /// @throws IllegalOperationException always, only F input is supported
   virtual void getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic) override;
 

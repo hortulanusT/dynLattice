@@ -9,7 +9,7 @@
 
 /// @brief St. Venant-Kirchhoff solid: \f$S = C : E\f$ with \f$E = (F^T F - I) / 2\f$.
 ///
-/// Same stiffness input as ElasticSolidMaterial, see SolidMaterial::makeStiffness_().
+/// Same stiffness input as ElasticSolidMaterial, see SolidMaterial::readStiffness_().
 /// Loses stiffness under strong compression.
 ///
 /// @see HyperelasticSolidMaterial, ElasticSolidMaterial
@@ -47,7 +47,5 @@ class SaintVenantKirchhoffSolidMaterial : public HyperelasticSolidMaterial
 
   Matrix materialK_; ///< Voigt stiffness matrix (6x6)
 
-  /// Work array of calcStress_ and calcTangent_, overwritten in every call (see utils/helpers.h).
-  /// Not thread safe.
-  mutable Matrix secondPKWork_; ///< Second Piola-Kirchhoff stress, 3 x 3
+  mutable Matrix secondPKWork_; ///< Second Piola-Kirchhoff stress (3x3), work array (see the note in utils/helpers.h)
 };

@@ -81,8 +81,7 @@ double NeoHookeanSolidMaterial::invertF_(jem::Tuple<double, GLOB_RANK, GLOB_RANK
 double NeoHookeanSolidMaterial::calcStress_(const Matrix &P, const Matrix &F) const
 {
   jem::Tuple<double, GLOB_RANK, GLOB_RANK> Finv;
-  const double detF = invertF_(Finv, F); // J = det F, the volume ratio
-  const double lnJ = log(detF);
+  const double lnJ = log(invertF_(Finv, F)); // J = det F, the volume ratio
 
   double I1 = 0.;
   for (idx_t i = 0; i < GLOB_RANK; i++)
@@ -101,8 +100,7 @@ double NeoHookeanSolidMaterial::calcStress_(const Matrix &P, const Matrix &F) co
 void NeoHookeanSolidMaterial::calcTangent_(const Matrix &A, const Matrix &F) const
 {
   jem::Tuple<double, GLOB_RANK, GLOB_RANK> Finv;
-  const double detF = invertF_(Finv, F); // J = det F, the volume ratio
-  const double lnJ = log(detF);
+  const double lnJ = log(invertF_(Finv, F)); // J = det F, the volume ratio
 
   // dP_iJ / dF_kL = mu delta_ik delta_JL + (mu - lambda ln J) Finv_Jk Finv_Li
   //                 + lambda Finv_Ji Finv_Lk   (here J and L are indices, ln J = ln det F)
@@ -112,17 +110,14 @@ void NeoHookeanSolidMaterial::calcTangent_(const Matrix &A, const Matrix &F) con
     for (idx_t L = 0; L < GLOB_RANK; L++)
     {
       for (idx_t i = 0; i < GLOB_RANK; i++)
-      {
         for (idx_t k = 0; k < GLOB_RANK; k++)
-        {
-          double value = c * Finv(J, k) * Finv(L, i) + lambda_ * Finv(J, i) * Finv(L, k);
-          if (i == k && J == L)
-            value += mu_;
-          A(i + GLOB_RANK * J, k + GLOB_RANK * L) = value;
-        }
-      }
+          A(i + GLOB_RANK * J, k + GLOB_RANK * L) = c * Finv(J, k) * Finv(L, i) + lambda_ * Finv(J, i) * Finv(L, k);
     }
   }
+
+  // mu delta_ik delta_JL is the diagonal
+  for (idx_t i = 0; i < GLOB_RANK * GLOB_RANK; i++)
+    A(i, i) += mu_;
 }
 
 Ref<Material> NeoHookeanSolidMaterial::makeNew(const String &name, const Properties &conf,

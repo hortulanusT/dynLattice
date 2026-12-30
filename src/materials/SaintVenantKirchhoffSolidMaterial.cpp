@@ -9,6 +9,7 @@
 #include "utils/helpers.h"
 
 #include <jem/base/ClassTemplate.h>
+#include <jem/base/Tuple.h>
 
 using jem::newInstance;
 using jive_helpers::mul3;
@@ -34,8 +35,7 @@ void SaintVenantKirchhoffSolidMaterial::configure(const Properties &props, const
 {
   Super::configure(props, globdat);
 
-  materialK_.resize(STRAIN_COUNT, STRAIN_COUNT);
-  materialK_ = readStiffness_(props, globdat);
+  materialK_.ref(readStiffness_(props, globdat));
   secondPKWork_.resize(GLOB_RANK, GLOB_RANK);
 }
 

@@ -7,8 +7,6 @@
 #pragma once
 #include "materials/Material.h"
 
-#include <jem/base/Tuple.h>
-
 using jive::Ref;
 
 /// @brief Common base class of the 3D solid materials.
@@ -79,7 +77,11 @@ class SolidMaterial : public Material
   /// @throws IllegalInputException for non-physical or over-determined input
   void getLame_(const Properties &myProps, double &mu, double &lambda) const;
 
-  /// @brief Build the 6x6 stiffness from the user input.
+  /// @brief Whether any entry `C_ij` of the stiffness is given.
+  /// @param[in] myProps  Properties of the material
+  bool hasDirectStiffness_(const Properties &myProps) const;
+
+  /// @brief Read the 6x6 stiffness from the user input. At verbosity > 0 it is written to the debug output.
   ///
   /// Voigt order xx, yy, zz, yz, xz, xy with engineering shear strains.
   /// `symmetry` (default `isotropic`) selects the constants:
@@ -94,24 +96,15 @@ class SolidMaterial : public Material
   /// is required, the other entries default to 0, and C has to be positive definite. They cannot be
   /// combined with `symmetry`, the elastic constants, `dir1` or `dir2`.
   ///
-  /// @param[in] myProps  Properties of the material
-  /// @returns Stiffness matrix in the global frame
-  /// @throws IllegalInputException for unknown symmetries or invalid input
-  Matrix makeStiffness_(const Properties &myProps) const;
-
-  /// @brief Whether any entry `C_ij` of the stiffness is given.
-  /// @param[in] myProps  Properties of the material
-  bool hasDirectStiffness_(const Properties &myProps) const;
-
-  /// @brief Read the stiffness with makeStiffness_(). At verbosity > 0 it is written to the debug output.
   /// @param[in] props  Properties of all materials
   /// @param[in] globdat  Global data container
   /// @returns Stiffness matrix in the global frame (6x6)
+  /// @throws IllegalInputException for unknown symmetries or invalid input
   Matrix readStiffness_(const Properties &props, const Properties &globdat) const;
 
   /// @brief Write the stiffness as the entries `C_ij` (i <= j) into the configuration.
   ///
-  /// makeStiffness_() reads them back.
+  /// readStiffness_() reads them back.
   ///
   /// @param[out] conf  Configuration of all materials
   /// @param[in] stiff  Stiffness matrix in the global frame (6x6)
@@ -125,20 +118,15 @@ class SolidMaterial : public Material
   Matrix currEnergy_; ///< Energy density of the current iteration
 
  private:
-  /// @brief Read the integration points per element `ipCount` and the number of elements `elemCount`.
-  /// @param[in] myProps  Properties of the material
-  /// @param[out] ipCount  Integration points per element
-  /// @param[out] elemCount  Number of elements
-  /// @throws IllegalInputException if `ipCount` is not positive or `elemCount` is negative
-  void readCounts_(const Properties &myProps, idx_t &ipCount, idx_t &elemCount) const;
+  /// @brief The part of readStiffness_() that computes the stiffness.
+  Matrix makeStiffness_(const Properties &myProps) const;
 
-  /// @brief Read the stiffness from the entries `C_ij`, if any of them is given.
-  /// @param[out] C  Stiffness matrix in the global frame (6x6)
+  /// @brief Read the stiffness from the entries `C_ij`.
   /// @param[in] myProps  Properties of the material
-  /// @returns false if no `C_ij` is given and nothing was read
+  /// @returns Stiffness matrix in the global frame (6x6)
   /// @throws IllegalInputException for a matrix that is not positive definite, entries below the
   ///         diagonal or additional elastic constants; PropertyException for a missing diagonal entry
-  bool readDirectStiffness_(const Matrix &C, const Properties &myProps) const;
+  Matrix readDirectStiffness_(const Properties &myProps) const;
 
   /// @brief Read the material axes from `dir1` and `dir2` (Gram-Schmidt).
   ///
@@ -168,7 +156,4 @@ class SolidMaterial : public Material
   /// @param[in,out] C  Stiffness matrix (6x6)
   /// @param[in] R  Material axes as columns (3x3)
   static void rotateStiffness_(const Matrix &C, const Matrix &R);
-
-  static const idx_t VOIGT_I[STRAIN_COUNT]; ///< Tensor row index of each Voigt component
-  static const idx_t VOIGT_J[STRAIN_COUNT]; ///< Tensor column index of each Voigt component
 };
