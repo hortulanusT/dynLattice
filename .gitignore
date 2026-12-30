@@ -7,4 +7,9 @@ tests/*/test*/
 tests/**/*.png
 tests/**/*.gif
 
+# personal notes, worktrees and editor settings
+.local
+.worktrees/
+compile_flags.txt
+
 __pycache__

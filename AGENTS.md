@@ -13,6 +13,10 @@ dynLattice is a small scientific community code, maintained by computational sci
 - `tests/` is for physics and numerics, not for edge cases of the code. Check those once and report the result.
 - Do not change `jive.sif` or `jive.def`.
 
+## Personal notes
+
+Personal notes, plans and rules can be kept in the folder `.local/`, which git ignores. Coding agents read `.local/RULES.md` first, if it exists.
+
 ## Pull requests
 
 - Read the whole diff before you open a pull request. Changes in `src/` written by an agent also need a second review, by another person or by a new agent session that has not written the code.
