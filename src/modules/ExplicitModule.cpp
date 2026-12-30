@@ -433,8 +433,7 @@ bool ExplicitModule::commit(const Properties &globdat)
     dropCommittedForce_(globdat);
   dtime_ = jem::min(dtime_next, contactDtime_);
 
-  // log a new step size only (to the six digits of the log); limitStep_ also changes dtime_, so compare with the last
-  // one in the log
+  // log only a new step size (six digits); compare with the last one logged, since limitStep_ also changes dtime_
   if (jem::numeric::abs(dtime_ - loggedDtime_) > 1e-6 * dtime_)
   {
     jem::System::info(myName_) << " ...Adapting time step size to " << dtime_ << "\n";
