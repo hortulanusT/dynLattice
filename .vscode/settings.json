@@ -1,12 +1,8 @@
 {
   "editor.formatOnSave": true,
   "[python]": {
-    "editor.defaultFormatter": "ms-python.autopep8",
+    "editor.defaultFormatter": "ms-python.python",
     "editor.tabSize": 2
   },
-  "autopep8.args": [
-    "--indent",
-    "2"
-  ],
   "editor.tabSize": 2
 }

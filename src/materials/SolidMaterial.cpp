@@ -75,14 +75,19 @@ void SolidMaterial::getConfig(const Properties &conf, const Properties &) const
   conf.makeProps(myName_).set(DENSITY, density_);
 }
 
-Matrix SolidMaterial::getMaterialMass() const
-{
-  return materialM_.clone();
-}
-
 void SolidMaterial::getMaterialMass(const Matrix &mass, const idx_t &, const idx_t &) const
 {
   mass = materialM_;
+}
+
+Matrix SolidMaterial::getLumpedMass(const double volume, const idx_t &) const
+{
+  return Matrix(materialM_ * volume);
+}
+
+void SolidMaterial::getTable(XTable &, const Vector &, const String &name, const IdxVector &) const
+{
+  jem::System::warn() << name << " not supported by this material\n";
 }
 
 void SolidMaterial::applyDeform()
@@ -93,6 +98,11 @@ void SolidMaterial::applyDeform()
 void SolidMaterial::rejectDeform()
 {
   currEnergy_ = energyPot_;
+}
+
+double SolidMaterial::getDissipatedEnergy(const idx_t &, const idx_t &) const
+{
+  return 0.;
 }
 
 double SolidMaterial::getPotentialEnergy(const idx_t &ielem, const idx_t &ip) const
@@ -232,6 +242,17 @@ void SolidMaterial::writeStiffness_(const Properties &conf, const Matrix &stiff)
   for (idx_t i = 0; i < STRAIN_COUNT; i++)
     for (idx_t j = i; j < STRAIN_COUNT; j++)
       myConf.set("C_" + String(i + 1) + String(j + 1), stiff(i, j));
+}
+
+void SolidMaterial::readCounts_(const Properties &myProps, idx_t &ipCount, idx_t &elemCount) const
+{
+  myProps.get(ipCount, "ipCount");
+  myProps.get(elemCount, "elemCount");
+
+  if (ipCount <= 0 || elemCount < 0)
+    throw IllegalInputException(
+        getContext(), "'ipCount' has to be positive and 'elemCount' non-negative, got " +
+                          String(ipCount) + " and " + String(elemCount));
 }
 
 bool SolidMaterial::readDirectStiffness_(const Matrix &C, const Properties &myProps) const

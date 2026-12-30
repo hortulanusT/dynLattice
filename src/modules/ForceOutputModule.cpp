@@ -5,6 +5,7 @@
  */
 
 #include "modules/ForceOutputModule.h"
+#include "utils/SolverNames.h"
 #include <filesystem>
 #include <jem/base/ClassTemplate.h>
 
@@ -156,18 +157,8 @@ Module::Status ForceOutputModule::run(const Properties &globdat)
 
     if (intOut_)
     {
-      // an explicit integrator publishes the force of the committed state
-      Vector fint;
-      if (!globdat.find(fint, ActionParams::INT_VECTOR) ||
-          fint.size() != force.size())
-      {
-        fint.ref(force);
-        fint = 0.;
-        params.set(ActionParams::INT_VECTOR, fint);
-        model_->takeAction(Actions::GET_INT_VECTOR, params, globdat);
-      }
+      const Vector fint = jive_helpers::getIntForce(model_, dofs_->dofCount(), globdat);
       writeLine_(Vector(fint[dofsOut_]), step, ActionParams::INT_VECTOR, time);
-      params.clear();
     }
 
     if (extOut_)
@@ -181,21 +172,21 @@ Module::Status ForceOutputModule::run(const Properties &globdat)
 
     if (gyroOut_)
     {
-      // only an explicit integrator with consistent mass publishes its mass
+      // only an explicit integrator with rotation dofs publishes its mass
       jem::Ref<jive::algebra::AbstractMatrix> mass;
       if (globdat.find(mass, ExplicitModule::MASS_MATRIX))
       {
         force = 0.;
         params.set(ActionParams::INT_VECTOR, force);
         params.set(ActionParams::MATRIX2, mass);
-        model_->takeAction("GET_GYRO_VECTOR", params, globdat);
+        model_->takeAction(SolverNames::GET_GYRO_VECTOR, params, globdat);
         writeLine_(Vector(force[dofsOut_]), step, "gyroVector", time);
         params.clear();
       }
       else if (!started) // only warn once per simulation
       {
         jem::System::warn() << myName_ << " : no gyroscopic forces available "
-                            << "(explicit integrator with consistent mass "
+                            << "(explicit integrator with rotation dofs "
                             << "required); not writing them\n";
       }
     }

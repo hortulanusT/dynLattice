@@ -43,24 +43,9 @@ void ElasticSolidMaterial::getConfig(const Properties &conf, const Properties &g
   writeStiffness_(conf, materialK_);
 }
 
-void ElasticSolidMaterial::getStress(const Vector &stress, const Vector &strain)
-{
-  // sigma = C epsilon, collected first: stress may be the same array as strain
-  jem::Tuple<double, STRAIN_COUNT> sigma;
-  for (idx_t i = 0; i < STRAIN_COUNT; i++)
-  {
-    sigma[i] = 0.;
-    for (idx_t j = 0; j < STRAIN_COUNT; j++)
-      sigma[i] += materialK_(i, j) * strain[j];
-  }
-
-  for (idx_t i = 0; i < STRAIN_COUNT; i++)
-    stress[i] = sigma[i];
-}
-
 void ElasticSolidMaterial::getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool)
 {
-  // energy density 1/2 epsilon : sigma, taken before stress may overwrite strain
+  // sigma = C epsilon and energy density 1/2 epsilon : sigma, collected first: stress may be the same array as strain
   jem::Tuple<double, STRAIN_COUNT> sigma;
   double energy = 0.;
   for (idx_t i = 0; i < STRAIN_COUNT; i++)
@@ -79,11 +64,6 @@ void ElasticSolidMaterial::getStress(const Vector &stress, const Vector &strain,
 Matrix ElasticSolidMaterial::getMaterialStiff() const
 {
   return materialK_.clone();
-}
-
-void ElasticSolidMaterial::getMaterialStiff(const Matrix &stiff) const
-{
-  stiff = materialK_;
 }
 
 void ElasticSolidMaterial::getMaterialStiff(const Matrix &stiff, const idx_t &, const idx_t &) const

@@ -6,7 +6,12 @@
 
 #pragma once
 #include "materials/Material.h"
+#include <jem/base/Float.h>
 #include <jem/numeric/algebra/MatmulChain.h>
+#include <jem/numeric/utilities.h>
+
+// Forward declarations
+class MaterialFactory;
 
 using jem::idx_t;
 using jive::Cubix;
@@ -26,6 +31,8 @@ class ElasticRodMaterial : public Material
   static const char *POISSON_RATIO;  ///< Poisson's ratio property key
   static const char *AREA;           ///< Cross-sectional area property key
   static const char *DENSITY;        ///< Material density property key
+  static const char *DAMPING_TIME;   ///< Damping time of the material [s] property key
+  static const char *BULK_VISCOSITY; ///< Numerical damping, fraction of critical in the highest axial mode of an element, property key
   static const char *AREA_MOMENT;    ///< Area moment of inertia property key
   static const char *SHEAR_FACTOR;   ///< Shear correction factor property key
   static const char *POLAR_MOMENT;   ///< Polar moment of inertia property key
@@ -78,25 +85,31 @@ class ElasticRodMaterial : public Material
 
   virtual Matrix getMaterialStiff() const override;
 
-  virtual void getMaterialStiff(const Matrix &stiff) const override;
-
   virtual void getMaterialStiff(const Matrix &stiff, const idx_t &ielem, const idx_t &ip) const override;
-
-  virtual Matrix getMaterialMass() const override;
 
   virtual void getMaterialMass(const Matrix &mass, const idx_t &ielem, const idx_t &ip) const override;
 
-  virtual Matrix getLumpedMass(const double length) const override;
+  virtual Matrix getLumpedMass(const double l, const idx_t &ielem) const override;
 
-  virtual Matrix getLumpedMass(const double length, const idx_t &ielem) const override;
+  virtual void getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic) override;
 
-  virtual void getStress(const Vector &stress, const Vector &strain) override;
+  virtual void setElemLengths(const Vector &lengths) override;
 
-  virtual void getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic = true) override;
+  /// @brief tau = dampingTime + bulkViscosity l / c, with the axial wave speed c (without the edge factor)
+  virtual double getDampingTime(const idx_t &ielem) const override;
+
+  /// @brief Kelvin-Voigt damping tau C dE/dt with the elastic stiffness C
+  virtual void addViscousStress(const Vector &stress, const Vector &strainRate, const idx_t &ielem, const idx_t &ip) override;
+
+  virtual double getViscousPower(const idx_t &ielem, const idx_t &ip) const override;
+
+  virtual void getTable(XTable &strain_table, const Vector &weights, const String &name, const IdxVector &items) const override;
 
   virtual void applyDeform() override;
 
   virtual void rejectDeform() override;
+
+  virtual double getDissipatedEnergy(const idx_t &ielem, const idx_t &ip) const override;
 
   virtual double getPotentialEnergy(const idx_t &ielem, const idx_t &ip) const override;
 
@@ -109,6 +122,27 @@ class ElasticRodMaterial : public Material
   void calcMaterialStiff_();
   /// @brief Calculate material mass matrix
   void calcMaterialMass_();
+
+  /// @brief Elastic stress of an integration point (stiffer in the edge elements)
+  /// @param[out] stress  Stress
+  /// @param[in] strain  Elastic strain
+  /// @param[in] ielem  Element index
+  /// @param[in] ip  Integration point index
+  void calcElasticStress_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip);
+
+  /// @brief y = K x for a diagonal stiffness (without edge factor)
+  void mulDiagStiff_(const Vector &y, const Vector &x) const;
+
+  /// @brief Scale a stiffness or mass matrix like the section of an edge element
+  /// @param[in,out] mat  6 x 6 matrix; its blocks are multiplied by factor^2 (forces), factor^3 (coupling) and factor^4 (moments)
+  /// @param[in] factor  Edge factor f for the stiffness, 2 - f for the mass
+  void scaleEdge_(const Matrix &mat, const double factor) const;
+
+  /// @brief Whether the edge factor applies to this element (it is not 1 and the element is one of the edge elements)
+  bool isEdgeElem_(const idx_t &ielem) const
+  {
+    return jem::numeric::abs(edgeFact_ - 1.0) >= jem::Float::EPSILON && (ielem < edgeElems_ || ielem > nElem_ - edgeElems_ - 1);
+  }
 
   /// @name Material properties
   /// @{
@@ -129,20 +163,28 @@ class ElasticRodMaterial : public Material
   Vector sideLength_;   ///< Side lengths for rectangular sections
 
   double density_; ///< Material density
+
+  double dampTime_; ///< Damping time of the material [s]
+  double bulkVisc_; ///< Numerical damping, fraction of critical in the highest axial mode of an element
+  Vector elemLengths_; ///< Element lengths
   /// @}
 
   /// @name Computed matrices and state
   /// @{
   Matrix materialK_; ///< Material stiffness matrix
+  bool diagStiff_;   ///< Whether materialK_ is diagonal: stresses then use materialK_, not getMaterialStiff
   Matrix materialM_; ///< Material mass matrix
 
   Cubix oldStrains_;  ///< Strains from last converged step
   Cubix currStrains_; ///< Strains from current iteration
   Matrix energyPot_;  ///< Potential energy storage
+  Matrix viscPower_;  ///< Power lost in the damping, per length
 
   /// Matrix-vector products without creating new arrays; the result is valid
   /// until the next call (see the note in utils/helpers.h)
   jem::numeric::MatmulChain<double, 1> matvec_;
-  Matrix stiffWork_; ///< Work array for the stiffness in getStress and applyDeform
+  Matrix stiffWork_; ///< Work array for the stiffness in calcElasticStress_ and addViscousStress
+
+  String rodName_; ///< Material instance name
   /// @}
 };

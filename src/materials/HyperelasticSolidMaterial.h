@@ -26,12 +26,15 @@ class HyperelasticSolidMaterial : public SolidMaterial
   using Material::getStress;
 
   /// @throws IllegalOperationException always, only F input is supported
-  virtual void getStress(const Vector &stress, const Vector &strain) override;
+  virtual void getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic) override;
 
-  virtual void getStress(const Matrix &stress, const Matrix &F, const idx_t &ielem, const idx_t &ip, const bool inelastic = true) override;
+  virtual void getStress(const Matrix &stress, const Matrix &F, const idx_t &ielem, const idx_t &ip, const bool inelastic) override;
 
   /// @throws IllegalOperationException always, the tangent depends on F
   virtual Matrix getMaterialStiff() const override;
+
+  /// @throws IllegalOperationException always, the tangent depends on F
+  virtual void getMaterialStiff(const Matrix &stiff, const idx_t &ielem, const idx_t &ip) const override;
 
   virtual void getMaterialStiff(const Matrix &stiff, const Matrix &F, const idx_t &ielem, const idx_t &ip) const override;
 

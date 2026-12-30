@@ -3,10 +3,8 @@ control.runWhile = "t <= 30";
 
 // SOLVER
 Solver.modules = [ "integrator" ];
-Solver.integrator.type = "MilneDevice";
-Solver.integrator.deltaTime = 5e-5;
+Solver.integrator.type = "LeapFrog";
 Solver.integrator.dofs_SO3 = [ "rx", "ry", "rz" ];
-Solver.integrator.rotationScale = 1.;
 Solver.integrator.updateWhen = false;
 
 // settings

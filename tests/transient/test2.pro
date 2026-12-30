@@ -5,12 +5,9 @@ control.runWhile = "t <= 1";
 
 // SOLVER
 Solver.modules = [ "integrator" ];
-Solver.integrator.type = "MilneDevice";
-Solver.integrator.deltaTime = 1e-6;
+Solver.integrator.type = "LeapFrog";
 Solver.integrator.dofs_SO3 = [ "rx", "ry", "rz" ];
-Solver.integrator.rotationScale = 1.;
 Solver.integrator.updateWhen = false;
-// Solver.integrator.precision = 1e-7;
 
 // settings
 params.rod_details.material.type = "ElasticRod";
@@ -55,5 +52,5 @@ Output.paraview.beams.node_data = ["fint", "fext", "fres"];
 Output.paraview.beams.el_data = ["strain", "stress", "mat_stress", "mat_strain"];
 Output.paraview.sampleWhen = "t % 0.01 < deltaTime";
 
-log.pattern = "*";
+log.pattern = "*.warn";
 log.file = "-";

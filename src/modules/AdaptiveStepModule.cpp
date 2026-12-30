@@ -8,7 +8,10 @@
 #include "modules/AdaptiveStepModule.h"
 #include "utils/testing.h"
 
+#include <jem/base/ArithmeticException.h>
 #include <jem/base/ClassTemplate.h>
+#include <jive/implict/ConHandler.h>
+#include <jive/util/Constraints.h>
 
 //=======================================================================
 //   class AdaptiveStepModule
@@ -138,7 +141,15 @@ Module::Status AdaptiveStepModule::init(const Properties &conf,
   model_ = Model::get(globdat, getContext());
   dofs_ = DofSpace::get(globdat, getContext());
 
-  return solver_->init(conf, props, globdat);
+  const Status status = solver_->init(conf, props, globdat);
+
+  // cancel() goes back to this state if the first load step is rejected. updateOld only saves vectors that exist: in a run
+  // from rest get creates the displacements here, with zeros
+  jive::Vector disp;
+  StateVector::get(disp, dofs_, globdat);
+  StateVector::updateOld(dofs_, globdat);
+
+  return status;
 }
 
 //-----------------------------------------------------------------------
@@ -147,18 +158,30 @@ Module::Status AdaptiveStepModule::init(const Properties &conf,
 void AdaptiveStepModule::solve(const Properties &info,
                                const Properties &globdat)
 {
+  using jive::util::Constraints;
+
+  // during its iterations the solver sets the prescribed values to zero, and an exception leaves them there
+  Ref<Constraints> cons = Constraints::get(dofs_, globdat);
+  jive::implict::ConHandler savedCons;
+  savedCons.saveConstraints(*cons);
+
   try
   {
     solver_->solve(info, globdat);
   }
   catch (const jem::Exception &e)
   {
+    // a failed plastic update or NaN: there is no state that commit could accept at the smallest step
+    if (incr_ <= minIncr_ && dynamic_cast<const jem::ArithmeticException *>(&e))
+      throw;
+
     jem::System::info(myName_) << e.name() << " occured in " << e.where() << "\n\t"
                                << e.what() << "\n";
 #ifndef NDEBUG
     jem::System::debug(myName_) << "\n\n"
                                 << e.getStackTrace() << "\n\n";
 #endif
+    savedCons.restoreConstraints(*cons);
     info.set(SolverInfo::CONVERGED, false);
   }
 }

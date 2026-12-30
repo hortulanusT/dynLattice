@@ -25,6 +25,8 @@
 /// The module supports both first-order (Euler implicit) and second-order
 /// (trapezoidal rule) Adams-Moulton correctors.
 ///
+/// Stable up to omega dt = 1. The step is limited to cflFactor / omega (default 0.9, 0: no limit).
+///
 /// @see [Milne (1926)](https://doi.org/10.1080/00029890.1926.11986619)
 class MilneDeviceModule : public ExplicitModule
 {
@@ -39,6 +41,13 @@ class MilneDeviceModule : public ExplicitModule
   /// @brief Constructor
   /// @param[in] name  Module name (default: "MilneDevice")
   explicit MilneDeviceModule(const String &name = "MilneDevice");
+
+  /// @brief Initialise as ExplicitModule, then limit the step with cflFactor
+  /// @param[out] conf  Actually used configuration properties (output)
+  /// @param[in] props  User-specified module properties
+  /// @param[in] globdat  Global data container
+  /// @return Module status
+  virtual Status init(const Properties &conf, const Properties &props, const Properties &globdat) override;
 
   /// @brief Solve using Milne's device predictor-corrector method
   /// @param[out] info  Solver information (output)
@@ -63,18 +72,6 @@ class MilneDeviceModule : public ExplicitModule
 
   /// @brief Destructor
   virtual ~MilneDeviceModule();
-
- protected:
-  /// @brief Update forces for corrector step
-  /// @param[in,out] fint  Internal force vector, modified in place
-  /// @param[in] fext  External force vector
-  /// @param[in] globdat  Global data container
-  /// @return Resulting force vector (external - internal)
-  /// @details In the corrector step, only internal forces change due to
-  /// updated displacement field, so external forces remain constant
-  Vector updForce(const Vector &fint,
-                  const Vector &fext,
-                  const Properties &globdat);
 
  private:
   /// @name Adams-Moulton corrector methods

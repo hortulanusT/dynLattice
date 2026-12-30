@@ -9,7 +9,7 @@
 #include "utils/helpers.h"
 #include "utils/testing.h"
 
-#include <jem/base/Exception.h>
+#include <jem/base/ArithmeticException.h>
 #include <jem/base/Float.h>
 #include <jem/base/ClassTemplate.h>
 #include <jem/util/PropertyException.h>
@@ -36,6 +36,9 @@ const char *ElastoPlasticRodMaterial::YIELD_STRENGTH_PROP = "yieldStrength";
 const char *ElastoPlasticRodMaterial::YIELD_EXPONENT_PROP = "yieldExponent";
 const char *ElastoPlasticRodMaterial::ISO_HARD_PROP = "isotropicCoefficient";
 const char *ElastoPlasticRodMaterial::KIN_HARD_PROP = "kinematicTensor";
+const char *ElastoPlasticRodMaterial::SUBSTEP_PROP = "substepYield";
+const char *ElastoPlasticRodMaterial::MAX_SUBSTEP_PROP = "maxSubsteps";
+const char *ElastoPlasticRodMaterial::TANGENT_TYPE_PROP = "tangentType";
 
 ElastoPlasticRodMaterial::ElastoPlasticRodMaterial(const String &name,
                                                    const Properties &conf,
@@ -44,6 +47,8 @@ ElastoPlasticRodMaterial::ElastoPlasticRodMaterial(const String &name,
 {
   maxIter_ = 20;
   precision_ = 1e-5;
+  substepYield_ = 0.02;
+  maxSubsteps_ = 250;
   yieldType_ = EXPRESSION;
   materialH_.resize(0);
   argCount_ = 0;
@@ -71,8 +76,8 @@ void ElastoPlasticRodMaterial::configure(const Properties &props, const Properti
   StringVector dofNames = dofs->getTypeNames();
   String args = StringUtils::join(dofNames, ", ");
 
-  readCounts_(myProps, ipCount, elemCount);
-
+  myProps.find(ipCount, "ipCount");
+  myProps.find(elemCount, "elemCount");
   dofCount_ = dofs->typeCount();
   argCount_ = dofCount_;
 
@@ -97,21 +102,14 @@ void ElastoPlasticRodMaterial::configure(const Properties &props, const Properti
     }
   }
 
+  // hardening parameters: h_0 (if isoHard_), then h_i (if kinHard_)
+  const idx_t kinOffset = isoHard_ ? 1 : 0;
   materialH_.resize(argCount_ - dofCount_, argCount_ - dofCount_);
-  if (argCount_ == 7)
-  {
-    materialH_ = isoCoeff;
-  }
-  if (argCount_ == 12)
-  {
-    materialH_ = kinFacts;
-  }
-  if (argCount_ == 13)
-  {
-    materialH_ = 0.;
+  materialH_ = 0.;
+  if (isoHard_)
     materialH_(0, 0) = isoCoeff;
-    materialH_(jem::SliceFrom(1), jem::SliceFrom(1)) = kinFacts;
-  }
+  if (kinHard_)
+    materialH_(jem::SliceFrom(kinOffset), jem::SliceFrom(kinOffset)) = kinFacts;
 
   if (verbosity_ > 0)
     jem::System::debug(myName_)
@@ -125,10 +123,27 @@ void ElastoPlasticRodMaterial::configure(const Properties &props, const Properti
 
   plastStrain_.resize(dofCount_);
   hardParams_.resize(argCount_ - dofCount_);
-  hardStress_.resize(argCount_ - dofCount_);
   elasticStrain_.resize(dofCount_);
   yieldArgs_.resize(argCount_);
+  hardStress_.ref(yieldArgs_[jem::SliceFromTo(dofCount_, argCount_)]);
   yieldGrad_.resize(argCount_);
+  stressGrad_.ref(yieldGrad_[jem::SliceTo(dofCount_)]);
+  hardGrad_.ref(yieldGrad_[jem::SliceFromTo(dofCount_, argCount_)]);
+  stiffGrad_.resize(dofCount_);
+  hardStiffGrad_.resize(argCount_ - dofCount_);
+  yieldPow_.resize(dofCount_);
+  subStrain_.resize(dofCount_);
+  subStrainOld_.resize(dofCount_);
+  subStress_.resize(dofCount_);
+  subPlast_.resize(dofCount_);
+  tangStress_.resize(dofCount_);
+  pertStrain_.resize(dofCount_);
+  dPlast_.resize(dofCount_, dofCount_);
+  dHard_.resize(argCount_ - dofCount_, dofCount_);
+  denomGrad_.resize(argCount_);
+  dElastic_.resize(dofCount_);
+  dArgs_.resize(argCount_);
+  dGrad_.resize(argCount_);
 
   oldPlastStrains_.resize(dofCount_, ipCount, elemCount);
   oldPlastStrains_ = 0.;
@@ -140,11 +155,11 @@ void ElastoPlasticRodMaterial::configure(const Properties &props, const Properti
 
   currDeltaFlow_.resize(ipCount, elemCount);
   currDeltaFlow_ = 0.;
+  currDissipation_.resize(ipCount, elemCount);
+  currDissipation_ = 0.;
 
   energyDiss_.resize(ipCount, elemCount);
   energyDiss_ = 0.;
-  energyHardPot_.resize(ipCount, elemCount);
-  energyHardPot_ = 0.;
 
   String yieldTypeName;
   if (myProps.find(yieldTypeName, YIELD_TYPE_PROP))
@@ -181,7 +196,8 @@ void ElastoPlasticRodMaterial::configure(const Properties &props, const Properti
   case SUPER_ELLIPSE:
     if (myProps.contains(YIELD_PROP) || myProps.contains(YIELD_DERIV_PROP))
       throw jem::util::PropertyException(
-          "The '" + String(YIELD_PROP) + "' and '" + YIELD_DERIV_PROP + "' properties cannot be combined with " + YIELD_TYPE_PROP + " = \"SuperEllipse\"!");
+          "The '" + String(YIELD_PROP) + "' and '" + YIELD_DERIV_PROP + "' properties cannot be combined with "
+          + YIELD_TYPE_PROP + " = \"SuperEllipse\"!");
     if (argCount_ == dofCount_)
       throw jem::util::PropertyException(
           "The super-ellipse yield condition requires isotropic and/or kinematic hardening!");
@@ -196,6 +212,37 @@ void ElastoPlasticRodMaterial::configure(const Properties &props, const Properti
 
   myProps.find(maxIter_, jive::implict::PropNames::MAX_ITER);
   myProps.find(precision_, jive::implict::PropNames::PRECISION);
+  myProps.find(substepYield_, SUBSTEP_PROP, 0., 1e30);
+  myProps.find(maxSubsteps_, MAX_SUBSTEP_PROP, 1, 1000000);
+
+  if (yieldType_ == SUPER_ELLIPSE)
+    tangentType_ = RECURSIVE; // needs the second derivatives of the yield condition
+  else if (argCount_ > dofCount_)
+    tangentType_ = NUMERICAL;
+  else
+    tangentType_ = ELASTIC; // no hardening: with the exact tangent the global stiffness matrix can be singular
+  String tangentTypeName;
+  if (myProps.find(tangentTypeName, TANGENT_TYPE_PROP))
+  {
+    if (tangentTypeName == "Elastic")
+      tangentType_ = ELASTIC;
+    else if (tangentTypeName == "Recursive" && yieldType_ == SUPER_ELLIPSE)
+      tangentType_ = RECURSIVE;
+    else if (tangentTypeName == "Numerical")
+      tangentType_ = NUMERICAL;
+    else
+      myProps.propertyError(TANGENT_TYPE_PROP,
+                            "invalid tangent type: " + tangentTypeName
+                                + "; valid types are `Elastic', `Numerical' and, only for the yield type `SuperEllipse', `Recursive'");
+  }
+
+  // relative to the yield value without stress, so that the unit of the yield condition does not matter (1 if it is zero)
+  yieldArgs_ = 0.;
+  double yieldRef = jem::numeric::abs(getYield_(yieldArgs_));
+  if (!(yieldRef > 0.))
+    yieldRef = 1.;
+  substepSize_ = substepYield_ * yieldRef;
+  yieldTol_ = precision_ * yieldRef;
 }
 
 void ElastoPlasticRodMaterial::getConfig(const Properties &conf, const Properties &globdat) const
@@ -222,28 +269,36 @@ void ElastoPlasticRodMaterial::getConfig(const Properties &conf, const Propertie
     break;
   }
 
-  if (argCount_ == 7)
-  {
+  if (isoHard_)
     myConf.set(ISO_HARD_PROP, materialH_(0, 0));
-  }
-  if (argCount_ == 12)
+  if (kinHard_)
   {
-    Vector kinHard(materialH_.size(0) * materialH_.size(1));
-    jive_helpers::mat2vec(kinHard, materialH_);
-    myConf.set(KIN_HARD_PROP, kinHard);
-  }
-  if (argCount_ == 13)
-  {
-    myConf.set(ISO_HARD_PROP, materialH_(0, 0));
-
-    Vector kinHard((materialH_.size(0) - 1) * (materialH_.size(1) - 1));
-    Matrix kinFacts((materialH_.size(0) - 1), (materialH_.size(1) - 1));
-    jive_helpers::vec2mat(kinFacts.transpose(), kinHard);
+    // in the order of the input, see configure
+    const idx_t kinOffset = isoHard_ ? 1 : 0;
+    const Matrix kinFacts = materialH_(jem::SliceFrom(kinOffset), jem::SliceFrom(kinOffset));
+    Vector kinHard(dofCount_ * dofCount_);
+    jive_helpers::mat2vec(kinHard, kinFacts.transpose());
     myConf.set(KIN_HARD_PROP, kinHard);
   }
 
   myConf.set(jive::implict::PropNames::MAX_ITER, maxIter_);
   myConf.set(jive::implict::PropNames::PRECISION, precision_);
+  myConf.set(SUBSTEP_PROP, substepYield_);
+  myConf.set(MAX_SUBSTEP_PROP, maxSubsteps_);
+  switch (tangentType_)
+  {
+  case ELASTIC:
+    myConf.set(TANGENT_TYPE_PROP, "Elastic");
+    break;
+
+  case RECURSIVE:
+    myConf.set(TANGENT_TYPE_PROP, "Recursive");
+    break;
+
+  case NUMERICAL:
+    myConf.set(TANGENT_TYPE_PROP, "Numerical");
+    break;
+  }
 }
 
 double ElastoPlasticRodMaterial::getYield_(const Vector &args) const
@@ -296,7 +351,8 @@ double ElastoPlasticRodMaterial::getSuperEllipse_(const Vector &args) const
   for (idx_t i = 0; i < dofCount_; i++)
   {
     const double d = yieldStrength_[i] - (kinHard_ ? args[kinOffset + i] : 0.);
-    f += pow(jem::numeric::abs(args[i] / d), yieldExponent_[i]);
+    yieldPow_[i] = pow(jem::numeric::abs(args[i] / d), yieldExponent_[i]);
+    f += yieldPow_[i];
   }
 
   if (isoHard_)
@@ -314,17 +370,38 @@ void ElastoPlasticRodMaterial::getSuperEllipseGrad_(const Vector &grad, const Ve
   for (idx_t i = 0; i < dofCount_; i++)
   {
     const double s = args[i];
-    const double p = yieldExponent_[i];
-    const double d = yieldStrength_[i] - (kinHard_ ? args[kinOffset + i] : 0.);
-    const double ppow = p * pow(jem::numeric::abs(s / d), p);
+    const double ppow = yieldExponent_[i] * yieldPow_[i];
 
     grad[i] = (jem::numeric::abs(s) < jem::Float::EPSILON) ? 0. : jem::numeric::sign(ppow / jem::numeric::abs(s), s);
     if (kinHard_)
-      grad[kinOffset + i] = ppow / d;
+      grad[kinOffset + i] = ppow / (yieldStrength_[i] - args[kinOffset + i]);
   }
 
   if (isoHard_)
     grad[dofCount_] = -1.;
+}
+
+// derivatives of the gradient above by s_i and h_i, times the changes ds_i and dh_i
+
+void ElastoPlasticRodMaterial::getSuperEllipseGradChange_(const Vector &dGrad, const Vector &grad, const Vector &args, const Vector &dArgs) const
+{
+  const idx_t kinOffset = dofCount_ + (isoHard_ ? 1 : 0);
+
+  for (idx_t i = 0; i < dofCount_; i++)
+  {
+    const double p = yieldExponent_[i];
+    const double d = yieldStrength_[i] - (kinHard_ ? args[kinOffset + i] : 0.);
+    const double dh = kinHard_ ? dArgs[kinOffset + i] : 0.;
+    // relative change of s_i; as in the gradient nothing for s_i = 0
+    const double ds = (jem::numeric::abs(args[i]) < jem::Float::EPSILON) ? 0. : dArgs[i] / args[i];
+
+    dGrad[i] = grad[i] * ((p - 1.) * ds + p * dh / d);
+    if (kinHard_)
+      dGrad[kinOffset + i] = grad[kinOffset + i] * (p * ds + (p + 1.) * dh / d);
+  }
+
+  if (isoHard_)
+    dGrad[dofCount_] = 0.;
 }
 
 void ElastoPlasticRodMaterial::getHardVals(const Vector &hardVals, const Vector &hardParams) const
@@ -334,100 +411,274 @@ void ElastoPlasticRodMaterial::getHardVals(const Vector &hardVals, const Vector 
   hardVals *= -1.;
 }
 
-void ElastoPlasticRodMaterial::getStress(const Vector &, const Vector &)
-{
-  throw jem::Exception(
-      JEM_FUNC,
-      "ElastoPlasticRodMaterial requires element and integration-point indices; "
-      "use getStress(stress, strain, ielem, ip, inelastic)");
-}
-
 void ElastoPlasticRodMaterial::getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic)
 {
   if (verbosity_ > 1)
     jem::System::debug(myName_) << "elastoplastic material behavior for element " << ielem << " and integration point " << ip << "\n";
-  // REPORT("Step 1")
-  idx_t liter = 0;
   // start from the old state of this integration point (copied into the work arrays)
   plastStrain_ = oldPlastStrains_(ALL, ip, ielem);
   hardParams_ = oldHardParams_(ALL, ip, ielem);
   double deltaFlow = 0.;
+  double dissipation = 0.;
 
-  double yieldValue = 0.;
-  double deltaDeltaFlow = 0.;
+  const bool elastic = !inelastic || isEdgeElem_(ielem);
 
-  while (true)
+  idx_t subCount = 0; // elastic
+  double trial = 0.;
+  if (elastic)
   {
-    // SUBHEADER2("Step 2", liter)
     elasticStrain_ = strain - plastStrain_;
-    Super::getStress(stress, elasticStrain_, ielem, ip, false);
-    getHardVals(hardStress_, hardParams_);
+    calcElasticStress_(stress, elasticStrain_, ielem, ip);
+  }
+  else
+  {
+    trial = evalYield_(stress, strain, ielem, ip);
+    subCount = countSubsteps_(trial);
+  }
 
-    if (!inelastic || ((jem::numeric::abs(edgeFact_ - 1.0) > jem::Float::EPSILON) && (ielem < edgeElems_ || ielem > nElem_ - edgeElems_ - 1)))
+  if (subCount == 1)
+  {
+    returnMap_(stress, strain, ielem, ip, deltaFlow, trial);
+
+    if (jem::numeric::abs(deltaFlow) > jem::Float::EPSILON)
+      dissipation = dotProduct((oldStresses_(ALL, ip, ielem) + stress) / 2., plastStrain_ - oldPlastStrains_(ALL, ip, ielem));
+  }
+  else if (subCount > 1)
+  {
+    // apply the strain in equal parts, each a full update starting from the one before
+    subStrainOld_ = oldStrains_(ALL, ip, ielem);
+    subStress_ = oldStresses_(ALL, ip, ielem);
+
+    for (idx_t k = 1; k <= subCount; k++)
     {
-      if (verbosity_ > 1)
-        jem::System::debug(myName_) << "        elastic calculation\n";
-      break;
+      subPlast_ = plastStrain_;
+      if (k == subCount)
+        subStrain_ = strain;
+      else
+        subStrain_ = subStrainOld_ + (strain - subStrainOld_) * (double(k) / double(subCount));
+
+      double subFlow = 0.;
+      returnMap_(stress, subStrain_, ielem, ip, subFlow, evalYield_(stress, subStrain_, ielem, ip));
+      deltaFlow += subFlow;
+
+      if (jem::numeric::abs(subFlow) > jem::Float::EPSILON)
+        dissipation += dotProduct((subStress_ + stress) / 2., plastStrain_ - subPlast_);
+      subStress_ = stress;
     }
-
-    yieldArgs_[jem::SliceTo(dofCount_)] = stress;
-    yieldArgs_[jem::SliceFromTo(dofCount_, argCount_)] = hardStress_;
-
-    yieldValue = getYield_(yieldArgs_);
-
-    if (verbosity_ > 2)
-      jem::System::debug(myName_) << "        iter = " << liter << ", f = " << yieldValue << "\n";
-    JEM_PRECHECK2(liter < maxIter_, "Too many iterations in plasticity loop");
-    if (yieldValue < precision_)
-    {
-      if (verbosity_ > 1)
-        jem::System::debug(myName_) << "        converged after " << liter << " iterations\n";
-      break;
-    }
-    // SUBHEADER2("Step 3", liter)
-
-    getYieldGrad_(yieldGrad_, yieldArgs_);
-
-    deltaDeltaFlow = yieldValue / (dotProduct(yieldGrad_[jem::SliceTo(dofCount_)], matmul(materialK_, yieldGrad_[jem::SliceTo(dofCount_)])) + dotProduct(yieldGrad_[jem::SliceFromTo(dofCount_, argCount_)], matmul(materialH_, yieldGrad_[jem::SliceFromTo(dofCount_, argCount_)])));
-
-    // SUBHEADER2("Step 4", liter)
-    plastStrain_ += deltaDeltaFlow * yieldGrad_[jem::SliceTo(dofCount_)];
-    hardParams_ += deltaDeltaFlow * yieldGrad_[jem::SliceFromTo(dofCount_, argCount_)];
-    deltaFlow += deltaDeltaFlow;
-
-    liter++;
   }
 
   currStrains_(ALL, ip, ielem) = strain;
   currPlastStrains_(ALL, ip, ielem) = plastStrain_;
   currHardParams_(ALL, ip, ielem) = hardParams_;
   currDeltaFlow_(ip, ielem) = deltaFlow;
+  currDissipation_(ip, ielem) = dissipation;
+}
+
+double ElastoPlasticRodMaterial::evalYield_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip)
+{
+  elasticStrain_ = strain - plastStrain_;
+  calcElasticStress_(stress, elasticStrain_, ielem, ip);
+
+  for (idx_t i = 0; i < dofCount_; i++)
+    yieldArgs_[i] = stress[i];
+  getHardVals(hardStress_, hardParams_);
+
+  return getYield_(yieldArgs_);
+}
+
+// Cutting plane iterations of Simo, Hughes (1998) Box 3.6 (Ortiz, Simo 1986) from plastStrain_ and hardParams_ to `strain`
+
+idx_t ElastoPlasticRodMaterial::returnMap_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, double &deltaFlow, double yieldValue, const idx_t fixedIter, const double linFraction)
+{
+  idx_t liter = 0;
+
+  while (true)
+  {
+    if (verbosity_ > 2)
+      jem::System::debug(myName_) << "        iter = " << liter << ", f = " << yieldValue << "\n";
+    if (liter == fixedIter)
+      break;
+    // not a precheck: AdaptiveStepModule catches this and repeats the load step with a smaller one
+    if (liter >= maxIter_)
+      throw jem::ArithmeticException(getContext(), "the plastic update did not converge in " + String(maxIter_) + " iterations");
+    if (yieldValue < yieldTol_ && fixedIter < 0)
+    {
+      if (verbosity_ > 1)
+        jem::System::debug(myName_) << "        converged after " << liter << " iterations\n";
+      break;
+    }
+
+    // step 3: increment of the plastic multiplier
+    getYieldGrad_(yieldGrad_, yieldArgs_);
+
+    // materialK_ as it is: edge elements are elastic (see getStress) and never get here
+    if (diagStiff_)
+      mulDiagStiff_(stiffGrad_, stressGrad_);
+    else
+      matmul(stiffGrad_, materialK_, stressGrad_);
+    matmul(hardStiffGrad_, materialH_, hardGrad_);
+
+    const double denom = dotProduct(stressGrad_, stiffGrad_) + dotProduct(hardGrad_, hardStiffGrad_);
+    const double deltaDeltaFlow = yieldValue / denom;
+    if (linFraction > 0.)
+      linearizeIteration_(deltaDeltaFlow, denom, linFraction);
+
+    // step 4: plastic strain and hardening parameters
+    plastStrain_ += deltaDeltaFlow * stressGrad_;
+    hardParams_ += deltaDeltaFlow * hardGrad_;
+    deltaFlow += deltaDeltaFlow;
+
+    liter++;
+    // step 2: stress and yield value of the new state
+    yieldValue = evalYield_(stress, strain, ielem, ip);
+  }
+
+  return liter;
+}
+
+// from the yield value of the elastic trial: n = ceil(trial / substepSize_)
+
+idx_t ElastoPlasticRodMaterial::countSubsteps_(const double trial) const
+{
+  if (substepSize_ <= 0.)
+    return 1;
+
+  if (trial < substepSize_)
+    return trial < yieldTol_ ? 0 : 1; // 0: elastic, the trial is the result
+
+  const double count = ceil(trial / substepSize_);
+
+  if (count > maxSubsteps_)
+  {
+    static bool warned = false; // warn only once
+    if (!warned)
+    {
+      WARN(myName_ << ": the strain increment needs " << count << " sub-increments, limited to " << maxSubsteps_ << " (maxSubsteps); the plastic update is less accurate there (reported once)");
+      warned = true;
+    }
+    return maxSubsteps_;
+  }
+  return static_cast<idx_t>(count);
+}
+
+void ElastoPlasticRodMaterial::getTangent(const Matrix &tangent, const idx_t &ielem, const idx_t &ip)
+{
+  if (tangentType_ == ELASTIC || !(currDeltaFlow_(ip, ielem) > 0.))
+    getMaterialStiff(tangent, ielem, ip);
+  else if (tangentType_ == RECURSIVE)
+    getRecursiveTangent_(tangent, ielem, ip);
+  else
+    getNumericalTangent_(tangent, ielem, ip);
+}
+
+void ElastoPlasticRodMaterial::repeatUpdate_(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool sameIters)
+{
+  plastStrain_ = oldPlastStrains_(ALL, ip, ielem);
+  hardParams_ = oldHardParams_(ALL, ip, ielem);
+  subStrainOld_ = oldStrains_(ALL, ip, ielem);
+
+  if (!sameIters)
+  {
+    subIters_.resize(countSubsteps_(evalYield_(stress, strain, ielem, ip)));
+    subIters_ = idx_t(-1); // until the precision is reached
+  }
+  const idx_t subCount = subIters_.size();
+
+  double deltaFlow = 0.; // not used
+  for (idx_t k = 1; k <= subCount; k++)
+  {
+    if (k == subCount)
+      subStrain_ = strain;
+    else
+      subStrain_ = subStrainOld_ + (strain - subStrainOld_) * (double(k) / double(subCount));
+
+    const double linFraction = tangentType_ == RECURSIVE ? double(k) / double(subCount) : 0.;
+    subIters_[k - 1] = returnMap_(stress, subStrain_, ielem, ip, deltaFlow, evalYield_(stress, subStrain_, ielem, ip), subIters_[k - 1], linFraction);
+  }
+}
+
+void ElastoPlasticRodMaterial::getRecursiveTangent_(const Matrix &tangent, const idx_t &ielem, const idx_t &ip)
+{
+  // the state at the start does not depend on the strain
+  dPlast_ = 0.;
+  dHard_ = 0.;
+  repeatUpdate_(tangStress_, currStrains_(ALL, ip, ielem), ielem, ip, false);
+
+  for (idx_t j = 0; j < dofCount_; j++)
+  {
+    dElastic_ = -1. * dPlast_[j];
+    dElastic_[j] += 1.;
+    matmul(tangent[j], materialK_, dElastic_);
+  }
+}
+
+// chain rule for the lines of an iteration, for one strain component after the other:
+//   elastic strain = strain - plastStrain_,  stress = K elastic strain,  hardening stress = -H hardParams_
+//   deltaFlow = f / D,  D = stressGrad_ K stressGrad_ + hardGrad_ H hardGrad_
+//   plastStrain_ += deltaFlow stressGrad_,  hardParams_ += deltaFlow hardGrad_
+
+void ElastoPlasticRodMaterial::linearizeIteration_(const double deltaFlow, const double denom, const double linFraction)
+{
+  const jem::SliceTo STRESS(dofCount_);
+  const jem::SliceFrom HARD(dofCount_);
+
+  // dD = denomGrad_ dGrad_
+  matmul(denomGrad_[STRESS], materialK_.transpose(), stressGrad_);
+  denomGrad_[STRESS] += stiffGrad_;
+  matmul(denomGrad_[HARD], materialH_.transpose(), hardGrad_);
+  denomGrad_[HARD] += hardStiffGrad_;
+
+  for (idx_t j = 0; j < dofCount_; j++)
+  {
+    dElastic_ = -1. * dPlast_[j];
+    dElastic_[j] += linFraction;
+    matmul(dArgs_[STRESS], materialK_, dElastic_);
+    getHardVals(dArgs_[HARD], dHard_[j]);
+    getSuperEllipseGradChange_(dGrad_, yieldGrad_, yieldArgs_, dArgs_);
+
+    // df = yieldGrad_ dArgs_
+    const double dDeltaFlow = (dotProduct(yieldGrad_, dArgs_) - deltaFlow * dotProduct(denomGrad_, dGrad_)) / denom;
+
+    dPlast_[j] += dDeltaFlow * stressGrad_ + deltaFlow * dGrad_[STRESS];
+    dHard_[j] += dDeltaFlow * hardGrad_ + deltaFlow * dGrad_[HARD];
+  }
+}
+
+void ElastoPlasticRodMaterial::getNumericalTangent_(const Matrix &tangent, const idx_t &ielem, const idx_t &ip)
+{
+  // stress and elastic energy (times 2) of the last stress update. The differences need its numbers of iterations: one more
+  // or less changes the stress by about the precision, much more than the small step does
+  repeatUpdate_(tangStress_, currStrains_(ALL, ip, ielem), ielem, ip, false);
+  const double energy = dotProduct(tangStress_, elasticStrain_);
+
+  for (idx_t j = 0; j < dofCount_; j++)
+  {
+    // half of the digits of the strain; if it is small, of the strain that alone would store the same elastic energy
+    const double step = sqrt(jem::Float::EPSILON) * jem::max(jem::numeric::abs(currStrains_(j, ip, ielem)), sqrt(energy / materialK_(j, j)));
+
+    pertStrain_ = currStrains_(ALL, ip, ielem);
+    pertStrain_[j] += step;
+    repeatUpdate_(tangent[j], pertStrain_, ielem, ip, true); // stress of the changed strain
+    tangent[j] = (tangent[j] - tangStress_) / step;
+  }
 }
 
 void ElastoPlasticRodMaterial::applyDeform()
 {
   Vector currElastStrain(currStrains_.size(0));
   Vector currStress(currStrains_.size(0));
-  Vector deltaPlastStrain(currStrains_.size(0));
-  Vector currHardParams(currHardParams_.size(0));
 
   for (idx_t ielem = 0; ielem < currStrains_.size(2); ielem++)
   {
     for (idx_t ip = 0; ip < currStrains_.size(1); ip++)
     {
       currElastStrain = currStrains_(ALL, ip, ielem) - currPlastStrains_(ALL, ip, ielem);
-      deltaPlastStrain = currPlastStrains_(ALL, ip, ielem) - oldPlastStrains_(ALL, ip, ielem);
-      currHardParams = currHardParams_(ALL, ip, ielem);
-      Super::getStress(currStress, currElastStrain);
+      calcElasticStress_(currStress, currElastStrain, ielem, ip);
 
-      energyHardPot_(ip, ielem) = 0.5 * dotProduct(currHardParams, matmul(materialH_, currHardParams));
       energyPot_(ip, ielem) = 0.5 * dotProduct(currElastStrain, currStress);
 
       WARN_ASSERT2(currDeltaFlow_(ip, ielem) >= 0., "Negative plastic multiplier");
-      if (jem::numeric::abs(currDeltaFlow_(ip, ielem)) > jem::Float::EPSILON)
-      {
-        energyDiss_(ip, ielem) += dotProduct((oldStresses_(ALL, ip, ielem) + currStress) / 2., deltaPlastStrain);
-      }
+      energyDiss_(ip, ielem) += currDissipation_(ip, ielem);
       oldStresses_(ALL, ip, ielem) = currStress;
     }
   }
@@ -437,6 +688,7 @@ void ElastoPlasticRodMaterial::applyDeform()
   oldStrains_ = currStrains_;
 
   currDeltaFlow_ = 0.;
+  currDissipation_ = 0.;
 }
 
 void ElastoPlasticRodMaterial::rejectDeform()
@@ -446,6 +698,7 @@ void ElastoPlasticRodMaterial::rejectDeform()
   currStrains_ = oldStrains_;
 
   currDeltaFlow_ = 0.;
+  currDissipation_ = 0.;
 }
 
 void ElastoPlasticRodMaterial::getTable(XTable &strain_table, const Vector &weights, const String &name, const IdxVector &items) const
@@ -502,11 +755,6 @@ double ElastoPlasticRodMaterial::getDissipatedEnergy(const idx_t &ielem, const i
 double ElastoPlasticRodMaterial::getPotentialEnergy(const idx_t &ielem, const idx_t &ip) const
 {
   return energyPot_(ip, ielem);
-}
-
-double ElastoPlasticRodMaterial::getHardeningPotential(const idx_t &ielem, const idx_t &ip) const
-{
-  return energyHardPot_(ip, ielem);
 }
 
 Ref<Material> ElastoPlasticRodMaterial::makeNew

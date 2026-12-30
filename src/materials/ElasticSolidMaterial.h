@@ -37,13 +37,9 @@ class ElasticSolidMaterial : public SolidMaterial
   using Material::getMaterialStiff;
   using Material::getStress;
 
-  virtual void getStress(const Vector &stress, const Vector &strain) override;
-
-  virtual void getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic = true) override;
+  virtual void getStress(const Vector &stress, const Vector &strain, const idx_t &ielem, const idx_t &ip, const bool inelastic) override;
 
   virtual Matrix getMaterialStiff() const override;
-
-  virtual void getMaterialStiff(const Matrix &stiff) const override;
 
   virtual void getMaterialStiff(const Matrix &stiff, const idx_t &ielem, const idx_t &ip) const override;
 

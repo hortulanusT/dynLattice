@@ -117,15 +117,6 @@ void Line3D::getShapeGradients(const Matrix &g,
                                const Vector &w,
                                const Matrix &c) const
 {
-  if (gradMemoValid_ && gradMemoCoords_.size(0) == c.size(0) &&
-      gradMemoCoords_.size(1) == c.size(1) &&
-      jem::testall(gradMemoCoords_ == c))
-  {
-    g = gradMemoGrads_;
-    w = gradMemoWeights_;
-    return;
-  }
-
   Matrix c1(localRank(), nodeCount());
   c1(0, 0) = 0.;
   for (idx_t iNode = 1; iNode < nodeCount(); iNode++) // LATER get something more elaborate that also includes real shapes for higher order elements
@@ -135,14 +126,6 @@ void Line3D::getShapeGradients(const Matrix &g,
   intLine_->getShapeGradients(g1, w, c1);
 
   g = g1(0, ALL, ALL);
-
-  gradMemoCoords_.resize(c.shape());
-  gradMemoCoords_ = c;
-  gradMemoGrads_.resize(g.shape());
-  gradMemoGrads_ = g;
-  gradMemoWeights_.resize(w.size());
-  gradMemoWeights_ = w;
-  gradMemoValid_ = true;
 }
 
 void Line3D::getRotationsAndGradients(const Cubix &Ri,
@@ -259,6 +242,14 @@ void Line3D::getGeneralisedShapeFunctions(const Quadix &genShapes,
       mul3(genShapesP[ip][iNode], work, refRotation_.transpose());
     }
   }
+}
+
+double Line3D::getTwist() const
+{
+  double twist = norm2(relRotIJ_);
+  for (idx_t iNode = 0; iNode < nodeCount(); iNode++)
+    twist = jem::max(twist, norm2(nodeLocalRotVecs_[iNode]));
+  return twist;
 }
 
 //------------------------------------------------------

@@ -21,7 +21,7 @@ HyperelasticSolidMaterial::~HyperelasticSolidMaterial()
 {
 }
 
-void HyperelasticSolidMaterial::getStress(const Vector &, const Vector &)
+void HyperelasticSolidMaterial::getStress(const Vector &, const Vector &, const idx_t &, const idx_t &, const bool)
 {
   throw jem::IllegalOperationException(
       getContext(), "this material is driven by the deformation gradient, strain vectors are not supported");
@@ -33,6 +33,12 @@ void HyperelasticSolidMaterial::getStress(const Matrix &stress, const Matrix &F,
 }
 
 Matrix HyperelasticSolidMaterial::getMaterialStiff() const
+{
+  throw jem::IllegalOperationException(
+      getContext(), "the tangent of this material depends on the deformation gradient");
+}
+
+void HyperelasticSolidMaterial::getMaterialStiff(const Matrix &, const idx_t &, const idx_t &) const
 {
   throw jem::IllegalOperationException(
       getContext(), "the tangent of this material depends on the deformation gradient");

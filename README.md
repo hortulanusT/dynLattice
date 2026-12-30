@@ -3,7 +3,7 @@
 [![JOSS status](https://joss.theoj.org/papers/5061ee2b9ca05710f511f2b61c4933e4/status.svg)](https://joss.theoj.org/papers/5061ee2b9ca05710f511f2b61c4933e4)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20474969.svg)](https://doi.org/10.5281/zenodo.20474969)
-[![Docs: 1.13](https://img.shields.io/badge/Docs-1.13-00a6d6)](https://hortulanust.github.io/dynLattice/)
+[![Docs: 1.14](https://img.shields.io/badge/Docs-1.14-00a6d6)](https://hortulanust.github.io/dynLattice/)
 
 dynLattice is a finite element environment for dynamic simulation of beam networks and lattice metamaterials. It implements geometrically exact beam elements based on the [Simo & Vu-Quoc (1986)](https://doi.org/10.1016/0045-7825(86)90079-4) formulation, with the objective interpolation of rotations of [Crisfield & Jelenić (1999)](https://doi.org/10.1098/rspa.1999.0352) and the strain-invariant element of [Jelenić & Crisfield (1999)](https://doi.org/10.1016/S0045-7825(98)00249-7). It supports inelastic materials, explicit time marching, and contact mechanics.
 
@@ -11,8 +11,8 @@ dynLattice is a finite element environment for dynamic simulation of beam networ
 
 - **Geometrically exact beam elements** with support for large deformations
 - **Inelastic material models** for rod elements including elastoplastic behavior
-- **Explicit time integration** for dynamic simulations
-- **Contact mechanics** between beam elements
+- **Explicit time integration** for dynamic simulations, with an automatic time step
+- **Contact mechanics** between beam elements and with rigid plates and bodies
 - **GMSH integration** for mesh generation
 - **Containerized environment** with Apptainer for reproducible simulations
 - **Comprehensive test suite** with validation benchmarks
@@ -22,7 +22,7 @@ dynLattice is a finite element environment for dynamic simulation of beam networ
 [![Article: Mech. Mater.](https://img.shields.io/badge/Article-Mech.%20Mater.%20(2024)-orange?logo=DOI)](https://doi.org/10.1016/j.mechmat.2024.104952)
 [![Article: Comput. Mech.](https://img.shields.io/badge/Article-Comput.%20Mech.%20(2025)-orange?logo=DOI)](https://doi.org/10.1007/s00466-024-02572-3)
 [![Article: Int. J. Impact Eng.](https://img.shields.io/badge/Article-Int.%20J.%20Impact%20Eng.%20(2025)-orange?logo=DOI)](https://doi.org/10.1016/j.ijimpeng.2025.105402)
-[![Preprint: Mater. Today Adv.](https://img.shields.io/badge/Article-Mater.%20Today%20Adv.%20(2025)-orange?logo=DOI)](https://doi.org/10.1016/j.mtadv.2025.100656)
+[![Article: Mater. Today Adv.](https://img.shields.io/badge/Article-Mater.%20Today%20Adv.%20(2025)-orange?logo=DOI)](https://doi.org/10.1016/j.mtadv.2025.100656)
 <!-- Other Publications -->
 [![Dissertation: TU Delft](https://img.shields.io/badge/Dissertation-TU%20Delft%20(2025)-00a6d6?logo=DOI)](https://doi.org/10.4233/uuid:9d0b230e-1008-46a2-a193-b9dd3f8c472f)
 
@@ -86,6 +86,7 @@ The documentation is also available as [GitHub Pages](https://hortulanust.github
 ├── CODE_OF_CONDUCT.md    ← code of conduct
 ├── README.md             ← this file
 ├── CONTRIBUTING.md       ← contribution guidelines
+├── AGENTS.md             ← rules for contributors and coding agents
 ├── codemeta.json         ← software metadata
 ├── Makefile              ← makefile for building the code and documentation
 ├── jive.def              ← Apptainer definition file for building the container
@@ -99,6 +100,7 @@ The documentation is also available as [GitHub Pages](https://hortulanust.github
 │   ├── doxygen.conf      ← Doxygen configuration for API documentation
 │   ├── install.md        ← Installation instructions
 │   ├── main.md           ← Main documentation content
+│   ├── physics.md        ← Notes on physics and numerics for developers
 │   ├── usage.md          ← Usage instructions
 │   ├── usage_details1.md ← Input properties explained for example 1
 │   ├── usage_details2.md ← Input properties explained for example 2
@@ -120,13 +122,14 @@ The documentation is also available as [GitHub Pages](https://hortulanust.github
     ├── Benchmarks.md     ← Overview of all benchmarks
     ├── BeamBenchmarks.md ← Beam element benchmarks
     ├── ContactBenchmarks.md ← Contact mechanics benchmarks
+    ├── IntegratorBenchmarks.md ← Time integrator benchmarks
     ├── PlasticBenchmarks.md ← Plasticity benchmarks
     ├── TransientBenchmarks.md ← Transient analysis benchmarks
     ├── beam/             ← Beam test cases
     ├── contact/          ← Contact test cases
+    ├── integrator/       ← Time integrator test cases
     ├── plastic/          ← Plasticity test cases
     ├── transient/        ← Transient analysis test cases
-    ├── docs/             ← Examples used in the documentation
     └── *.png             ← Result images from benchmark tests (ignored by git)
 ```
 
@@ -139,6 +142,8 @@ We welcome contributions to dynLattice! Please see [CONTRIBUTING.md](CONTRIBUTIN
 - Submitting pull requests
 - Running tests
 
+Since v1.13, parts of the code, tests and documentation have been written with coding agents (Claude Code/GLM 5.3). The maintainer takes decisions on physics and numerics and reviews all changes. The AI usage disclosure in `paper/` refers to v1.12.
+
 ## Examples and Validation
 
 The `tests/` directory contains numerous validation cases and benchmarks:
@@ -147,8 +152,9 @@ The `tests/` directory contains numerous validation cases and benchmarks:
 - **Contact Benchmarks**: Contact mechanics validation
 - **Plasticity Benchmarks**: Material nonlinearity validation  
 - **Transient Benchmarks**: Dynamic analysis validation
+- **Integrator Benchmarks**: Time integrators against exact and published solutions
 
-Each benchmark includes input files (`.pro`, `.geo`), reference results, and a post-processing script that asserts numerical agreement.
+Each benchmark includes input files (`.pro`, `.geo`) and a script that checks the results against reference data, an exact solution or a conserved quantity.
 
 ## License
 

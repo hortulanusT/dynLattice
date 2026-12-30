@@ -22,6 +22,8 @@
 #include <jem/base/Float.h>
 #include <jem/numeric/Quaternion.h>
 #include <jem/numeric/algebra.h>
+#include <jem/numeric/algebra/Cholesky.h>
+#include <jem/numeric/algebra/EigenUtils.h>
 #include <jem/numeric/algebra/matmul.h>
 #include <jem/util/Event.h>
 #include <jem/util/Properties.h>
@@ -54,7 +56,6 @@
 
 #include "misc/Line3D.h"
 #include "utils/helpers.h"
-#include "utils/testing.h"
 
 using jem::Slice;
 using jem::SliceFrom;
@@ -107,7 +108,6 @@ using jive_helpers::vec2mat;
 /// - Geometrically exact rod kinematics with 6 DOF per node
 /// - Large deformation and rotation capabilities
 /// - Material integration with plasticity support
-/// - Hinge connection modeling
 /// - Gyroscopic effects for dynamic analysis
 /// - Initial strain and rotation specification
 /// - Energy calculation (potential and dissipated)
@@ -116,6 +116,9 @@ using jive_helpers::vec2mat;
 /// Structure: Line3D interpolates; this class holds the rod theory (strains, Xi, Pi, tangent) and the assembly; the
 /// rod materials hold the constitutive law. Notation of SVQ (N_K, Xi, Pi = diag(Lambda, Lambda), c = Pi C Pi^T,
 /// r = (n, m)); Lambda_r, psi_K, It_K and the abbreviations SVQ, CJ, JC as in Line3D.
+///
+/// The functions pass data on through work arrays of the class, so their order matters: updNodeRotations_ before
+/// getDisplacements_, and getStrains_ (or getStresses_) of an element before its getStrainRates_ and its assembly.
 ///
 /// Kinematics: nodal rotation dofs are a rotation vector theta, Lambda = exp(theta) Lambda_N (Lambda_N: initial frame,
 /// material axis 3 along the rod); strains Gamma = Lambda^T phi' - Gamma_0, K = unskew(Lambda^T Lambda') - K_0
@@ -143,14 +146,15 @@ class SpecialCosseratRodModel : public Model
   static const char *MATERIAL_Y_DIR;    ///< Material y-direction property
   static const char *GIVEN_NODES;       ///< Given direction nodes property
   static const char *GIVEN_DIRS;        ///< Given directions property
-  static const char *LUMPED_MASS;       ///< Lumped mass property
-  static const char *HINGES;            ///< Hinges property
+  static const char *HINGES;            ///< Hinges property (not implemented)
   /// @}
 
   /// @name DOF constants
   /// @{
   static const idx_t TRANS_DOF_COUNT; ///< Number of translational DOFs
   static const idx_t ROT_DOF_COUNT;   ///< Number of rotational DOFs
+  static const double TWIST_LIMIT;    ///< Warn above this rotation between the nodes of an element [degrees]
+  static const double Y_DIR_TOLERANCE; ///< Allowed error of material_ey: of its length, and of the right angle to the rod (about 1 degree)
   static const Slice TRANS_PART;      ///< Translational DOF slice
   static const Slice ROT_PART;        ///< Rotational DOF slice
   /// @}
@@ -205,9 +209,11 @@ class SpecialCosseratRodModel : public Model
   /// @param[in,out] fint  Internal force vector
   /// @param[in] disp  Current DOF values
   /// @param[in] loadCase  Load case identifier
+  /// @param[in] velo  Current DOF velocities, for the damping (empty: none)
   void assemble_(const Vector &fint,
                  const Vector &disp,
-                 const String &loadCase = "") const;
+                 const String &loadCase,
+                 const Vector &velo) const;
 
   /// @brief Construct gyroscopic forces (omega x Theta*omega)
   /// @param[in,out] fint  Gyroscopic force vector
@@ -220,20 +226,60 @@ class SpecialCosseratRodModel : public Model
   /// @brief Assemble mass matrix
   /// @param[in,out] mbld  Mass matrix builder
   /// @param[in] disp  Current DOF values
+  /// @param[in] lumped  Translational mass lumped (row sum of the consistent mass, block diagonal matrix)
   void assembleM_(MatrixBuilder &mbld,
-                  Vector &disp) const;
+                  Vector &disp,
+                  bool lumped) const;
 
-  /// @brief Fill table with strain values per element
-  /// @param[out] strain_table  Output strain table
-  /// @param[in,out] weights  Table weights
-  /// @param[in] disp  Current displacements
-  /// @param[in] mat_vals  flag for the material frame of reference
-  /// @note If mat_vals is true, the strain values are in the material frame of
-  /// reference, otherwise in the spatial frame of reference
-  void getStrainTable_(XTable &strain_table,
-                       const Vector &weights,
-                       const Vector &disp,
-                       const bool mat_vals = false);
+  /// @brief Mass of one element, used by assembleM_ and getEigenFrequencySquared_
+  /// @param[out] elemMass  Blocks of the node pairs, elemMass[jnode][inode], 6 x 6
+  /// @param[in] nodeLambda  Node rotations
+  /// @param[in] ie  Element index
+  /// @param[in] lumped  Translational mass lumped, blocks of different nodes are zero
+  void getElemMass_(const Quadix &elemMass,
+                    const Cubix &nodeLambda,
+                    const idx_t ie,
+                    const bool lumped) const;
+
+  /// @brief Highest element frequency of this rod, an upper bound for that of the assembled rod
+  /// @details Undeformed geometry, elastic section stiffness. (Flanagan, Belytschko 1984, J. Appl. Mech. 51)
+  /// With curved 3D reference frames the element tangent is not symmetric; the bound uses its symmetric form
+  /// (Xi C Xi^T), which can lie about 1 % below the spectral radius of the tangent (helix, 45 degrees per element).
+  /// Damping of the material raises it, so that 2 / omega is still the critical LeapFrog step (getDampedFactor).
+  /// @param[in] lumped  Translational mass lumped
+  /// @return Frequency [rad/s], infinite if an element has no mass
+  double getMaxFrequency_(const bool lumped) const;
+
+  /// @brief Check for getClosedFrequencySquared_: 2 nodes, 1 integration point, diagonal stiffness, nodal frames and director 3 along the element
+  /// @param[in] materialC  Section stiffness of the element
+  /// @param[in] ie  Element index
+  bool hasClosedFrequency_(const Matrix &materialC,
+                           const idx_t ie) const;
+
+  /// @brief Squared highest element frequency in closed form (shear-rotation, axial, bending or torsion mode)
+  /// @param[in] materialC  Section stiffness of the element
+  /// @param[in] ie  Element index
+  /// @param[in] lumped  Translational mass lumped
+  double getClosedFrequencySquared_(const Matrix &materialC,
+                                    const idx_t ie,
+                                    const bool lumped) const;
+
+  /// @brief Squared highest element frequency from the eigenvalue problem of the element
+  /// @param[in] materialC  Section stiffness of the element
+  /// @param[in] ie  Element index
+  /// @param[in] lumped  Translational mass lumped
+  double getEigenFrequencySquared_(const Matrix &materialC,
+                                   const idx_t ie,
+                                   const bool lumped) const;
+
+  /// @brief Add one column per dof to an output table, named by a prefix and the last letter of the dof
+  /// @param[in,out] table  Output table
+  /// @param[in] transPrefix  Prefix for the translational dofs
+  /// @param[in] rotPrefix  Prefix for the rotational dofs
+  /// @return Column indices
+  IdxVector addDofColumns_(XTable &table,
+                           const String &transPrefix,
+                           const String &rotPrefix) const;
 
   /// @brief Fill table with material/plastic strain values per element
   /// @param[out] mat_table  Output material table
@@ -241,19 +287,25 @@ class SpecialCosseratRodModel : public Model
   /// @param[in] name  Table name
   void getMaterialTable_(XTable &mat_table,
                          const Vector &weights,
-                         const String &name);
+                         const String &name) const;
 
-  /// @brief Fill table with stress values per element
-  /// @param[out] stress_table  Output stress table
+  /// @brief Fill table with strain or stress values per element
+  /// @param[out] table  Output table
   /// @param[in,out] weights  Table weights
   /// @param[in] disp  Current displacements
-  /// @param[in] mat_vals  flag for the material frame of reference
-  /// @note If mat_vals is true, the strain values are in the material frame of
-  /// reference, otherwise in the spatial frame of reference
-  void getStressTable_(XTable &stress_table,
-                       const Vector &weights,
-                       const Vector &disp,
-                       const bool mat_vals = false);
+  /// @param[in] name  strain or stress (spatial frame of reference), mat_strain or mat_stress (material frame)
+  void getElemTable_(XTable &table,
+                     const Vector &weights,
+                     const Vector &disp,
+                     const String &name) const;
+
+  /// @brief Fill table with the energies of the last committed state, distributed to the nodes
+  /// @param[out] energy_table  Output energy table
+  /// @param[in,out] table_weights  Table weights
+  /// @param[in] name  dissipatedEnergy, strainEnergy, or potentialEnergy (to which the contact models add their part)
+  void getEnergyTable_(XTable &energy_table,
+                       const Vector &table_weights,
+                       const String &name) const;
 
   /// @brief Initialize rotation of elements
   void initRotation_();
@@ -271,6 +323,10 @@ class SpecialCosseratRodModel : public Model
   /// computed once here and not again in every force evaluation. Also creates
   /// the work arrays (see the note in utils/helpers.h).
   void initShape_();
+
+  /// @brief Store the constant part of the element masses (reference geometry and material)
+  /// @details The material mass and inertia must not change after this call.
+  void initMass_();
 
   /// @brief Initialize initial strain of elements
   void initStrain_();
@@ -329,6 +385,12 @@ class SpecialCosseratRodModel : public Model
                    const idx_t ie,
                    const bool spatial = true) const;
 
+  /// @brief Get the rates of the material strains in the integration points of an element, after getStrains_
+  /// @param[out] rates  Strain rates, strain component by integration point
+  /// @param[in] velo  DOF velocities
+  /// @param[in] ie  Element index
+  void getStrainRates_(const Matrix &rates, const Vector &velo, const idx_t ie) const;
+
   /// @brief Get the stresses in the integration points of an element
   /// @param[out] stresses  Stress components at integration points, stress component by integration point
   /// @param[out] w  Integration point weights
@@ -338,6 +400,7 @@ class SpecialCosseratRodModel : public Model
   /// @param[in] ie  Element index
   /// @param[in] spatial  use inertial frame of reference (true) or spatial frame of reference (false)
   /// @param[in] loadCase  Load case identifier
+  /// @param[in] velo  DOF velocities; if given, the stresses include the viscous stress of the material
   void getStresses_(const Matrix &stresses,
                     const Vector &w,
                     const Matrix &nodePhi_0,
@@ -345,7 +408,11 @@ class SpecialCosseratRodModel : public Model
                     const Cubix &nodeLambda,
                     const idx_t ie,
                     const bool spatial = true,
-                    const String &loadCase = "") const;
+                    const String &loadCase = "",
+                    const Vector &velo = Vector()) const;
+
+  /// @brief Store the rod-local node indices of the elements
+  void initElemNodes_();
 
   /// @brief Rebuild the cached dof indices of the nodes of this rod
   void updNodeDofs_() const;
@@ -353,46 +420,44 @@ class SpecialCosseratRodModel : public Model
   /// @brief Mark the cached dof indices as outdated (DofSpace changed)
   void invalidateNodeDofs_();
 
-  /// @brief Format the displacements nicely
+  /// @brief Rotations of all nodes of this rod, to be called before getDisplacements_
+  /// @param[in] disp  Displacement vector
+  void updNodeRotations_(const Vector &disp) const;
+
+  /// @brief Gather the node positions, displacements and rotations of one element
+  /// @details The rotations come from nodeLambda_, so updNodeRotations_ must have run with the same disp
   /// @param[out] nodePhi_0  Node positions, 3 x nodeCount
   /// @param[out] nodeU  Node displacements, 3 x nodeCount
   /// @param[out] nodeLambda  Node rotations, 3 x 3 x nodeCount
   /// @param[in] disp  Displacement vector
-  /// @param[in] inodes  Node indices
-  void getDisplacments_(const Matrix &nodePhi_0,
-                        const Matrix &nodeU,
-                        const Cubix &nodeLambda,
-                        const Vector &disp,
-                        const IdxVector &inodes) const;
+  /// @param[in] inodes  Rod-local node indices
+  void getDisplacements_(const Matrix &nodePhi_0,
+                         const Matrix &nodeU,
+                         const Cubix &nodeLambda,
+                         const Vector &disp,
+                         const IdxVector &inodes) const;
+
+  /// @brief The step is accepted: the material stores its state, the energies of the rod are added to the global ones
+  /// @param[in] globdat  Global data container
+  void commit_(const Properties &globdat);
+
+  /// @brief Warn once if the nodes of an element are twisted by more than TWIST_LIMIT against each other
+  /// @param[in] globdat  Global data container
+  void checkTwist_(const Properties &globdat);
 
   /// @brief Calculate the potential and dissipated energy of the rod in a single pass
+  /// @details The energies are read from the material, which stored them in applyDeform()
   /// @param[out] E_pot  Potential energy value (output)
   /// @param[out] E_diss  Dissipated energy value (output)
-  /// @param[in] disp  Displacement vector (unused: the energies are read from the material, which stored them in applyDeform())
+  /// @param[out] viscPower  Power lost in the damping (output)
   void getEnergies_(double &E_pot,
                     double &E_diss,
-                    const Vector &disp) const;
-
-  /// @brief Calculate potential energy and fill table
-  /// @param[out] energy_table  Output energy table
-  /// @param[in,out] table_weights  Table weights
-  /// @param[in] disp  Displacement vector
-  void getPotentialEnergy_(XTable &energy_table,
-                           const Vector &table_weights,
-                           const Vector &disp) const;
-
-  /// @brief Calculate dissipated energy and fill table
-  /// @param[out] energy_table  Output energy table
-  /// @param[in,out] table_weights  Table weights
-  /// @param[in] disp  Displacement vector
-  void getDissipatedEnergy_(XTable &energy_table,
-                            const Vector &table_weights,
-                            const Vector &disp) const;
+                    double &viscPower) const;
 
  private:
   Assignable<ElementGroup> rodElems_; ///< Rod element group
-  IdxVector rodNodes_;                ///< Global node index -> rod-local index (-1 if not on this rod)
   IdxVector rodNodeIdx_;              ///< Rod-local index -> global node index (rodElems_.getNodeIndices(), the topology is constant)
+  IdxMatrix elemNodes_;               ///< Rod-local indices of the nodes of every element, nodeCount x rod elements
   Assignable<ElementSet> allElems_;   ///< All elements
   Assignable<NodeSet> allNodes_;      ///< All nodes
 
@@ -400,23 +465,27 @@ class SpecialCosseratRodModel : public Model
   Ref<Line3D> shapeK_;     ///< Shape functions for stiffness
   Ref<Line3D> shapeM_;     ///< Shape functions for mass
   Ref<Material> material_; ///< Material model
-  Ref<Model> hinges_;      ///< Hinge model
 
   IdxVector transTypes_; ///< Translational DOF types
   IdxVector rotTypes_;   ///< Rotational DOF types
   IdxVector jtypes_;     ///< Joint DOF types
 
-  mutable IdxMatrix nodeDofs_;   ///< Cached dof indices (jtypes_ x rod nodes, column = rodNodes_[global node])
+  mutable IdxMatrix nodeDofs_;   ///< Cached dof indices (jtypes_ x rod nodes)
   mutable bool nodeDofsValid_;   ///< False after the DofSpace changed
+  mutable Cubix nodeLambda_;     ///< Current node rotations (updNodeRotations_), 3 x 3 x rod nodes
 
-#ifndef NDEBUG
-  mutable bool energiesStored_ = false; ///< Debug only: true between applyDeform() and the next assemble_/cancel
-#endif
-
-  bool symOnly_;        ///< Symmetric tangent: material part w Xi c Xi^T only
+  bool symOnly_;        ///< Symmetric tangent: material part w Xi c Xi^T only, with the elastic c
   bool staticRun_;      ///< A tangent was requested: rotations are evaluated in the reduced chart
   Vector rotShift_;     ///< Static runs: total minus reduced rotation vector, per dof (SolverNames::ROT_SHIFT)
-  Vector thickFact_;    ///< Thickening factors
+
+  mutable Vector elemTwist_; ///< Largest rotation between the nodes of every element, of the last strain evaluation [rad]
+  Array<bool> isTwisted_;    ///< Elements that were above TWIST_LIMIT
+  idx_t twistedCount_ = 0;   ///< Their number
+  double twistTime_ = 0.;    ///< Time of the first one
+
+  double viscPower_ = 0.;  ///< Power lost in the damping at the last committed state
+  double viscEnergy_ = 0.; ///< Energy lost in the damping since the start
+
   Vector materialYDir_; ///< Material y-direction
 
   IdxVector givenNodes_; ///< Nodes with given directions
@@ -426,8 +495,12 @@ class SpecialCosseratRodModel : public Model
   Cubix matStrain0_; ///< Initial strain configuration
 
   // The reference geometry does not change during a run (as for matStrain0_)
+  Matrix nodeCoords_;  ///< Undeformed node positions, 3 x rod nodes
   Cubix elemGrads_;    ///< Reference shape gradients, shapeFuncCount x ipCount x rod elements
   Matrix elemWeights_; ///< Reference integration weights, ipCount x rod elements
+  Matrix massWeights_; ///< Reference integration weights of the mass, ipCount x rod elements
+  Matrix ipMass_;      ///< Translational mass per length, ipCount x rod elements
+  Cubix rotMass_;      ///< Rotational inertia of the nodes in the material frame, 3 x 3 x rod elements
 
   // Work arrays of getStrains_, getStresses_ and the assembly: created once in
   // initShape_ and overwritten in every call (see the note in utils/helpers.h).
@@ -441,4 +514,8 @@ class SpecialCosseratRodModel : public Model
   mutable Matrix strainWork_; ///< Material strains, dofCount x ipCount
   mutable Matrix skewPhiP_;   ///< [phi' x] in getXi_ and getXiTilde_, 3 x 3
   mutable MatmulChain<double, 2> matmul_; ///< Matrix products without allocations
+
+  // Work arrays of getElemMass_
+  mutable Matrix massLambdaT_; ///< J Lambda^T, 3 x 3
+  mutable Matrix nodeRotMass_; ///< Lambda J Lambda^T, 3 x 3
 };

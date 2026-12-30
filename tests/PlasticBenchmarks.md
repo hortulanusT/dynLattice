@@ -19,7 +19,21 @@ Test 3 implements Example 5.4 from [Herrnböck, Kumar, Steinmann (2023)](https:/
 ![Test 3 Results](plastic3_result.png)
 
 ## Test 4
-Test 4 bends a short rod to +8 %, -8 % and +8 % outer fibre strain, with the section of test 3, and compares the moment over the whole cycle with the exact solution of the stress resultant model. It also checks the moment at first yield and that the work of the moment equals the stored energy plus the dissipation. The return mapping is first order in the load step, which is why the test uses 1000 steps per phase. The integral over the section of J2 fibres with linear hardening, a simplified form of the micro model behind the yield surface of [Herrnböck, Kumar, Steinmann (2021)](https://doi.org/10.1007/s00466-020-01957-4), is shown for comparison and not judged.
+Test 4 bends a short rod to +8 %, -8 % and +8 % outer fibre strain, with the section of test 3, and compares the moment over the whole cycle with the exact solution of the stress resultant model. It also checks the moment at first yield and that the work of the moment equals the stored energy plus the dissipation. It uses small load steps (1000 per phase). The integral over the section of J2 fibres with linear hardening, a simplified form of the micro model behind the yield surface of [Herrnböck, Kumar, Steinmann (2021)](https://doi.org/10.1007/s00466-020-01957-4), is shown for comparison and not judged.
 
 ![Test 4 Results](plastic4_result.png)
 
+## Test 5
+Test 5 repeats test 4 with 40 times larger load steps (25 instead of 1000 per phase, 0.85 yield curvatures per step), against the same exact solution and energy balance. It checks the sub-increments of the plastic update (`substepYield = 0.02`, the default). The return mapping (convex cutting plane, [Simo, Hughes (1998)](https://doi.org/10.1007/b98904), Box 3.6) is only first order in the strain increment, so large increments are split into parts that each overshoot the yield surface only slightly. The result then hardly depends on the load step: at this step size the whole cycle is off by about 0.6 %, compared with about 11 % without sub-increments.
+
+![Test 5 Results](plastic5_result.png)
+
+## Test 6
+Test 6 loads a cantilever with the section of test 3 by an end moment of 1.3 times the yield moment, with adaptive load steps (`AdaptiveStep`). The first load step is 20 times the whole load. It does not converge, so the solver has to undo it and try again with smaller steps; if it did not undo it, the rod would end with whole turns too many. Afterwards the steps grow again. The moment is constant along the rod, so the exact solution of the stress resultant model is known, and the end rotation is compared with it after every accepted load step.
+
+![Test 6 Results](plastic6_result.png)
+
+## Test 7
+Test 7 loads the cantilever of test 6 by forces in all directions and a moment, so that it yields under combined bending, torsion, shear and tension. It checks that the global Newton-Raphson solver converges quadratically: in the last load step every residual is at most 10 times the square of the one before. The load step before is not judged: yielding begins there, and the set of yielding points changes between the iterations. This only holds if the material returns the exact derivative of its plastic update ([Starman et al. (2014)](https://doi.org/10.1016/j.cma.2013.12.012), see \ref physics); with the elastic stiffness the residual only falls by a nearly constant factor.
+
+![Test 7 Results](plastic7_result.png)

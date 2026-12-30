@@ -5,6 +5,8 @@
  */
 
 #include "models/LatticeModel.h"
+#include "materials/ElasticRodMaterial.h"
+#include "utils/SolverNames.h"
 #include "utils/testing.h"
 #include <jem/base/ClassTemplate.h>
 #include <jive/app/Names.h>
@@ -24,6 +26,10 @@ const char *LatticeModel::ROD_CONTACT_PROP = "contact";
 const char *LatticeModel::JOINT_CONTACT_PROP = "jointContact";
 const char *LatticeModel::ROD_LIST_PROP = "rodList";
 const char *LatticeModel::NAME_PREFIX = "prefix";
+const char *LatticeModel::TRANS_DOF_NAMES = "dofNamesTrans";
+const char *LatticeModel::ROT_DOF_NAMES = "dofNamesRot";
+const char *LatticeModel::MOMENTUM[3] = {"momentum_x", "momentum_y", "momentum_z"};
+const char *LatticeModel::ANGULAR_MOMENTUM[3] = {"angularMomentum_x", "angularMomentum_y", "angularMomentum_z"};
 
 //-----------------------------------------------------------------------
 //   constructor
@@ -81,6 +87,23 @@ LatticeModel::LatticeModel
   dummyConf.get(childConf, childName);
   myConf.set(CHILD_PROPS, childConf);
 
+  // dof names of the rods, for the momenta
+  childConf.find(transDofs_, TRANS_DOF_NAMES);
+  childConf.find(rotDofs_, ROT_DOF_NAMES);
+
+  // contact modulus of the rods, for contact models with penalty = "auto"
+  const Properties material = childConf.findProps("material");
+  double modulus = NAN;
+  double young;
+  double shear;
+  if (material.find(young, ElasticRodMaterial::YOUNGS_MODULUS) && material.find(shear, ElasticRodMaterial::SHEAR_MODULUS))
+  {
+    const double nu = young / (2. * shear) - 1.;
+    if (jem::numeric::abs(nu) < 1.)
+      modulus = young / (1. - nu * nu);
+  }
+  globdat.set(SolverNames::CONTACT_MODULUS, modulus);
+
   JEM_PRECHECK2(children_.size() > 0, jem::makeCString(String::format("No childrens with prefix '%s' found!", prefix)));
 
   // Get the rod contact model
@@ -132,9 +155,18 @@ bool LatticeModel::takeAction
   {
     Properties vars = Globdat::getVariables(globdat);
     vars.set("potentialEnergy", 0.);
+    vars.set("strainEnergy", 0.);
+    vars.set("contactEnergy", 0.);
     vars.set("dissipatedEnergy", 0.);
+    vars.set("viscousEnergy", 0.);
+    vars.set("contactDissipation", 0.);
     vars.set("kineticEnergy", 0.);
     vars.set("mass", 0.);
+    for (idx_t i = 0; i < 3; i++)
+    {
+      vars.set(MOMENTUM[i], 0.);
+      vars.set(ANGULAR_MOMENTUM[i], 0.);
+    }
   }
 
   if (action == Actions::GET_TABLE)
@@ -178,11 +210,35 @@ bool LatticeModel::takeAction
     Properties vars = Globdat::getVariables(globdat);
     double E_kin = 0.0;
     double m = 0.0;
+    Vector velo;
 
     vars.find(E_kin, "kineticEnergy");
     vars.find(m, "mass");
 
-    E_kin += getKineticEnergy(globdat);
+    // M v once, for the kinetic energy and the momenta
+    if (StateVector::find(velo, jive::model::STATE1, DofSpace::get(globdat, getContext()), globdat) && M_)
+    {
+      Vector massVelo(velo.size());
+      M_->matmul(massVelo, velo);
+      E_kin += getKineticEnergy_(velo, massVelo, globdat);
+
+      if (transDofs_.size() == 3 && rotDofs_.size() == 3)
+      {
+        Vector p(3);
+        Vector l(3);
+        double sum = 0.;
+        getMomenta_(p, l, massVelo, globdat);
+        for (idx_t i = 0; i < 3; i++)
+        {
+          sum = 0.;
+          vars.find(sum, MOMENTUM[i]);
+          vars.set(MOMENTUM[i], sum + p[i]);
+          sum = 0.;
+          vars.find(sum, ANGULAR_MOMENTUM[i]);
+          vars.set(ANGULAR_MOMENTUM[i], sum + l[i]);
+        }
+      }
+    }
     m += getMass(globdat);
 
     vars.set("kineticEnergy", E_kin);
@@ -220,33 +276,75 @@ void LatticeModel::getKineticEnergy(XTable &energy_table, const Vector &table_we
   }
 }
 
-double LatticeModel::getKineticEnergy(const Properties &globdat) const
+double LatticeModel::getKineticEnergy_(const Vector &velo, const Vector &massVelo, const Properties &globdat) const
 {
   Assignable<jive::fem::NodeSet> allNodes = jive::fem::NodeSet::get(globdat, getContext());
   Ref<jive::util::DofSpace> dofs = jive::util::DofSpace::get(globdat, getContext());
-  Vector velo, temp;
   IdxVector jtypes(dofs->typeCount());
   IdxVector idofs(dofs->typeCount());
   double E_kin = 0.0;
 
-  if (StateVector::find(velo, jive::model::STATE1, DofSpace::get(globdat, getContext()), globdat) && M_)
+  for (idx_t idof = 0; idof < dofs->typeCount(); idof++)
   {
-    temp.resize(velo.size());
-    M_->matmul(temp, velo);
+    jtypes[idof] = dofs->getTypeIndex(dofs->getTypeName(idof));
+  }
 
-    for (idx_t idof = 0; idof < dofs->typeCount(); idof++)
-    {
-      jtypes[idof] = dofs->getTypeIndex(dofs->getTypeName(idof));
-    }
-
-    for (idx_t iNode = 0; iNode < allNodes.size(); iNode++)
-    {
-      dofs->getDofsForItem(idofs, jtypes, iNode);
-      E_kin += 0.5 * dotProduct(velo[idofs], temp[idofs]);
-    }
+  for (idx_t iNode = 0; iNode < allNodes.size(); iNode++)
+  {
+    dofs->getDofsForItem(idofs, jtypes, iNode);
+    E_kin += 0.5 * dotProduct(velo[idofs], massVelo[idofs]);
   }
 
   return E_kin;
+}
+
+void LatticeModel::getMomenta_(const Vector &p, const Vector &l, const Vector &massVelo,
+                               const Properties &globdat) const
+{
+  Assignable<jive::fem::NodeSet> allNodes = jive::fem::NodeSet::get(globdat, getContext());
+  Ref<jive::util::DofSpace> dofs = jive::util::DofSpace::get(globdat, getContext());
+  const idx_t rank = allNodes.rank();
+  Vector disp;
+  Vector coords(rank);
+  Vector x(3);
+  Vector mv(3);
+  IdxVector itrans(3);
+  IdxVector irot(3);
+
+  StateVector::get(disp, dofs, globdat);
+
+  for (idx_t i = 0; i < 3; i++)
+  {
+    itrans[i] = dofs->getTypeIndex(transDofs_[i]);
+    irot[i] = dofs->getTypeIndex(rotDofs_[i]);
+  }
+
+  // p = sum (M v)_trans, l = sum x x (M v)_trans + (M v)_rot, x = X + u: the momenta of the assembled mass
+  // (consistent mass: exact, the shape functions interpolate x and v; lumped mass: point masses)
+  p = 0.;
+  l = 0.;
+  for (idx_t iNode = 0; iNode < allNodes.size(); iNode++)
+  {
+    if (dofs->findDofIndex(iNode, itrans[0]) < 0)
+      continue;
+
+    allNodes.getNodeCoords(coords, iNode);
+    x = 0.;
+    x[jem::SliceTo(rank)] = coords;
+    for (idx_t i = 0; i < 3; i++)
+    {
+      const idx_t idof = dofs->getDofIndex(iNode, itrans[i]);
+      x[i] += disp[idof];
+      mv[i] = massVelo[idof];
+    }
+
+    p += mv;
+    l[0] += x[1] * mv[2] - x[2] * mv[1];
+    l[1] += x[2] * mv[0] - x[0] * mv[2];
+    l[2] += x[0] * mv[1] - x[1] * mv[0];
+    for (idx_t i = 0; i < 3; i++)
+      l[i] += massVelo[dofs->getDofIndex(iNode, irot[i])];
+  }
 }
 
 void LatticeModel::getMass(XTable &mass_table, const Vector &table_weights, const Properties &globdat) const
@@ -265,9 +363,6 @@ void LatticeModel::getMass(XTable &mass_table, const Vector &table_weights, cons
 
     IdxVector iNodes(allNodes.size());
     IdxVector idofs(allNodes.size());
-
-    for (idx_t iNode = 0; iNode > allNodes.size(); iNode++)
-      iNodes[iNode] = iNode;
 
     dofs->getDofsForType(idofs, iNodes, jtype);
 
@@ -299,9 +394,6 @@ double LatticeModel::getMass(const Properties &globdat) const
 
     IdxVector iNodes(allNodes.size());
     IdxVector idofs(allNodes.size());
-
-    for (idx_t iNode = 0; iNode > allNodes.size(); iNode++)
-      iNodes[iNode] = iNode;
 
     dofs->getDofsForType(idofs, iNodes, jtype);
 

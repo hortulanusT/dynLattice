@@ -93,7 +93,6 @@ Module::Status TangentOutputModule::init(const Properties &conf,
   if (mode_ == "finDiff")
   {
     // setup Solver
-    // TEST_CONTEXT(myProps)
     if (!myProps.contains("solver"))
     {
       myProps.makeProps("solver").set(
@@ -181,14 +180,11 @@ void TangentOutputModule::readStrainStress_(const Vector &strains,
                                             const Vector &stresses,
                                             const Properties &globdat)
 {
-  // double size = 1;
   strains = 0.;
   stresses = 0.;
 
   groupUpdate_->run(globdat);
 
-  // for (String sizeMeas : sizes_)
-  //   size *= FuncUtils::evalExpr(sizeMeas, globdat);
   for (idx_t iComp = 0; iComp < rank_ * rank_; iComp++)
     strains[iComp] = FuncUtils::evalExpr(strains_[iComp], globdat);
   for (idx_t iComp = 0; iComp < rank_ * rank_; iComp++)
@@ -237,8 +233,6 @@ void TangentOutputModule::getStrainStress_(const Matrix &strains,
 
   readStrainStress_(strains0, stresses0, globdat);
   reportStrainStress_(strains0, stresses0);
-
-  // TEST_CONTEXT(strains0)
 
   for (idx_t iPBC = 0; iPBC < rank_ * rank_; iPBC++)
   {

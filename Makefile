@@ -1,7 +1,9 @@
 #######################################################################
 ##   Run this makefile with the maximum number of cores              ##
 #######################################################################
+ifeq ($(MAKELEVEL),0) # an inner make keeps the number of the outer one
 MAKEFLAGS := --jobs=$(shell nproc)
+endif
 
 #######################################################################
 ##   Name of the Programm																	           ##
@@ -46,11 +48,16 @@ MY_WARN_FLAGS += '-Wfloat-equal'
 endif
 
 MY_CXX_STD_FLAGS := '-std=c++17' $(MY_WARN_FLAGS)
+# write the headers of each source file next to its object (.d), to compile it again when one of them changes
+MY_CXX_STD_FLAGS += -MMD -MP
 #######################################################################
 ##   Include Jive package and create executable                      ##
 #######################################################################
 include $(JIVEDIR)/makefiles/packages/*.mk
 include $(JIVEDIR)/makefiles/prog.mk
+-include $(wildcard $(OBJDIR)*/*.d)
+# compile everything again when this file changes: flags, or objects of an older version without .d
+$(objects) $(objects-opt) $(objects-dbg): Makefile
 
 MKDIR_P	= mkdir -p --
 

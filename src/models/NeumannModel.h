@@ -29,7 +29,6 @@ using jem::String;
 using jem::System;
 using jem::io::Writer;
 using jem::util::Properties;
-using jive::IntVector;
 using jive::StringVector;
 using jive::Vector;
 using jive::fem::NodeGroup;
@@ -173,7 +172,6 @@ class NeumannModel : public Model
   Assignable<NodeSet> nodes_; ///< Node set
 
   idx_t ngroups_;   ///< Number of node groups
-  IntVector idofs_; ///< DOF indices
 
   double loadScale0_; ///< Previous load scale
   double loadScale_;  ///< Current load scale

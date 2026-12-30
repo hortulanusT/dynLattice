@@ -28,10 +28,24 @@ const char *MilneDeviceModule::TYPE_NAME = "MilneDevice";
 MilneDeviceModule::MilneDeviceModule(const String &name) : Super(name)
 {
   order_ = 1;
+  errorPower_ = 2;
 }
 
 MilneDeviceModule::~MilneDeviceModule()
 {
+}
+
+//-----------------------------------------------------------------------
+//   init
+//-----------------------------------------------------------------------
+
+Module::Status MilneDeviceModule::init(const Properties &conf, const Properties &props, const Properties &globdat)
+{
+  Status status = Super::init(conf, props, globdat);
+  // Euler predictor, backward Euler corrector: stable up to omega dt = 1
+  initStepCap_(conf, props, globdat, 1.);
+
+  return status;
 }
 
 //-----------------------------------------------------------------------
@@ -41,6 +55,8 @@ MilneDeviceModule::~MilneDeviceModule()
 void MilneDeviceModule::solve(const Properties &info, const Properties &globdat)
 
 {
+  warnAboveCrit_("Milne");
+
   const idx_t dofCount = dofs_->dofCount();
   idx_t step;
   double correction;
@@ -49,10 +65,8 @@ void MilneDeviceModule::solve(const Properties &info, const Properties &globdat)
   Vector a_pre(dofCount);
   Vector u_cur, v_cur;
   Vector a_cur(dofCount);
-  Vector u_old, v_old, a_old;
   Vector u_new(dofCount);
   Vector v_new(dofCount);
-  Vector a_new(dofCount);
   Vector dv(dofCount);
   Vector du(dofCount);
   Vector fres(dofCount);
@@ -67,8 +81,10 @@ void MilneDeviceModule::solve(const Properties &info, const Properties &globdat)
   // get the current vectors
   StateVector::get(u_cur, jive::model::STATE0, dofs_, globdat);
   StateVector::get(v_cur, jive::model::STATE1, dofs_, globdat);
-  fres = getForce(fint, fext, globdat);
+  fres = getStartForce_(fint, fext, globdat);
   getAcce(a_cur, cons_, fres, globdat);
+  if (!fintCacheValid_) // first step, or the step before was rejected
+    limitStep_(globdat);
   globdat.get(step, Globdat::TIME_STEP);
 
   /////////////////////////////////////////////////
@@ -87,8 +103,8 @@ void MilneDeviceModule::solve(const Properties &info, const Properties &globdat)
   StateVector::store(u_pre, jive::model::STATE0, dofs_, globdat);
   StateVector::store(v_pre, jive::model::STATE1, dofs_, globdat);
 
-  // predict accelerations
-  fres = updForce(fint, fext, globdat);
+  // predict accelerations, at the end of the step
+  fres = getForce(fint, fext, globdat);
   getAcce(a_pre, cons_, fres, globdat);
 
   /////////////////////////////////////////////////
@@ -111,32 +127,10 @@ void MilneDeviceModule::solve(const Properties &info, const Properties &globdat)
   ////////  step size adaption
   /////////////////////////////////////////////////
   correction = 0.;
-  correction += getQuality(u_pre, u_new);
+  correction += getQuality(u_pre, u_new, true);
   correction += getQuality(v_pre, v_new) * dtime_;
 
   info.set(SolverInfo::RESIDUAL, 0.5 * correction);
-}
-
-//-----------------------------------------------------------------------
-//   updForce
-//-----------------------------------------------------------------------
-Vector
-MilneDeviceModule::updForce(const Vector &fint,
-                            const Vector &fext,
-                            const Properties &globdat)
-{
-  Properties params;
-
-  // update the internal force vector for this configuration
-  fint = 0.0;
-
-  params.set(ActionParams::INT_VECTOR, fint);
-  if (mode_ == CONSISTENT)
-    params.set(ActionParams::MATRIX2, solver_->getMatrix());
-
-  model_->takeAction(Actions::GET_INT_VECTOR, params, globdat);
-
-  return Vector(fext - fint);
 }
 
 //-----------------------------------------------------------------------

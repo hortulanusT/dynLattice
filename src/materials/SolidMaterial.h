@@ -17,16 +17,16 @@ using jive::Ref;
 /// Laws defined by a stiffness matrix C (ElasticSolidMaterial, SaintVenantKirchhoffSolidMaterial)
 /// also use readStiffness_() and writeStiffness_().
 ///
-/// Properties: density (default 0); ipCount and elemCount (required, set by the model).
+/// Properties: density (default 0); ipCount and elemCount (required, usually set by the model).
 ///
 /// Use in a model:
 /// - `ipCount` is the largest number of integration points of any element. The energy of
 ///   the points an element does not have stays 0.
 /// - ElasticSolidMaterial takes the Voigt strain vector and returns the stress. The hyperelastic
 ///   materials take the deformation gradient F and return P and dP/dF. The other form throws.
-/// - getStress() with `ielem` and `ip` stores the energy density, applyDeform() commits it and
+/// - getStress() stores the energy density, applyDeform() commits it and
 ///   rejectDeform() restores the committed one.
-/// - The lumped mass of an element is getLumpedMass(volume): density times volume on the diagonal.
+/// - The lumped mass of an element is getLumpedMass(volume, ielem): density times volume on the diagonal.
 ///
 /// @see ElasticSolidMaterial, HyperelasticSolidMaterial
 class SolidMaterial : public Material
@@ -45,13 +45,17 @@ class SolidMaterial : public Material
 
   virtual void getConfig(const Properties &conf, const Properties &globdat) const override;
 
-  virtual Matrix getMaterialMass() const override;
-
   virtual void getMaterialMass(const Matrix &mass, const idx_t &ielem, const idx_t &ip) const override;
+
+  virtual Matrix getLumpedMass(const double volume, const idx_t &ielem) const override;
+
+  virtual void getTable(XTable &strain_table, const Vector &weights, const String &name, const IdxVector &items) const override;
 
   virtual void applyDeform() override;
 
   virtual void rejectDeform() override;
+
+  virtual double getDissipatedEnergy(const idx_t &ielem, const idx_t &ip) const override;
 
   virtual double getPotentialEnergy(const idx_t &ielem, const idx_t &ip) const override;
 
@@ -117,6 +121,13 @@ class SolidMaterial : public Material
   Matrix currEnergy_; ///< Energy density of the current iteration
 
  private:
+  /// @brief Read the integration points per element `ipCount` and the number of elements `elemCount`.
+  /// @param[in] myProps  Properties of the material
+  /// @param[out] ipCount  Integration points per element
+  /// @param[out] elemCount  Number of elements
+  /// @throws IllegalInputException if `ipCount` is not positive or `elemCount` is negative
+  void readCounts_(const Properties &myProps, idx_t &ipCount, idx_t &elemCount) const;
+
   /// @brief Read the stiffness from the entries `C_ij`, if `C_11` is given.
   /// @param[out] C  Stiffness matrix in the global frame (6x6)
   /// @param[in] myProps  Properties of the material

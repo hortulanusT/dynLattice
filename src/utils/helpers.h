@@ -14,8 +14,10 @@
 #include <jem/numeric/Quaternion.h>
 #include <jem/numeric/algebra.h>
 #include <jem/numeric/func/Function.h>
+#include <jem/util/Properties.h>
 
 #include <jive/Array.h>
+#include <jive/model/Model.h>
 #include <jive/util/Constraints.h>
 #include <jive/util/FuncUtils.h>
 
@@ -47,10 +49,7 @@ namespace jive_helpers
 typedef Array<double, 4> Quadix;
 typedef Array<IdxVector, 2> IdxVectorMatrix;
 
-const Vector e1 = {1., 0., 0.};
-const Vector e2 = {0., 1., 0.};
 const Vector e3 = {0., 0., 1.};
-const Vector vec0 = {0., 0., 0.};
 const double TINY = __DBL_EPSILON__ * 1e6;
 
 /// @brief gets the gradient of a multivariate function.
@@ -66,20 +65,6 @@ Vector funcGrad(const Ref<Function> func, const Vector &args);
 /// @param[in] args  point to evaluate at
 /// @returns results of the evaluation
 Vector evalFuncs(const FuncUtils::FuncArray funcs, const Vector &args);
-
-/// @brief gets the Hessian of a multivariate function.
-///
-/// @param[in] func  function of which to evaluate the Hessian
-/// @param[in] args  point to evaluate the Hessian
-/// @returns Hessian
-Matrix funcHessian(const Ref<Function> func, const Vector &args);
-
-/// @brief gets the gradients of an array of multivariate functions.
-///
-/// @param[in] funcs  array of functions of which to evaluate the gradient
-/// @param[in] args  point to evaluate the gradient
-/// @returns Matrix of the gradients
-Matrix gradFuncs(const FuncUtils::FuncArray funcs, const Vector &args);
 
 /// @brief generates an identity matrix of the given dimension.
 ///
@@ -212,19 +197,6 @@ void expTangentD(const Matrix &dT, const Vector &v, const Vector &w);
 /// @returns the trace of the given matrix
 double trace(const Matrix &mat);
 
-/// @brief calculates the factorial of an integer.
-///
-/// @param[in] n  Integer to calculate the factorial from
-/// @returns the calculated factorial
-idx_t factorial(const idx_t n);
-
-/// @brief calculate the binomial coefficient.
-///
-/// @param[in] n  Parameter n
-/// @param[in] k  Parameter k
-/// @returns binomial coefficient nCk
-idx_t binom(const idx_t n, const idx_t k);
-
 /// @brief calculates the 2-norm of a matrix.
 ///
 /// @param[in] mat  Matrix
@@ -267,4 +239,42 @@ void setDofValue(jive::util::Constraints &cons, const idx_t idof, const double r
 /// @param[in] jdof  master dof index
 /// @param[in] coeff  coefficient of the master dof
 void linkDofs(jive::util::Constraints &cons, const idx_t idof, const idx_t jdof, const double coeff);
+
+/// @brief read a contact penalty from the input: a number, or "auto" for a stiffness from Hertz theory
+///
+/// Two crossed rods of radius R: F = 4/3 E* sqrt(R) d^(3/2), 1/E* = (1 - nu1^2)/E1 + (1 - nu2^2)/E2 (Johnson 1985,
+/// Contact Mechanics). "auto" is the constant stiffness 0.75 E* R, that is F/d at an overlap d of about 0.3 R. All rods
+/// have the same material; a rigid partner drops out of E*, which makes the contact twice as stiff.
+/// @param[in] props  properties with the penalty
+/// @param[in] name  name of the penalty property
+/// @param[in] radius  contact radius of the rods
+/// @param[in] rigid  whether the rods touch something rigid instead of each other
+/// @param[in] globdat  global data container with SolverNames::CONTACT_MODULUS
+/// @returns penalty stiffness
+double getPenalty(const jem::util::Properties &props, const String &name, const double radius, const bool rigid,
+                  const jem::util::Properties &globdat);
+
+/// @brief factor on a frequency such that 2 / omega stays the critical LeapFrog step with damping
+///
+/// LeapFrog takes the damping force from the velocity at the middle of the step: the critical step is
+/// 2 / omega (sqrt(1 + xi^2) - xi) (Belytschko et al. 2014). For the other integrators this is on the safe side.
+/// @param[in] xi  fraction of critical damping at this frequency
+/// @returns sqrt(1 + xi^2) + xi
+double getDampedFactor(const double xi);
+
+/// @brief energy of a power over the current step (trapezoidal rule), to be called at COMMIT
+/// @param[in] oldPower  power at the start of the step
+/// @param[in] newPower  power at its end
+/// @param[in] globdat  global data container with the times
+double getStepEnergy(const double oldPower, const double newPower, const jem::util::Properties &globdat);
+
+/// @brief internal force of the current state, for output
+///
+/// An explicit integrator publishes the force of the committed state in globdat; without it the model evaluates the force.
+/// The caller sets the load case "output" before, so that this does not change the plastic state of the rods.
+/// @param[in] model  root of the model tree
+/// @param[in] dofCount  number of dofs
+/// @param[in] globdat  global data container
+/// @returns internal force of all dofs; do not change it, it can be the published one
+Vector getIntForce(const Ref<jive::model::Model> &model, const idx_t dofCount, const jem::util::Properties &globdat);
 }; // namespace jive_helpers

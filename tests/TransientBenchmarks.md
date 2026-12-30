@@ -18,3 +18,9 @@ Test 2 implements Example 1 from [Lang, Linn, Arnold (2011)](https://doi.org/10.
 Test 3 implements Example 5.2 from [Simo, Vu-Quoc (1988)](https://doi.org/10.1016/0045-7825(88)90073-4). This example shows the dynamic behavior of a right-angle cantilever beam subjected to out-of-plane loading at its elbow. The results obtained with the current implementation agree well with the results from literature.
 
 ![Test 3 results](transient3_result.png)
+
+## Test 4
+A plunger hits a re-entrant honeycomb through a strike face, crushes it to about half its height and bounces off, adapted from the experiments in [Gärtner et al. (2025)](https://doi.org/10.1016/j.ijimpeng.2025.105402). The setup is explained in the second example of the usage page. The run combines plasticity, contact between rods, rigid bodies and a spring support. No outer force does work on the system, so the sum of kinetic, elastic and dissipated energy must stay constant, and the momentum may only change by the impulse of the support. There is no comparison with the experiment, because cells and struts are twice as large.
+
+![Test 4 results A](transient4_resultA.png)
+![Test 4 results B](transient4_resultB.png)

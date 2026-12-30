@@ -10,7 +10,7 @@
  */
 
 #include "ParaViewModule.h"
-#include "utils/testing.h"
+#include "utils/helpers.h"
 
 //=======================================================================
 //   class ParaViewModule
@@ -304,10 +304,6 @@ void ParaViewModule::writePiece_
 
   nodeNums = -1;
 
-  // TEST_CONTEXT(groupNodes)
-  // TEST_CONTEXT(nodeNums)
-  // TEST_CONTEXT(groupElems)
-
   *file << "<Piece "
         << "NumberOfPoints=\"" << groupNodes.size() << "\" "
         << "NumberOfCells=\"" << group.size() << "\""
@@ -483,16 +479,8 @@ void ParaViewModule::writePiece_
     }
     else if (info.nodeData[iPtDatum] == "fint")
     {
-      Vector fint(dofs->dofCount());
+      const Vector fint = jive_helpers::getIntForce(model, dofs->dofCount(), globdat);
       Matrix fint_mat(groupNodes.size(), dofs->typeCount());
-      fint = 0.;
-
-      if (!globdat.find(fint, ActionParams::INT_VECTOR))
-      {
-        params.set(ActionParams::INT_VECTOR, fint);
-        model->takeAction(Actions::GET_INT_VECTOR, params, globdat);
-        params.erase(ActionParams::INT_VECTOR);
-      }
 
       for (idx_t ipoint = 0; ipoint < groupNodes.size(); ipoint++)
       {
@@ -507,25 +495,15 @@ void ParaViewModule::writePiece_
     else if (info.nodeData[iPtDatum] == "fres")
     {
       Vector fext(dofs->dofCount());
-      Vector fint(dofs->dofCount());
       Vector fres(dofs->dofCount());
       Matrix fres_mat(groupNodes.size(), dofs->typeCount());
       fext = 0.;
-      fint = 0.;
-      fres = 0.;
 
       params.set(ActionParams::EXT_VECTOR, fext);
       model->takeAction(Actions::GET_EXT_VECTOR, params, globdat);
       params.erase(ActionParams::EXT_VECTOR);
 
-      if (!globdat.find(fint, ActionParams::INT_VECTOR))
-      {
-        params.set(ActionParams::INT_VECTOR, fint);
-        model->takeAction(Actions::GET_INT_VECTOR, params, globdat);
-        params.erase(ActionParams::INT_VECTOR);
-      }
-
-      fres = fext - fint;
+      fres = fext - jive_helpers::getIntForce(model, dofs->dofCount(), globdat);
 
       for (idx_t ipoint = 0; ipoint < groupNodes.size(); ipoint++)
       {
@@ -584,12 +562,10 @@ void ParaViewModule::writePiece_
 
     Ref<XTable> datumTable =
         newInstance<SparseTable>(info.elemData[iElDatum], cellSet);
-    // TEST_CONTEXT(datumTable->rowCount())
     Vector weights(datumTable->rowCount());
     Properties params("actionParams");
 
     weights = 0.;
-    // REPORT(info.elemData[iElDatum])
 
     params.set(ActionParams::TABLE_NAME, info.elemData[iElDatum]);
     params.set(ActionParams::TABLE, datumTable);
@@ -656,18 +632,6 @@ void ParaViewModule::writeDataArray_
   data->findAllValues(mat);
   writeDataArray_(file, Matrix(mat.transpose()[rows]).transpose(), type,
                   name);
-}
-
-void ParaViewModule::writeDataArray_
-
-    (const Ref<PrintWriter> &file, const Vector &data, const String &type,
-     const String &name)
-{
-  Matrix mat(data.size(), 1);
-
-  mat(ALL, 0) = data;
-
-  writeDataArray_(file, mat, type, name);
 }
 
 //-----------------------------------------------------------------------
