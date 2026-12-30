@@ -14,7 +14,7 @@ export MPLBACKEND = Agg
 paraview = $(if $(PARAVIEW),,-p "Output.paraview.sampleWhen=false")
 beam_cases = 1 2 4 5 6 7
 transient_cases = 1 2 3 4
-plastic_cases = 1 2a 2b 3 4 5
+plastic_cases = 1 2a 2b 3 4 5 6 7
 contact_cases = 1 2 3a 3b 3c 3d 3e 3f 4a 4b
 integrator_cases = 1 2 3 4 5 6 7
 # folders of the short tests, and of one integrator test with all four integrators (first: it has the longest runs)

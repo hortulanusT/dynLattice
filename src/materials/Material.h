@@ -113,6 +113,13 @@ class Material : public NamedObject
   /// @param[in] ip  Integration point index
   virtual void getMaterialStiff(const Matrix &stiff, const idx_t &ielem, const idx_t &ip) const = 0;
 
+  /// @brief Derivative of the stress of the last getStress() by the strain, for the tangent stiffness of static runs
+  /// @details The default is the elastic stiffness.
+  /// @param[out] tangent  Tangent matrix, overwritten
+  /// @param[in] ielem  Element index
+  /// @param[in] ip  Integration point index
+  virtual inline void getTangent(const Matrix &tangent, const idx_t &ielem, const idx_t &ip);
+
   /// @brief Write the mass matrix per unit length of an integration point into an existing matrix
   /// @param[out] mass  Material mass matrix, overwritten
   /// @param[in] ielem  Element index
@@ -190,6 +197,12 @@ class Material : public NamedObject
   /// @brief Verbosity level for material output and debugging
   idx_t verbosity_;
 };
+
+/// @brief Default: elastic
+void Material::getTangent(const Matrix &tangent, const idx_t &ielem, const idx_t &ip)
+{
+  getMaterialStiff(tangent, ielem, ip);
+}
 
 /// @brief Default: lengths not needed
 void Material::setElemLengths(const Vector &)
