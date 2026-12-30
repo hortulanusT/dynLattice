@@ -88,7 +88,7 @@ references:
     year: 2024
     doi: "10.1016/j.mechmat.2024.104952"
   - type: article
-    title: "(In)efficacy of auxetic metamaterials for impact mitigation"
+    title: "(In)efficacy of architected auxetic materials for impact mitigation"
     authors:
       - given-names: "Til"
         family-names: "Gärtner"
@@ -125,7 +125,7 @@ references:
     journal: "Materials Today Advances"
     volume: 28
     year: 2025
-    doi: "10.1016/j.mtadv.2025.10065"
+    doi: "10.1016/j.mtadv.2025.100656"
   - type: thesis
     title: "Are Auxetics Better for Protection? On the Behaviour of Architected Metamaterials under High-Rate Loading Conditions"
     authors:
