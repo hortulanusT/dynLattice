@@ -3,7 +3,7 @@
 [![JOSS status](https://joss.theoj.org/papers/5061ee2b9ca05710f511f2b61c4933e4/status.svg)](https://joss.theoj.org/papers/5061ee2b9ca05710f511f2b61c4933e4)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20474969.svg)](https://doi.org/10.5281/zenodo.20474969)
-[![Docs: 1.13](https://img.shields.io/badge/Docs-1.13-00a6d6)](https://hortulanust.github.io/dynLattice/)
+[![Docs: 1.14](https://img.shields.io/badge/Docs-1.14-00a6d6)](https://hortulanust.github.io/dynLattice/)
 
 dynLattice is a finite element environment for dynamic simulation of beam networks and lattice metamaterials. It implements geometrically exact beam elements based on the [Simo & Vu-Quoc (1986)](https://doi.org/10.1016/0045-7825(86)90079-4) formulation, with the objective interpolation of rotations of [Crisfield & Jelenić (1999)](https://doi.org/10.1098/rspa.1999.0352) and the strain-invariant element of [Jelenić & Crisfield (1999)](https://doi.org/10.1016/S0045-7825(98)00249-7). It supports inelastic materials, explicit time marching, and contact mechanics.
 
@@ -11,8 +11,8 @@ dynLattice is a finite element environment for dynamic simulation of beam networ
 
 - **Geometrically exact beam elements** with support for large deformations
 - **Inelastic material models** for rod elements including elastoplastic behavior
-- **Explicit time integration** for dynamic simulations
-- **Contact mechanics** between beam elements and with rigid bodies
+- **Explicit time integration** for dynamic simulations, with an automatic time step
+- **Contact mechanics** between beam elements and with rigid plates and bodies
 - **GMSH integration** for mesh generation
 - **Containerized environment** with Apptainer for reproducible simulations
 - **Comprehensive test suite** with validation benchmarks
@@ -22,7 +22,7 @@ dynLattice is a finite element environment for dynamic simulation of beam networ
 [![Article: Mech. Mater.](https://img.shields.io/badge/Article-Mech.%20Mater.%20(2024)-orange?logo=DOI)](https://doi.org/10.1016/j.mechmat.2024.104952)
 [![Article: Comput. Mech.](https://img.shields.io/badge/Article-Comput.%20Mech.%20(2025)-orange?logo=DOI)](https://doi.org/10.1007/s00466-024-02572-3)
 [![Article: Int. J. Impact Eng.](https://img.shields.io/badge/Article-Int.%20J.%20Impact%20Eng.%20(2025)-orange?logo=DOI)](https://doi.org/10.1016/j.ijimpeng.2025.105402)
-[![Preprint: Mater. Today Adv.](https://img.shields.io/badge/Article-Mater.%20Today%20Adv.%20(2025)-orange?logo=DOI)](https://doi.org/10.1016/j.mtadv.2025.100656)
+[![Article: Mater. Today Adv.](https://img.shields.io/badge/Article-Mater.%20Today%20Adv.%20(2025)-orange?logo=DOI)](https://doi.org/10.1016/j.mtadv.2025.100656)
 <!-- Other Publications -->
 [![Dissertation: TU Delft](https://img.shields.io/badge/Dissertation-TU%20Delft%20(2025)-00a6d6?logo=DOI)](https://doi.org/10.4233/uuid:9d0b230e-1008-46a2-a193-b9dd3f8c472f)
 
