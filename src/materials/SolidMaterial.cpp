@@ -146,7 +146,8 @@ void SolidMaterial::getLame_(const Properties &myProps, double &mu, double &lamb
     mu = young / 2. / (nu + 1.);
   }
 
-  if (!(nu > -1.0 && nu < 0.5))
+  // the tolerance rejects incompressible constants, as in orthotropicStiffness_ (NaN fails the comparisons as well)
+  if (!(nu > -1.0 && 1. - 2. * nu > 1.e-12))
     throw IllegalInputException(
         getContext(), "Poisson's ratio must be in range (-1, 0.5), got " + String(nu));
 
