@@ -255,19 +255,43 @@ void SolidMaterial::readCounts_(const Properties &myProps, idx_t &ipCount, idx_t
                           String(ipCount) + " and " + String(elemCount));
 }
 
+bool SolidMaterial::hasDirectStiffness_(const Properties &myProps) const
+{
+  for (idx_t i = 0; i < STRAIN_COUNT; i++)
+    for (idx_t j = 0; j < STRAIN_COUNT; j++)
+      if (myProps.contains("C_" + String(i + 1) + String(j + 1)))
+        return true;
+
+  return false;
+}
+
 bool SolidMaterial::readDirectStiffness_(const Matrix &C, const Properties &myProps) const
 {
-  if (!myProps.contains("C_11"))
+  if (!hasDirectStiffness_(myProps))
     return false;
 
   // the other stiffness input would be silently ignored
-  static const char *OTHER_INPUT[] = {"symmetry", "young", "poisson_ratio", "shear_modulus", "young_1"};
+  static const char *OTHER_INPUT[] = {"symmetry", "young", "poisson_ratio", "shear_modulus",
+                                      "young_1", "young_2", "young_3", "poisson_12", "poisson_13", "poisson_23",
+                                      "shear_12", "shear_13", "shear_23", "dir1", "dir2"};
   for (const char *key : OTHER_INPUT)
   {
     if (myProps.contains(key))
       throw IllegalInputException(
-          getContext(), String("'") + key + "' given together with 'C_11': specify either the entries "
-                                            "'C_ij' or the elastic constants, not both");
+          getContext(), String("'") + key + "' given together with 'C_ij': specify either the entries "
+                                            "'C_ij' in the global frame or the elastic constants with their directions, not both");
+  }
+
+  for (idx_t i = 0; i < STRAIN_COUNT; i++)
+  {
+    for (idx_t j = 0; j < i; j++)
+    {
+      String key = "C_" + String(i + 1) + String(j + 1);
+      if (myProps.contains(key))
+        throw IllegalInputException(
+            getContext(), "'" + key + "' is below the diagonal: the stiffness is symmetric, give 'C_" +
+                              String(j + 1) + String(i + 1) + "' instead");
+    }
   }
 
   for (idx_t i = 0; i < STRAIN_COUNT; i++)
@@ -360,10 +384,12 @@ Matrix SolidMaterial::orthotropicStiffness_(double E1, double E2, double E3,
   S(0, 2) = S(2, 0) = -nu13 / E1;
   S(1, 2) = S(2, 1) = -nu23 / E2;
 
-  // positive definite if all leading minors are positive
+  // positive definite if all leading minors are positive; the tolerance rejects incompressible
+  // constants, whose determinant is zero up to rounding (NaN fails the comparisons as well)
   const double minor2 = S(0, 0) * S(1, 1) - S(0, 1) * S(1, 0);
-  if (minor2 <= 0. || det(S) <= 0.)
-    throw IllegalInputException(getContext(), "elastic constants do not give a positive definite stiffness");
+  if (!(minor2 > 0. && det(S) > 1.e-12 * S(0, 0) * S(1, 1) * S(2, 2)))
+    throw IllegalInputException(
+        getContext(), "elastic constants do not give a positive definite stiffness or are incompressible");
 
   jem::Tuple<double, GLOB_RANK, GLOB_RANK> Cn = inverse(S);
 

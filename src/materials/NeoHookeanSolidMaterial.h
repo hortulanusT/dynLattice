@@ -53,7 +53,7 @@ class NeoHookeanSolidMaterial : public HyperelasticSolidMaterial
   /// @brief Inverse of F, returns the determinant \f$J = \det F\f$.
   /// @param[out] Finv  Inverse of F
   /// @param[in] F  Deformation gradient (3x3)
-  /// @throws IllegalInputException if J is not positive and finite
+  /// @throws ArithmeticException if J is not positive and finite
   double invertF_(jem::Tuple<double, GLOB_RANK, GLOB_RANK> &Finv, const Matrix &F) const;
 
   double mu_;     ///< Shear modulus

@@ -92,12 +92,16 @@ class SolidMaterial : public Material
   ///
   /// Alternatively the entries `C_ij` (i <= j) give the stiffness in the global frame. The diagonal
   /// is required, the other entries default to 0, and C has to be positive definite. They cannot be
-  /// combined with `symmetry`, `young`, `poisson_ratio`, `shear_modulus` or `young_1`.
+  /// combined with `symmetry`, the elastic constants, `dir1` or `dir2`.
   ///
   /// @param[in] myProps  Properties of the material
   /// @returns Stiffness matrix in the global frame
   /// @throws IllegalInputException for unknown symmetries or invalid input
   Matrix makeStiffness_(const Properties &myProps) const;
+
+  /// @brief Whether any entry `C_ij` of the stiffness is given.
+  /// @param[in] myProps  Properties of the material
+  bool hasDirectStiffness_(const Properties &myProps) const;
 
   /// @brief Read the stiffness with makeStiffness_(). At verbosity > 0 it is written to the debug output.
   /// @param[in] props  Properties of all materials
@@ -128,12 +132,12 @@ class SolidMaterial : public Material
   /// @throws IllegalInputException if `ipCount` is not positive or `elemCount` is negative
   void readCounts_(const Properties &myProps, idx_t &ipCount, idx_t &elemCount) const;
 
-  /// @brief Read the stiffness from the entries `C_ij`, if `C_11` is given.
+  /// @brief Read the stiffness from the entries `C_ij`, if any of them is given.
   /// @param[out] C  Stiffness matrix in the global frame (6x6)
   /// @param[in] myProps  Properties of the material
-  /// @returns false if `C_11` is not given and nothing was read
-  /// @throws IllegalInputException for a missing diagonal entry, a matrix that is not positive
-  ///         definite or additional elastic constants
+  /// @returns false if no `C_ij` is given and nothing was read
+  /// @throws IllegalInputException for a matrix that is not positive definite, entries below the
+  ///         diagonal or additional elastic constants; PropertyException for a missing diagonal entry
   bool readDirectStiffness_(const Matrix &C, const Properties &myProps) const;
 
   /// @brief Read the material axes from `dir1` and `dir2` (Gram-Schmidt).
@@ -152,7 +156,7 @@ class SolidMaterial : public Material
   /// \f$S_{12} = -\nu_{12}/E_1\f$, ...), the shear part is diagonal with
   /// \f$G_{23}, G_{13}, G_{12}\f$.
   ///
-  /// @throws IllegalInputException for non-positive moduli or a compliance that is not positive definite
+  /// @throws IllegalInputException for non-positive moduli or a compliance that is singular or not positive definite
   Matrix orthotropicStiffness_(double E1, double E2, double E3,
                                double nu12, double nu13, double nu23,
                                double G12, double G13, double G23) const;

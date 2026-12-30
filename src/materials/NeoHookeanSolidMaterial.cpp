@@ -7,6 +7,7 @@
 
 #include "materials/MaterialFactory.h"
 
+#include <jem/base/ArithmeticException.h>
 #include <jem/base/ClassTemplate.h>
 #include <jem/base/Float.h>
 #include <jem/base/IllegalInputException.h>
@@ -41,7 +42,7 @@ void NeoHookeanSolidMaterial::configure(const Properties &props, const Propertie
   Properties myProps = props.getProps(myName_);
   myProps.setConverter(newInstance<jive::util::ObjConverter>(globdat));
 
-  if (myProps.contains("symmetry") || myProps.contains("C_11"))
+  if (myProps.contains("symmetry") || hasDirectStiffness_(myProps))
     throw jem::IllegalInputException(
         getContext(), "the material is isotropic: 'symmetry' and 'C_ij' are not supported, "
                       "give 'young' and either 'poisson_ratio' or 'shear_modulus'");
@@ -69,8 +70,9 @@ double NeoHookeanSolidMaterial::invertF_(jem::Tuple<double, GLOB_RANK, GLOB_RANK
   jem::numeric::invert(Finv, detF);
 
   // NaN and infinity fail these comparisons as well
+  // (ArithmeticException: AdaptiveStepModule reduces the step, but never accepts it)
   if (!(detF > 0. && detF <= jem::Float::MAX_VALUE))
-    throw jem::IllegalInputException(
+    throw jem::ArithmeticException(
         getContext(), "the determinant of the deformation gradient has to be positive and finite, got " + String(detF));
 
   return detF;
