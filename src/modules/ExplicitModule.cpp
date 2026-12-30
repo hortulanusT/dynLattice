@@ -60,6 +60,7 @@ ExplicitModule::ExplicitModule
   omegaMax_ = 0.;
   critDtime_ = 0.;
   contactDtime_ = std::numeric_limits<double>::infinity();
+  loggedDtime_ = 0.;
   massValid_ = false;
   updMassStep_ = false;
   massAtState_ = false;
@@ -432,12 +433,18 @@ bool ExplicitModule::commit(const Properties &globdat)
     dropCommittedForce_(globdat);
   dtime_ = jem::min(dtime_next, contactDtime_);
 
-  jem::System::info(myName_) << " ...Adapting time step size to " << dtime_ << "\n";
-  if (dtime_ >= maxDtime_ && dtime_ > minDtime_)
-    jem::System::info(myName_) << " !!! Largest allowed time step !!!\n";
-  // getMinContactStep_: minDTime of the input (LeapFrog sets minDtime_ to its step)
-  if (dtime_ <= getMinContactStep_() && dtime_ < maxDtime_)
-    jem::System::info(myName_) << " !!! Smallest allowed time step !!!\n";
+  // log a new step size only (to the six digits of the log); limitStep_ also changes dtime_, so compare with the last
+  // one in the log
+  if (jem::numeric::abs(dtime_ - loggedDtime_) > 1e-6 * dtime_)
+  {
+    jem::System::info(myName_) << " ...Adapting time step size to " << dtime_ << "\n";
+    if (dtime_ >= maxDtime_ && dtime_ > minDtime_)
+      jem::System::info(myName_) << " !!! Largest allowed time step !!!\n";
+    // getMinContactStep_: minDTime of the input (LeapFrog sets minDtime_ to its step)
+    if (dtime_ <= getMinContactStep_() && dtime_ < maxDtime_)
+      jem::System::info(myName_) << " !!! Smallest allowed time step !!!\n";
+    loggedDtime_ = dtime_;
+  }
   Globdat::getVariables(globdat).set(jive::implict::PropNames::DELTA_TIME,
                                      dtime_);
 

@@ -418,6 +418,7 @@ class ExplicitModule : public SolverModule
   double critDtime_;   ///< Critical step of the scheme, its stability limit / omegaMax_ (0 if unknown)
   double omegaMax_;    ///< Highest element frequency of the rods (logMaxFrequency_), 0 if there is none
   double contactDtime_; ///< Step allowed by contact, infinity before the first one
+  double loggedDtime_;  ///< Last step size written to the log (0: none yet)
   bool contactWarned_;  ///< minDTime held the contact step back (warned)
   double modelSize_;    ///< Diagonal of the box around all nodes, for the check for diverged runs
   /// @}
