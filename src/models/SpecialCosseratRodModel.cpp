@@ -148,6 +148,10 @@ SpecialCosseratRodModel::SpecialCosseratRodModel
   props.set(joinNames(myName_, "material.elemCount"), rodElems_.size());
   material_ = MaterialFactory::newInstance(joinNames(myName_, "material"), conf, props, globdat);
 
+  // the mass of a solid has no rotational part
+  if (material_->getLumpedMass(1., 0).size(0) != TRANS_DOF_COUNT + ROT_DOF_COUNT)
+    throw jem::IllegalInputException(getContext(), "the material of a rod has to be a rod material, not a solid");
+
   // get the incremental property
   staticRun_ = false;
   symOnly_ = false;
