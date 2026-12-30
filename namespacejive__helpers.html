@@ -102,12 +102,6 @@ Functions</h2></td></tr>
 <tr class="memitem:a89a981a15900ff04f0ddaee1805dfe83" id="r_a89a981a15900ff04f0ddaee1805dfe83"><td class="memItemLeft" align="right" valign="top">Vector&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#a89a981a15900ff04f0ddaee1805dfe83">evalFuncs</a> (const FuncUtils::FuncArray funcs, const Vector &amp;args)</td></tr>
 <tr class="memdesc:a89a981a15900ff04f0ddaee1805dfe83"><td class="mdescLeft">&#160;</td><td class="mdescRight">evaluates an array of multivariate functions.  <br /></td></tr>
 <tr class="separator:a89a981a15900ff04f0ddaee1805dfe83"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ab534395846d9c8bdddab8e41816babb7" id="r_ab534395846d9c8bdddab8e41816babb7"><td class="memItemLeft" align="right" valign="top">Matrix&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#ab534395846d9c8bdddab8e41816babb7">funcHessian</a> (const Ref&lt; Function &gt; func, const Vector &amp;args)</td></tr>
-<tr class="memdesc:ab534395846d9c8bdddab8e41816babb7"><td class="mdescLeft">&#160;</td><td class="mdescRight">gets the Hessian of a multivariate function.  <br /></td></tr>
-<tr class="separator:ab534395846d9c8bdddab8e41816babb7"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ac4a1cf5ee76ed52c7c8d7df70d1ebf0b" id="r_ac4a1cf5ee76ed52c7c8d7df70d1ebf0b"><td class="memItemLeft" align="right" valign="top">Matrix&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#ac4a1cf5ee76ed52c7c8d7df70d1ebf0b">gradFuncs</a> (const FuncUtils::FuncArray funcs, const Vector &amp;args)</td></tr>
-<tr class="memdesc:ac4a1cf5ee76ed52c7c8d7df70d1ebf0b"><td class="mdescLeft">&#160;</td><td class="mdescRight">gets the gradients of an array of multivariate functions.  <br /></td></tr>
-<tr class="separator:ac4a1cf5ee76ed52c7c8d7df70d1ebf0b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a87a9b27a70f72443e29e06980c499339" id="r_a87a9b27a70f72443e29e06980c499339"><td class="memItemLeft" align="right" valign="top">Matrix&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#a87a9b27a70f72443e29e06980c499339">eye</a> (const idx_t dim=3)</td></tr>
 <tr class="memdesc:a87a9b27a70f72443e29e06980c499339"><td class="mdescLeft">&#160;</td><td class="mdescRight">generates an identity matrix of the given dimension.  <br /></td></tr>
 <tr class="separator:a87a9b27a70f72443e29e06980c499339"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -132,15 +126,18 @@ Functions</h2></td></tr>
 <tr class="memitem:adfd85fa4fd1c3ecbc24e48492ab6b78f" id="r_adfd85fa4fd1c3ecbc24e48492ab6b78f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#adfd85fa4fd1c3ecbc24e48492ab6b78f">expVecP</a> (const Matrix &amp;ExpP, const Vector &amp;v, const Vector &amp;vP)</td></tr>
 <tr class="memdesc:adfd85fa4fd1c3ecbc24e48492ab6b78f"><td class="mdescLeft">&#160;</td><td class="mdescRight">derivative of <a class="el" href="namespacejive__helpers.html#a1831aed12a74679c81a2c462d1072029" title="compute the exponential of a axial vector.">jive_helpers::expVec</a>.  <br /></td></tr>
 <tr class="separator:adfd85fa4fd1c3ecbc24e48492ab6b78f"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a96355d47a035205d6c760b60491a84fb" id="r_a96355d47a035205d6c760b60491a84fb"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#a96355d47a035205d6c760b60491a84fb">expTangent</a> (const Matrix &amp;T, const Vector &amp;v)</td></tr>
+<tr class="memdesc:a96355d47a035205d6c760b60491a84fb"><td class="mdescLeft">&#160;</td><td class="mdescRight">tangent operator T(v) of the exponential map (left Jacobian of SO(3)); no heap allocation.  <br /></td></tr>
+<tr class="separator:a96355d47a035205d6c760b60491a84fb"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2e9f32770a627db18db8b08ed1463f49" id="r_a2e9f32770a627db18db8b08ed1463f49"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#a2e9f32770a627db18db8b08ed1463f49">expTangentInv</a> (const Matrix &amp;Tinv, const Vector &amp;v)</td></tr>
+<tr class="memdesc:a2e9f32770a627db18db8b08ed1463f49"><td class="mdescLeft">&#160;</td><td class="mdescRight">inverse of <a class="el" href="namespacejive__helpers.html#a96355d47a035205d6c760b60491a84fb" title="tangent operator T(v) of the exponential map (left Jacobian of SO(3)); no heap allocation.">jive_helpers::expTangent</a>; no heap allocation.  <br /></td></tr>
+<tr class="separator:a2e9f32770a627db18db8b08ed1463f49"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2d96046692b5bb8b9111c68c98088bca" id="r_a2d96046692b5bb8b9111c68c98088bca"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#a2d96046692b5bb8b9111c68c98088bca">expTangentD</a> (const Matrix &amp;dT, const Vector &amp;v, const Vector &amp;w)</td></tr>
+<tr class="memdesc:a2d96046692b5bb8b9111c68c98088bca"><td class="mdescLeft">&#160;</td><td class="mdescRight">directional derivative of <a class="el" href="namespacejive__helpers.html#a96355d47a035205d6c760b60491a84fb" title="tangent operator T(v) of the exponential map (left Jacobian of SO(3)); no heap allocation.">jive_helpers::expTangent</a>: dT = d/dε T(v + ε w) at ε = 0.  <br /></td></tr>
+<tr class="separator:a2d96046692b5bb8b9111c68c98088bca"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a06548b6b420e3036d16ad3aacbed83ed" id="r_a06548b6b420e3036d16ad3aacbed83ed"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#a06548b6b420e3036d16ad3aacbed83ed">trace</a> (const Matrix &amp;mat)</td></tr>
 <tr class="memdesc:a06548b6b420e3036d16ad3aacbed83ed"><td class="mdescLeft">&#160;</td><td class="mdescRight">calculate the trace of a matrix.  <br /></td></tr>
 <tr class="separator:a06548b6b420e3036d16ad3aacbed83ed"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a47fec286d4247765e780775af6005893" id="r_a47fec286d4247765e780775af6005893"><td class="memItemLeft" align="right" valign="top">idx_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#a47fec286d4247765e780775af6005893">factorial</a> (const idx_t n)</td></tr>
-<tr class="memdesc:a47fec286d4247765e780775af6005893"><td class="mdescLeft">&#160;</td><td class="mdescRight">calculates the factorial of an integer.  <br /></td></tr>
-<tr class="separator:a47fec286d4247765e780775af6005893"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a67f9b182ba1042e3eb153d942be0f5cd" id="r_a67f9b182ba1042e3eb153d942be0f5cd"><td class="memItemLeft" align="right" valign="top">idx_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#a67f9b182ba1042e3eb153d942be0f5cd">binom</a> (const idx_t n, const idx_t k)</td></tr>
-<tr class="memdesc:a67f9b182ba1042e3eb153d942be0f5cd"><td class="mdescLeft">&#160;</td><td class="mdescRight">calculate the binomial coefficient.  <br /></td></tr>
-<tr class="separator:a67f9b182ba1042e3eb153d942be0f5cd"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ad17adc84a741b97c647e04aa1a75d43e" id="r_ad17adc84a741b97c647e04aa1a75d43e"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#ad17adc84a741b97c647e04aa1a75d43e">matrixNorm2</a> (const Matrix &amp;mat)</td></tr>
 <tr class="memdesc:ad17adc84a741b97c647e04aa1a75d43e"><td class="mdescLeft">&#160;</td><td class="mdescRight">calculates the 2-norm of a matrix.  <br /></td></tr>
 <tr class="separator:ad17adc84a741b97c647e04aa1a75d43e"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -159,17 +156,23 @@ Functions</h2></td></tr>
 <tr class="memitem:aab199a88125d67faad029ac27ef65af1" id="r_aab199a88125d67faad029ac27ef65af1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#aab199a88125d67faad029ac27ef65af1">linkDofs</a> (jive::util::Constraints &amp;cons, const idx_t idof, const idx_t jdof, const double coeff)</td></tr>
 <tr class="memdesc:aab199a88125d67faad029ac27ef65af1"><td class="mdescLeft">&#160;</td><td class="mdescRight">link a slave dof to a master dof, i.e. constrain idof = coeff * jdof.  <br /></td></tr>
 <tr class="separator:aab199a88125d67faad029ac27ef65af1"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab6ddee6768ddc882579dc7270eae4f15" id="r_ab6ddee6768ddc882579dc7270eae4f15"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#ab6ddee6768ddc882579dc7270eae4f15">getPenalty</a> (const jem::util::Properties &amp;props, const String &amp;name, const double radius, const bool rigid, const jem::util::Properties &amp;globdat)</td></tr>
+<tr class="memdesc:ab6ddee6768ddc882579dc7270eae4f15"><td class="mdescLeft">&#160;</td><td class="mdescRight">read a contact penalty from the input: a number, or "auto" for a stiffness from Hertz theory  <br /></td></tr>
+<tr class="separator:ab6ddee6768ddc882579dc7270eae4f15"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a12286ea193b0785cfe1f1dd7c5f76480" id="r_a12286ea193b0785cfe1f1dd7c5f76480"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#a12286ea193b0785cfe1f1dd7c5f76480">getDampedFactor</a> (const double xi)</td></tr>
+<tr class="memdesc:a12286ea193b0785cfe1f1dd7c5f76480"><td class="mdescLeft">&#160;</td><td class="mdescRight">factor on a frequency such that 2 / omega stays the critical LeapFrog step with damping  <br /></td></tr>
+<tr class="separator:a12286ea193b0785cfe1f1dd7c5f76480"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4869f836c09d5f3941dcc00a248e1d36" id="r_a4869f836c09d5f3941dcc00a248e1d36"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#a4869f836c09d5f3941dcc00a248e1d36">getStepEnergy</a> (const double oldPower, const double newPower, const jem::util::Properties &amp;globdat)</td></tr>
+<tr class="memdesc:a4869f836c09d5f3941dcc00a248e1d36"><td class="mdescLeft">&#160;</td><td class="mdescRight">energy of a power over the current step (trapezoidal rule), to be called at COMMIT  <br /></td></tr>
+<tr class="separator:a4869f836c09d5f3941dcc00a248e1d36"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:acc1528f539399f6b46870bdd4fa24505" id="r_acc1528f539399f6b46870bdd4fa24505"><td class="memItemLeft" align="right" valign="top">Vector&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#acc1528f539399f6b46870bdd4fa24505">getIntForce</a> (const Ref&lt; jive::model::Model &gt; &amp;model, const idx_t dofCount, const jem::util::Properties &amp;globdat)</td></tr>
+<tr class="memdesc:acc1528f539399f6b46870bdd4fa24505"><td class="mdescLeft">&#160;</td><td class="mdescRight">internal force of the current state, for output  <br /></td></tr>
+<tr class="separator:acc1528f539399f6b46870bdd4fa24505"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="var-members" name="var-members"></a>
 Variables</h2></td></tr>
-<tr class="memitem:a994f5edfab55a7060d134ed8dd5949e6" id="r_a994f5edfab55a7060d134ed8dd5949e6"><td class="memItemLeft" align="right" valign="top">const Vector&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#a994f5edfab55a7060d134ed8dd5949e6">e1</a> = {1., 0., 0.}</td></tr>
-<tr class="separator:a994f5edfab55a7060d134ed8dd5949e6"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aede889fbc82e771f43ec0debd05151ec" id="r_aede889fbc82e771f43ec0debd05151ec"><td class="memItemLeft" align="right" valign="top">const Vector&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#aede889fbc82e771f43ec0debd05151ec">e2</a> = {0., 1., 0.}</td></tr>
-<tr class="separator:aede889fbc82e771f43ec0debd05151ec"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8a7ed2b1afb1cb70215eb8a4dc084538" id="r_a8a7ed2b1afb1cb70215eb8a4dc084538"><td class="memItemLeft" align="right" valign="top">const Vector&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#a8a7ed2b1afb1cb70215eb8a4dc084538">e3</a> = {0., 0., 1.}</td></tr>
 <tr class="separator:a8a7ed2b1afb1cb70215eb8a4dc084538"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a8a8e50bd5b06b63a1d47f549fe3a1fcd" id="r_a8a8e50bd5b06b63a1d47f549fe3a1fcd"><td class="memItemLeft" align="right" valign="top">const Vector&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#a8a8e50bd5b06b63a1d47f549fe3a1fcd">vec0</a> = {0., 0., 0.}</td></tr>
-<tr class="separator:a8a8e50bd5b06b63a1d47f549fe3a1fcd"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8881b5db31355db738af900f9f156f17" id="r_a8881b5db31355db738af900f9f156f17"><td class="memItemLeft" align="right" valign="top">const double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacejive__helpers.html#a8881b5db31355db738af900f9f156f17">TINY</a> = __DBL_EPSILON__ * 1e6</td></tr>
 <tr class="separator:a8881b5db31355db738af900f9f156f17"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
@@ -203,42 +206,6 @@ Variables</h2></td></tr>
 </div>
 </div>
 <h2 class="groupheader">Function Documentation</h2>
-<a id="a67f9b182ba1042e3eb153d942be0f5cd" name="a67f9b182ba1042e3eb153d942be0f5cd"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a67f9b182ba1042e3eb153d942be0f5cd">&#9670;&#160;</a></span>binom()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">idx_t jive_helpers::binom </td>
-          <td>(</td>
-          <td class="paramtype">const idx_t&#160;</td>
-          <td class="paramname"><em>n</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const idx_t&#160;</td>
-          <td class="paramname"><em>k</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">n</td><td>Parameter n </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">k</td><td>Parameter k </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>binomial coefficient nCk </dd></dl>
-
-</div>
-</div>
 <a id="a89a981a15900ff04f0ddaee1805dfe83" name="a89a981a15900ff04f0ddaee1805dfe83"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a89a981a15900ff04f0ddaee1805dfe83">&#9670;&#160;</a></span>evalFuncs()</h2>
 
@@ -272,6 +239,119 @@ Variables</h2></td></tr>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>results of the evaluation </dd></dl>
+
+</div>
+</div>
+<a id="a96355d47a035205d6c760b60491a84fb" name="a96355d47a035205d6c760b60491a84fb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a96355d47a035205d6c760b60491a84fb">&#9670;&#160;</a></span>expTangent()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void jive_helpers::expTangent </td>
+          <td>(</td>
+          <td class="paramtype">const Matrix &amp;&#160;</td>
+          <td class="paramname"><em>T</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const Vector &amp;&#160;</td>
+          <td class="paramname"><em>v</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Spin of \(\Lambda = \exp(\hat v)\) for a change dv: \(d\Lambda\,\Lambda^T = \widehat{T(v)\,dv}\), with \(T(v) = I + \frac{1-\cos\theta}{\theta^2}\hat v + \frac{\theta-\sin\theta}{\theta^3}\hat v^2\), θ = |v|. This is \(T^{-1}\) of Jelenic &amp; Crisfield (1999, CMAME), Eqs. 2.4-2.5, written there with the dyad:  \(T^{-1}(\Theta) = \frac{\sin\theta}{\theta} I + \frac{1}{\theta^2}\left(1-\frac{\sin\theta}{\theta}\right)\Theta\Theta^T
++ \frac{1-\cos\theta}{\theta^2}\hat\Theta\) (equal, as \(\hat\Theta^2 = \Theta\Theta^T - \theta^2 I\)). Power series for small θ. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[out]</td><td class="paramname">T</td><td>3 x 3 tangent operator </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">v</td><td>rotation vector </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a2d96046692b5bb8b9111c68c98088bca" name="a2d96046692b5bb8b9111c68c98088bca"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2d96046692b5bb8b9111c68c98088bca">&#9670;&#160;</a></span>expTangentD()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void jive_helpers::expTangentD </td>
+          <td>(</td>
+          <td class="paramtype">const Matrix &amp;&#160;</td>
+          <td class="paramname"><em>dT</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const Vector &amp;&#160;</td>
+          <td class="paramname"><em>v</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const Vector &amp;&#160;</td>
+          <td class="paramname"><em>w</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[out]</td><td class="paramname">dT</td><td>3 x 3 derivative </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">v</td><td>rotation vector </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">w</td><td>direction </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a2e9f32770a627db18db8b08ed1463f49" name="a2e9f32770a627db18db8b08ed1463f49"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2e9f32770a627db18db8b08ed1463f49">&#9670;&#160;</a></span>expTangentInv()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void jive_helpers::expTangentInv </td>
+          <td>(</td>
+          <td class="paramtype">const Matrix &amp;&#160;</td>
+          <td class="paramname"><em>Tinv</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const Vector &amp;&#160;</td>
+          <td class="paramname"><em>v</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>\(T^{-1}(v) = I - \frac12\hat v + \frac{1}{\theta^2}\left(1-\frac{\theta}{2}\cot\frac{\theta}{2}\right)\hat v^2\), singular at θ = 2π: T of Jelenic &amp; Crisfield (1999, CMAME), Eq. 2.5. Power series for small θ. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[out]</td><td class="paramname">Tinv</td><td>3 x 3 inverse tangent operator </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">v</td><td>rotation vector </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
@@ -381,31 +461,6 @@ Variables</h2></td></tr>
 
 </div>
 </div>
-<a id="a47fec286d4247765e780775af6005893" name="a47fec286d4247765e780775af6005893"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a47fec286d4247765e780775af6005893">&#9670;&#160;</a></span>factorial()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">idx_t jive_helpers::factorial </td>
-          <td>(</td>
-          <td class="paramtype">const idx_t&#160;</td>
-          <td class="paramname"><em>n</em></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">n</td><td>Integer to calculate the factorial from </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>the calculated factorial </dd></dl>
-
-</div>
-</div>
 <a id="a60532579fb4d6a1437e0af61e20ae9ac" name="a60532579fb4d6a1437e0af61e20ae9ac"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a60532579fb4d6a1437e0af61e20ae9ac">&#9670;&#160;</a></span>funcGrad()</h2>
 
@@ -442,23 +497,154 @@ Variables</h2></td></tr>
 
 </div>
 </div>
-<a id="ab534395846d9c8bdddab8e41816babb7" name="ab534395846d9c8bdddab8e41816babb7"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ab534395846d9c8bdddab8e41816babb7">&#9670;&#160;</a></span>funcHessian()</h2>
+<a id="a12286ea193b0785cfe1f1dd7c5f76480" name="a12286ea193b0785cfe1f1dd7c5f76480"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a12286ea193b0785cfe1f1dd7c5f76480">&#9670;&#160;</a></span>getDampedFactor()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">Matrix jive_helpers::funcHessian </td>
+          <td class="memname">double jive_helpers::getDampedFactor </td>
           <td>(</td>
-          <td class="paramtype">const Ref&lt; Function &gt;&#160;</td>
-          <td class="paramname"><em>func</em>, </td>
+          <td class="paramtype">const double&#160;</td>
+          <td class="paramname"><em>xi</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>LeapFrog takes the damping force from the velocity at the middle of the step: the critical step is 2 / omega (sqrt(1 + xi^2) - xi) (Belytschko et al. 2014). For the other integrators this is on the safe side. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">xi</td><td>fraction of critical damping at this frequency </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>sqrt(1 + xi^2) + xi </dd></dl>
+
+</div>
+</div>
+<a id="acc1528f539399f6b46870bdd4fa24505" name="acc1528f539399f6b46870bdd4fa24505"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acc1528f539399f6b46870bdd4fa24505">&#9670;&#160;</a></span>getIntForce()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">Vector jive_helpers::getIntForce </td>
+          <td>(</td>
+          <td class="paramtype">const Ref&lt; jive::model::Model &gt; &amp;&#160;</td>
+          <td class="paramname"><em>model</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">const Vector &amp;&#160;</td>
-          <td class="paramname"><em>args</em>&#160;</td>
+          <td class="paramtype">const idx_t&#160;</td>
+          <td class="paramname"><em>dofCount</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const jem::util::Properties &amp;&#160;</td>
+          <td class="paramname"><em>globdat</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>An explicit integrator publishes the force of the committed state in globdat; without it the model evaluates the force. The caller sets the load case "output" before, so that this does not change the plastic state of the rods. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">model</td><td>root of the model tree </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">dofCount</td><td>number of dofs </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">globdat</td><td>global data container </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>internal force of all dofs; do not change it, it can be the published one </dd></dl>
+
+</div>
+</div>
+<a id="ab6ddee6768ddc882579dc7270eae4f15" name="ab6ddee6768ddc882579dc7270eae4f15"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab6ddee6768ddc882579dc7270eae4f15">&#9670;&#160;</a></span>getPenalty()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">double jive_helpers::getPenalty </td>
+          <td>(</td>
+          <td class="paramtype">const jem::util::Properties &amp;&#160;</td>
+          <td class="paramname"><em>props</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const String &amp;&#160;</td>
+          <td class="paramname"><em>name</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const double&#160;</td>
+          <td class="paramname"><em>radius</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const bool&#160;</td>
+          <td class="paramname"><em>rigid</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const jem::util::Properties &amp;&#160;</td>
+          <td class="paramname"><em>globdat</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Two crossed rods of radius R: F = 4/3 E* sqrt(R) d^(3/2), 1/E* = (1 - nu1^2)/E1 + (1 - nu2^2)/E2 (Johnson 1985, Contact Mechanics). "auto" is the constant stiffness 0.75 E* R, that is F/d at an overlap d of about 0.3 R. All rods have the same material; a rigid partner drops out of E*, which makes the contact twice as stiff. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">props</td><td>properties with the penalty </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">name</td><td>name of the penalty property </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">radius</td><td>contact radius of the rods </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">rigid</td><td>whether the rods touch something rigid instead of each other </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">globdat</td><td>global data container with <a class="el" href="structSolverNames.html#a5f154a40447bbe108d7fa9e06f927868" title="globdat (double, set by LatticeModel): E / (1 - nu^2) of the rods, NAN if unknown">SolverNames::CONTACT_MODULUS</a> </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>penalty stiffness </dd></dl>
+
+</div>
+</div>
+<a id="a4869f836c09d5f3941dcc00a248e1d36" name="a4869f836c09d5f3941dcc00a248e1d36"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4869f836c09d5f3941dcc00a248e1d36">&#9670;&#160;</a></span>getStepEnergy()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">double jive_helpers::getStepEnergy </td>
+          <td>(</td>
+          <td class="paramtype">const double&#160;</td>
+          <td class="paramname"><em>oldPower</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const double&#160;</td>
+          <td class="paramname"><em>newPower</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const jem::util::Properties &amp;&#160;</td>
+          <td class="paramname"><em>globdat</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -469,48 +655,12 @@ Variables</h2></td></tr>
 </div><div class="memdoc">
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">func</td><td>function of which to evaluate the Hessian </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">args</td><td>point to evaluate the Hessian </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">oldPower</td><td>power at the start of the step </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">newPower</td><td>power at its end </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">globdat</td><td>global data container with the times </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>Hessian </dd></dl>
-
-</div>
-</div>
-<a id="ac4a1cf5ee76ed52c7c8d7df70d1ebf0b" name="ac4a1cf5ee76ed52c7c8d7df70d1ebf0b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac4a1cf5ee76ed52c7c8d7df70d1ebf0b">&#9670;&#160;</a></span>gradFuncs()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">Matrix jive_helpers::gradFuncs </td>
-          <td>(</td>
-          <td class="paramtype">const FuncUtils::FuncArray&#160;</td>
-          <td class="paramname"><em>funcs</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const Vector &amp;&#160;</td>
-          <td class="paramname"><em>args</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">funcs</td><td>array of functions of which to evaluate the gradient </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">args</td><td>point to evaluate the gradient </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>Matrix of the gradients </dd></dl>
 
 </div>
 </div>
@@ -589,6 +739,7 @@ Variables</h2></td></tr>
       </table>
 </div><div class="memdoc">
 <p>This function computes the logarithmic map of a rotation matrix as a member of the Lie group SO(3) to the Lie algebra \(\mathfrak{so}(3)\). It returns the axial vector of the rotation matrix. </p><dl class="section see"><dt>See also</dt><dd><a href="https://en.wikipedia.org/wiki/Axis%E2%80%93angle_representation#Log_map_from_SO(3)_to_%F0%9D%94%B0%F0%9D%94%AC(3)">Wikipedia</a></dd></dl>
+<p>The angle lies in [0, pi]; close to pi (cos(theta) &lt; -0.9) the angle comes from atan2 and the axis from the symmetric part of R, which keeps full precision up to theta = pi.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[out]</td><td class="paramname">rv</td><td>3-component rotational vector </td></tr>
@@ -931,34 +1082,6 @@ Variables</h2></td></tr>
 </div>
 </div>
 <h2 class="groupheader">Variable Documentation</h2>
-<a id="a994f5edfab55a7060d134ed8dd5949e6" name="a994f5edfab55a7060d134ed8dd5949e6"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a994f5edfab55a7060d134ed8dd5949e6">&#9670;&#160;</a></span>e1</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">const Vector jive_helpers::e1 = {1., 0., 0.}</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-</div>
-</div>
-<a id="aede889fbc82e771f43ec0debd05151ec" name="aede889fbc82e771f43ec0debd05151ec"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aede889fbc82e771f43ec0debd05151ec">&#9670;&#160;</a></span>e2</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">const Vector jive_helpers::e2 = {0., 1., 0.}</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-</div>
-</div>
 <a id="a8a7ed2b1afb1cb70215eb8a4dc084538" name="a8a7ed2b1afb1cb70215eb8a4dc084538"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a8a7ed2b1afb1cb70215eb8a4dc084538">&#9670;&#160;</a></span>e3</h2>
 
@@ -981,20 +1104,6 @@ Variables</h2></td></tr>
       <table class="memname">
         <tr>
           <td class="memname">const double jive_helpers::TINY = __DBL_EPSILON__ * 1e6</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-</div>
-</div>
-<a id="a8a8e50bd5b06b63a1d47f549fe3a1fcd" name="a8a8e50bd5b06b63a1d47f549fe3a1fcd"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a8a8e50bd5b06b63a1d47f549fe3a1fcd">&#9670;&#160;</a></span>vec0</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">const Vector jive_helpers::vec0 = {0., 0., 0.}</td>
         </tr>
       </table>
 </div><div class="memdoc">

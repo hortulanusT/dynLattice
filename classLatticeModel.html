@@ -117,9 +117,6 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a0696e1b4c79f0ea39388562727b3c9d5" id="r_a0696e1b4c79f0ea39388562727b3c9d5"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classLatticeModel.html#a0696e1b4c79f0ea39388562727b3c9d5">takeAction</a> (const String &amp;action, const Properties &amp;params, const Properties &amp;globdat) override</td></tr>
 <tr class="memdesc:a0696e1b4c79f0ea39388562727b3c9d5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Handle model actions for lattice coordination.  <br /></td></tr>
 <tr class="separator:a0696e1b4c79f0ea39388562727b3c9d5"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a7ed1910a0ff47f073f5b419d8cb695e7" id="r_a7ed1910a0ff47f073f5b419d8cb695e7"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classLatticeModel.html#a7ed1910a0ff47f073f5b419d8cb695e7">getKineticEnergy</a> (const Properties &amp;globdat) const</td></tr>
-<tr class="memdesc:a7ed1910a0ff47f073f5b419d8cb695e7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Calculate total kinetic energy of the lattice.  <br /></td></tr>
-<tr class="separator:a7ed1910a0ff47f073f5b419d8cb695e7"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a0a98d93242a5b081aaf6bcf764b4c8c3" id="r_a0a98d93242a5b081aaf6bcf764b4c8c3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classLatticeModel.html#a0a98d93242a5b081aaf6bcf764b4c8c3">getKineticEnergy</a> (XTable &amp;energy_table, const Vector &amp;table_weights, const Properties &amp;globdat) const</td></tr>
 <tr class="memdesc:a0a98d93242a5b081aaf6bcf764b4c8c3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Calculate kinetic energy and store in table.  <br /></td></tr>
 <tr class="separator:a0a98d93242a5b081aaf6bcf764b4c8c3"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -160,9 +157,21 @@ Static Public Attributes</h2></td></tr>
 <tr class="memitem:a5dfed6c245fd8df63d0bc181a3e94d84" id="r_a5dfed6c245fd8df63d0bc181a3e94d84"><td class="memItemLeft" align="right" valign="top">static const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classLatticeModel.html#a5dfed6c245fd8df63d0bc181a3e94d84">NAME_PREFIX</a> = &quot;prefix&quot;</td></tr>
 <tr class="memdesc:a5dfed6c245fd8df63d0bc181a3e94d84"><td class="mdescLeft">&#160;</td><td class="mdescRight">Child name prefix.  <br /></td></tr>
 <tr class="separator:a5dfed6c245fd8df63d0bc181a3e94d84"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af8d166b1e4014eca3bdf44c459005ed6" id="r_af8d166b1e4014eca3bdf44c459005ed6"><td class="memItemLeft" align="right" valign="top">static const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classLatticeModel.html#af8d166b1e4014eca3bdf44c459005ed6">TRANS_DOF_NAMES</a> = &quot;dofNamesTrans&quot;</td></tr>
+<tr class="memdesc:af8d166b1e4014eca3bdf44c459005ed6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Translational dof names of the children.  <br /></td></tr>
+<tr class="separator:af8d166b1e4014eca3bdf44c459005ed6"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a09877397fee1783c47fbc511c1b48952" id="r_a09877397fee1783c47fbc511c1b48952"><td class="memItemLeft" align="right" valign="top">static const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classLatticeModel.html#a09877397fee1783c47fbc511c1b48952">ROT_DOF_NAMES</a> = &quot;dofNamesRot&quot;</td></tr>
+<tr class="memdesc:a09877397fee1783c47fbc511c1b48952"><td class="mdescLeft">&#160;</td><td class="mdescRight">Rotational dof names of the children.  <br /></td></tr>
+<tr class="separator:a09877397fee1783c47fbc511c1b48952"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a146c710ee0f93e36591f48f1917ff9e4" id="r_a146c710ee0f93e36591f48f1917ff9e4"><td class="memItemLeft" align="right" valign="top">static const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classLatticeModel.html#a146c710ee0f93e36591f48f1917ff9e4">MOMENTUM</a> [3] = {&quot;momentum_x&quot;, &quot;momentum_y&quot;, &quot;momentum_z&quot;}</td></tr>
+<tr class="memdesc:a146c710ee0f93e36591f48f1917ff9e4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Global variables of the linear momentum.  <br /></td></tr>
+<tr class="separator:a146c710ee0f93e36591f48f1917ff9e4"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a023844d5009fcb5e6ea9f61ff76989b2" id="r_a023844d5009fcb5e6ea9f61ff76989b2"><td class="memItemLeft" align="right" valign="top">static const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classLatticeModel.html#a023844d5009fcb5e6ea9f61ff76989b2">ANGULAR_MOMENTUM</a> [3] = {&quot;angularMomentum_x&quot;, &quot;angularMomentum_y&quot;, &quot;angularMomentum_z&quot;}</td></tr>
+<tr class="memdesc:a023844d5009fcb5e6ea9f61ff76989b2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Global variables of the angular momentum (about the origin)  <br /></td></tr>
+<tr class="separator:a023844d5009fcb5e6ea9f61ff76989b2"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Coordinates multiple child models representing rod elements and handles contact interactions between rods and joints. Provides utilities for computing global properties like kinetic energy and total mass. </p>
+<div class="textblock"><p>Coordinates multiple child models representing rod elements and handles contact interactions between rods and joints. Provides utilities for computing global properties like kinetic energy and total mass. At every commit of a dynamic run it adds the kinetic energy, the linear momentum and the angular momentum about the origin, all from the assembled mass matrix, to the global variables kineticEnergy, momentum_x/y/z and angularMomentum_x/y/z. The potential energy is split in two parts: the global variables strainEnergy (rod elastic strain energy, added by the rod model) and contactEnergy (penalty energy, added by the contact models) are reset here at INIT and ADVANCE, and both are part of potentialEnergy (which is their sum). Likewise viscousEnergy is the energy lost in the damping of rods and contact, and contactDissipation the contact part of it. The node tables of the same names (ParaView node_data) are distributed such that they sum to the global value. </p>
 </div><h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a9ffc4e476eb0234478362c6b3067f5d4" name="a9ffc4e476eb0234478362c6b3067f5d4"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a9ffc4e476eb0234478362c6b3067f5d4">&#9670;&#160;</a></span>LatticeModel()</h2>
@@ -247,33 +256,8 @@ Static Public Attributes</h2></td></tr>
 
 </div>
 </div>
-<a id="a7ed1910a0ff47f073f5b419d8cb695e7" name="a7ed1910a0ff47f073f5b419d8cb695e7"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a7ed1910a0ff47f073f5b419d8cb695e7">&#9670;&#160;</a></span>getKineticEnergy() <span class="overload">[1/2]</span></h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">double LatticeModel::getKineticEnergy </td>
-          <td>(</td>
-          <td class="paramtype">const Properties &amp;&#160;</td>
-          <td class="paramname"><em>globdat</em></td><td>)</td>
-          <td> const</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">globdat</td><td>Global data container </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>Total kinetic energy </dd></dl>
-
-</div>
-</div>
 <a id="a0a98d93242a5b081aaf6bcf764b4c8c3" name="a0a98d93242a5b081aaf6bcf764b4c8c3"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0a98d93242a5b081aaf6bcf764b4c8c3">&#9670;&#160;</a></span>getKineticEnergy() <span class="overload">[2/2]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a0a98d93242a5b081aaf6bcf764b4c8c3">&#9670;&#160;</a></span>getKineticEnergy()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -491,6 +475,28 @@ Static Public Attributes</h2></td></tr>
 </div>
 </div>
 <h2 class="groupheader">Member Data Documentation</h2>
+<a id="a023844d5009fcb5e6ea9f61ff76989b2" name="a023844d5009fcb5e6ea9f61ff76989b2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a023844d5009fcb5e6ea9f61ff76989b2">&#9670;&#160;</a></span>ANGULAR_MOMENTUM</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const char * LatticeModel::ANGULAR_MOMENTUM = {&quot;angularMomentum_x&quot;, &quot;angularMomentum_y&quot;, &quot;angularMomentum_z&quot;}</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
 <a id="ace19e959ecbef2f1d5e6b2568517061b" name="ace19e959ecbef2f1d5e6b2568517061b"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ace19e959ecbef2f1d5e6b2568517061b">&#9670;&#160;</a></span>CHILD_PROPS</h2>
 
@@ -524,6 +530,28 @@ Static Public Attributes</h2></td></tr>
       <table class="memname">
         <tr>
           <td class="memname">const char * LatticeModel::JOINT_CONTACT_PROP = &quot;jointContact&quot;</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a146c710ee0f93e36591f48f1917ff9e4" name="a146c710ee0f93e36591f48f1917ff9e4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a146c710ee0f93e36591f48f1917ff9e4">&#9670;&#160;</a></span>MOMENTUM</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const char * LatticeModel::MOMENTUM = {&quot;momentum_x&quot;, &quot;momentum_y&quot;, &quot;momentum_z&quot;}</td>
         </tr>
       </table>
   </td>
@@ -590,6 +618,50 @@ Static Public Attributes</h2></td></tr>
       <table class="memname">
         <tr>
           <td class="memname">const char * LatticeModel::ROD_LIST_PROP = &quot;rodList&quot;</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a09877397fee1783c47fbc511c1b48952" name="a09877397fee1783c47fbc511c1b48952"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a09877397fee1783c47fbc511c1b48952">&#9670;&#160;</a></span>ROT_DOF_NAMES</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const char * LatticeModel::ROT_DOF_NAMES = &quot;dofNamesRot&quot;</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="af8d166b1e4014eca3bdf44c459005ed6" name="af8d166b1e4014eca3bdf44c459005ed6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af8d166b1e4014eca3bdf44c459005ed6">&#9670;&#160;</a></span>TRANS_DOF_NAMES</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const char * LatticeModel::TRANS_DOF_NAMES = &quot;dofNamesTrans&quot;</td>
         </tr>
       </table>
   </td>

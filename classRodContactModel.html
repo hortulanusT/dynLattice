@@ -135,7 +135,7 @@ Static Public Attributes</h2></td></tr>
 <tr class="memdesc:a1598fa07c5d64b746ee9949e4881ddd4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Model type name.  <br /></td></tr>
 <tr class="separator:a1598fa07c5d64b746ee9949e4881ddd4"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a3ea09c841a9824305ca5ab37750da0f8" id="r_a3ea09c841a9824305ca5ab37750da0f8"><td class="memItemLeft" align="right" valign="top">static const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#a3ea09c841a9824305ca5ab37750da0f8">PENALTY_PROP</a> = &quot;penalty&quot;</td></tr>
-<tr class="memdesc:a3ea09c841a9824305ca5ab37750da0f8"><td class="mdescLeft">&#160;</td><td class="mdescRight">General penalty property.  <br /></td></tr>
+<tr class="memdesc:a3ea09c841a9824305ca5ab37750da0f8"><td class="mdescLeft">&#160;</td><td class="mdescRight">General penalty property (number or "auto")  <br /></td></tr>
 <tr class="separator:a3ea09c841a9824305ca5ab37750da0f8"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a123851c1fc6f7db892fb188463129fba" id="r_a123851c1fc6f7db892fb188463129fba"><td class="memItemLeft" align="right" valign="top">static const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#a123851c1fc6f7db892fb188463129fba">PENALTY_STS_PROP</a> = &quot;penaltySTS&quot;</td></tr>
 <tr class="memdesc:a123851c1fc6f7db892fb188463129fba"><td class="mdescLeft">&#160;</td><td class="mdescRight">Segment-to-segment penalty property.  <br /></td></tr>
@@ -146,27 +146,42 @@ Static Public Attributes</h2></td></tr>
 <tr class="memitem:a8d7a652b3caccf84f6165311f91e2701" id="r_a8d7a652b3caccf84f6165311f91e2701"><td class="memItemLeft" align="right" valign="top">static const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#a8d7a652b3caccf84f6165311f91e2701">RADIUS_PROP</a> = &quot;radius&quot;</td></tr>
 <tr class="memdesc:a8d7a652b3caccf84f6165311f91e2701"><td class="mdescLeft">&#160;</td><td class="mdescRight">Rod radius property.  <br /></td></tr>
 <tr class="separator:a8d7a652b3caccf84f6165311f91e2701"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a11d1ee54f62b9776e8ba416c772e3b71" id="r_a11d1ee54f62b9776e8ba416c772e3b71"><td class="memItemLeft" align="right" valign="top">static const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#a11d1ee54f62b9776e8ba416c772e3b71">DAMPING_PROP</a> = &quot;damping&quot;</td></tr>
+<tr class="memdesc:a11d1ee54f62b9776e8ba416c772e3b71"><td class="mdescLeft">&#160;</td><td class="mdescRight">Damping property (fraction of critical damping, 0 to 0.15)  <br /></td></tr>
+<tr class="separator:a11d1ee54f62b9776e8ba416c772e3b71"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae6868ac6ea708e4d14a7568fcaf91ae9" id="r_ae6868ac6ea708e4d14a7568fcaf91ae9"><td class="memItemLeft" align="right" valign="top">static const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#ae6868ac6ea708e4d14a7568fcaf91ae9">VERBOSE_PROP</a> = &quot;verbose&quot;</td></tr>
 <tr class="memdesc:ae6868ac6ea708e4d14a7568fcaf91ae9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Verbose output property.  <br /></td></tr>
 <tr class="separator:ae6868ac6ea708e4d14a7568fcaf91ae9"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pro-methods" name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
-<tr class="memitem:ab97bbcdc11d056b635a6035c842a19a3" id="r_ab97bbcdc11d056b635a6035c842a19a3"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#ab97bbcdc11d056b635a6035c842a19a3">findContacts_</a> (IdxVector &amp;elementsA, IdxVector &amp;elementsB, const Vector &amp;disp) const</td></tr>
-<tr class="memdesc:ab97bbcdc11d056b635a6035c842a19a3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Find pairs of contacts.  <br /></td></tr>
-<tr class="separator:ab97bbcdc11d056b635a6035c842a19a3"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a9e1e4c65495bd505355b41f5d2961a64" id="r_a9e1e4c65495bd505355b41f5d2961a64"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#a9e1e4c65495bd505355b41f5d2961a64">getElementBoxes_</a> (Matrix &amp;elemBoxMin, Matrix &amp;elemBoxMax, const Vector &amp;disp) const</td></tr>
-<tr class="memdesc:a9e1e4c65495bd505355b41f5d2961a64"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compute the bounding box of every rod element in the current configuration.  <br /></td></tr>
-<tr class="separator:a9e1e4c65495bd505355b41f5d2961a64"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ad92ecb6b57884df0dc2e27a1a1154e7b" id="r_ad92ecb6b57884df0dc2e27a1a1154e7b"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#ad92ecb6b57884df0dc2e27a1a1154e7b">findPossibleBeams_</a> (IdxVector &amp;beamsA, IdxVector &amp;beamsB, const Matrix &amp;elemBoxMin, const Matrix &amp;elemBoxMax) const</td></tr>
-<tr class="memdesc:ad92ecb6b57884df0dc2e27a1a1154e7b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Find beams of possible contact pairs.  <br /></td></tr>
-<tr class="separator:ad92ecb6b57884df0dc2e27a1a1154e7b"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a6d1a25bb666758be1a650204985166e8" id="r_a6d1a25bb666758be1a650204985166e8"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#a6d1a25bb666758be1a650204985166e8">findPossibleElements_</a> (IdxVector &amp;elemsA, IdxVector &amp;elemsB, const idx_t &amp;beamA, const idx_t &amp;beamB, const Matrix &amp;elemBoxMin, const Matrix &amp;elemBoxMax) const</td></tr>
-<tr class="memdesc:a6d1a25bb666758be1a650204985166e8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the contacting point between two beams in possible contact.  <br /></td></tr>
-<tr class="separator:a6d1a25bb666758be1a650204985166e8"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a23df03c5023f0c9f8a8f3b18ba393b3d" id="r_a23df03c5023f0c9f8a8f3b18ba393b3d"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#a23df03c5023f0c9f8a8f3b18ba393b3d">computeContacts_</a> (MatrixBuilder &amp;mbld, const Vector &amp;fint, const IdxVector &amp;elementsA, const IdxVector &amp;elementsB, const Vector &amp;disp)</td></tr>
-<tr class="memdesc:a23df03c5023f0c9f8a8f3b18ba393b3d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compute the effects of the contact.  <br /></td></tr>
-<tr class="separator:a23df03c5023f0c9f8a8f3b18ba393b3d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae0522de4e8e233eabb488bbf161bd22a" id="r_ae0522de4e8e233eabb488bbf161bd22a"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#ae0522de4e8e233eabb488bbf161bd22a">getTable_</a> (const Properties &amp;params, const Properties &amp;globdat)</td></tr>
+<tr class="memdesc:ae0522de4e8e233eabb488bbf161bd22a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Fill an output table: contact energy, forces or moments per node.  <br /></td></tr>
+<tr class="separator:ae0522de4e8e233eabb488bbf161bd22a"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a9282769dee83a9aefc82d3c64eb2a142" id="r_a9282769dee83a9aefc82d3c64eb2a142"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#a9282769dee83a9aefc82d3c64eb2a142">commit_</a> (const Properties &amp;globdat)</td></tr>
+<tr class="memdesc:a9282769dee83a9aefc82d3c64eb2a142"><td class="mdescLeft">&#160;</td><td class="mdescRight">The step is accepted: add the energies of the last force evaluation to the global ones.  <br /></td></tr>
+<tr class="separator:a9282769dee83a9aefc82d3c64eb2a142"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4518c627c5236271197c5164d42c63bf" id="r_a4518c627c5236271197c5164d42c63bf"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#a4518c627c5236271197c5164d42c63bf">findContacts_</a> (IdxVector &amp;elementsA, IdxVector &amp;elementsB, const Vector &amp;disp)</td></tr>
+<tr class="memdesc:a4518c627c5236271197c5164d42c63bf"><td class="mdescLeft">&#160;</td><td class="mdescRight">Find pairs of contacts.  <br /></td></tr>
+<tr class="separator:a4518c627c5236271197c5164d42c63bf"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4eb2a6cd99afd302985040423863e591" id="r_a4eb2a6cd99afd302985040423863e591"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#a4eb2a6cd99afd302985040423863e591">getElementBoxes_</a> (Matrix &amp;elemBoxes, const Vector &amp;disp) const</td></tr>
+<tr class="memdesc:a4eb2a6cd99afd302985040423863e591"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compute the bounding box of every rod element in the current configuration.  <br /></td></tr>
+<tr class="separator:a4eb2a6cd99afd302985040423863e591"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ad0f303edb4c7d4677d581153027325c8" id="r_ad0f303edb4c7d4677d581153027325c8"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#ad0f303edb4c7d4677d581153027325c8">getElemPositions_</a> (const IdxVector &amp;nodes, const IdxMatrix &amp;dofs, const Matrix &amp;poss, const idx_t iElem, const Vector &amp;disp) const</td></tr>
+<tr class="memdesc:ad0f303edb4c7d4677d581153027325c8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Nodes, translational dofs and current positions of a rod element.  <br /></td></tr>
+<tr class="separator:ad0f303edb4c7d4677d581153027325c8"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:adfa91b48a14918cc579ee3ccaee40d66" id="r_adfa91b48a14918cc579ee3ccaee40d66"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#adfa91b48a14918cc579ee3ccaee40d66">findPossibleBeams_</a> (IdxVector &amp;beamsA, IdxVector &amp;beamsB, const Matrix &amp;elemBoxes) const</td></tr>
+<tr class="memdesc:adfa91b48a14918cc579ee3ccaee40d66"><td class="mdescLeft">&#160;</td><td class="mdescRight">Find beams of possible contact pairs.  <br /></td></tr>
+<tr class="separator:adfa91b48a14918cc579ee3ccaee40d66"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a1e3bc404d5b700d66dd2150f5c03b280" id="r_a1e3bc404d5b700d66dd2150f5c03b280"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#a1e3bc404d5b700d66dd2150f5c03b280">findPossibleElements_</a> (IdxVector &amp;elemsA, IdxVector &amp;elemsB, const idx_t &amp;beamA, const idx_t &amp;beamB, const Matrix &amp;elemBoxes) const</td></tr>
+<tr class="memdesc:a1e3bc404d5b700d66dd2150f5c03b280"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the contacting point between two beams in possible contact.  <br /></td></tr>
+<tr class="separator:a1e3bc404d5b700d66dd2150f5c03b280"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ace314e38fe620cfa64066e22410f0c3c" id="r_ace314e38fe620cfa64066e22410f0c3c"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#ace314e38fe620cfa64066e22410f0c3c">computeContacts_</a> (double &amp;energy, double &amp;viscPower, Vector &amp;nodeEnergy, Vector &amp;nodeStiff, const Ref&lt; MatrixBuilder &gt; &amp;mbld, const Vector &amp;fint, const IdxVector &amp;elementsA, const IdxVector &amp;elementsB, const Vector &amp;disp, const Properties &amp;globdat)</td></tr>
+<tr class="memdesc:ace314e38fe620cfa64066e22410f0c3c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compute the effects of the contact.  <br /></td></tr>
+<tr class="separator:ace314e38fe620cfa64066e22410f0c3c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af287b76190fe5f0969cef39a14bc8463" id="r_af287b76190fe5f0969cef39a14bc8463"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#af287b76190fe5f0969cef39a14bc8463">addDamping_</a> (const Vector &amp;f, const IdxVector &amp;dofs, const double k, const double e, const Vector &amp;velo, const Vector &amp;invMass) const</td></tr>
+<tr class="memdesc:af287b76190fe5f0969cef39a14bc8463"><td class="mdescLeft">&#160;</td><td class="mdescRight">Add the damping of one contact term to its force.  <br /></td></tr>
+<tr class="separator:af287b76190fe5f0969cef39a14bc8463"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a01f44549657259eff8b5f13332270f5c" id="r_a01f44549657259eff8b5f13332270f5c"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#a01f44549657259eff8b5f13332270f5c">computeBlacklist_</a> (const IdxVector &amp;elementsA, const IdxVector &amp;elementsB, const Vector &amp;disp)</td></tr>
 <tr class="memdesc:a01f44549657259eff8b5f13332270f5c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Build the list of nodes initially in contact.  <br /></td></tr>
 <tr class="separator:a01f44549657259eff8b5f13332270f5c"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -174,20 +189,29 @@ Protected Member Functions</h2></td></tr>
 <tr class="memdesc:a6234609d1886d13bc4b0485d5be763c7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check whether a contact is on the blacklist.  <br /></td></tr>
 <tr class="separator:a6234609d1886d13bc4b0485d5be763c7"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aaca2fa75e21f9546a277bc807fb152ec" id="r_aaca2fa75e21f9546a277bc807fb152ec"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#aaca2fa75e21f9546a277bc807fb152ec">findClosestPoints_</a> (double &amp;uA, double &amp;uB, const Matrix &amp;possA, const Matrix &amp;possB) const</td></tr>
-<tr class="memdesc:aaca2fa75e21f9546a277bc807fb152ec"><td class="mdescLeft">&#160;</td><td class="mdescRight">Find the local coordinates of the closest points on two beams.  <br /></td></tr>
+<tr class="memdesc:aaca2fa75e21f9546a277bc807fb152ec"><td class="mdescLeft">&#160;</td><td class="mdescRight">Find the local coordinates of the closest points of two elements, ends included.  <br /></td></tr>
 <tr class="separator:aaca2fa75e21f9546a277bc807fb152ec"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a5a9bb05dfbc934369f604dd76368fc5c" id="r_a5a9bb05dfbc934369f604dd76368fc5c"><td class="memItemLeft" align="right" valign="top">virtual double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#a5a9bb05dfbc934369f604dd76368fc5c">getClosestPoint_</a> (const Vector &amp;posS, const Matrix &amp;possM) const</td></tr>
 <tr class="memdesc:a5a9bb05dfbc934369f604dd76368fc5c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the closest coordinate on the main element to the secondary point.  <br /></td></tr>
 <tr class="separator:a5a9bb05dfbc934369f604dd76368fc5c"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:adbddb43f358321181561a7d14a517a73" id="r_adbddb43f358321181561a7d14a517a73"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#adbddb43f358321181561a7d14a517a73">computeSTS_</a> (Vector &amp;f_contrib, Matrix &amp;k_contrib, const Matrix &amp;possA, const Matrix &amp;possB, const double uA, const double uB) const</td></tr>
-<tr class="memdesc:adbddb43f358321181561a7d14a517a73"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compute the force and stiffness contributions of a segment-to-segment contact.  <br /></td></tr>
-<tr class="separator:adbddb43f358321181561a7d14a517a73"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a4fbd2dec1a864ef4f5c28801801aae89" id="r_a4fbd2dec1a864ef4f5c28801801aae89"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#a4fbd2dec1a864ef4f5c28801801aae89">computeNTS_</a> (Vector &amp;f_contrib, Matrix &amp;k_contrib, const Vector &amp;possS, const Matrix &amp;possM, const double uM) const</td></tr>
-<tr class="memdesc:a4fbd2dec1a864ef4f5c28801801aae89"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compute the force and stiffness contributions of a node-to-segment contact.  <br /></td></tr>
-<tr class="separator:a4fbd2dec1a864ef4f5c28801801aae89"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a643b2fa138283d1eb9e80064641ba42d" id="r_a643b2fa138283d1eb9e80064641ba42d"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#a643b2fa138283d1eb9e80064641ba42d">computeSTS_</a> (double &amp;energy, Vector &amp;f_contrib, Matrix &amp;k_contrib, const Matrix &amp;possA, const Matrix &amp;possB, const double uA, const double uB) const</td></tr>
+<tr class="memdesc:a643b2fa138283d1eb9e80064641ba42d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compute the force and stiffness contributions of a segment-to-segment contact.  <br /></td></tr>
+<tr class="separator:a643b2fa138283d1eb9e80064641ba42d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa32ee9624340603fb8cfb5dcba20b212" id="r_aa32ee9624340603fb8cfb5dcba20b212"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#aa32ee9624340603fb8cfb5dcba20b212">computeNTS_</a> (double &amp;energy, Vector &amp;f_contrib, Matrix &amp;k_contrib, const Vector &amp;possS, const Matrix &amp;possM, const double uM) const</td></tr>
+<tr class="memdesc:aa32ee9624340603fb8cfb5dcba20b212"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compute the force and stiffness contributions of a node-to-segment contact.  <br /></td></tr>
+<tr class="separator:aa32ee9624340603fb8cfb5dcba20b212"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae5be52c66f18b2e54dd3ae3dbda413f3" id="r_ae5be52c66f18b2e54dd3ae3dbda413f3"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#ae5be52c66f18b2e54dd3ae3dbda413f3">nodeInRod_</a> (const idx_t inode, const idx_t iRod) const</td></tr>
-<tr class="memdesc:ae5be52c66f18b2e54dd3ae3dbda413f3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether a node belongs to a rod (see nodeRods_)  <br /></td></tr>
+<tr class="memdesc:ae5be52c66f18b2e54dd3ae3dbda413f3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether a node belongs to a rod.  <br /></td></tr>
 <tr class="separator:ae5be52c66f18b2e54dd3ae3dbda413f3"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a0213ff8ed0b6e7886091f02b3e03a3a1" id="r_a0213ff8ed0b6e7886091f02b3e03a3a1"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#a0213ff8ed0b6e7886091f02b3e03a3a1">getJointShare_</a> (const idx_t inode, const idx_t jElem) const</td></tr>
+<tr class="memdesc:a0213ff8ed0b6e7886091f02b3e03a3a1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Share of the node's contact with another element that each element at the node subtracts.  <br /></td></tr>
+<tr class="separator:a0213ff8ed0b6e7886091f02b3e03a3a1"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a191d4faf796ec7564b716b1b8fe23d4d" id="r_a191d4faf796ec7564b716b1b8fe23d4d"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#a191d4faf796ec7564b716b1b8fe23d4d">isPaired_</a> (const idx_t iElem, const idx_t jElem) const</td></tr>
+<tr class="memdesc:a191d4faf796ec7564b716b1b8fe23d4d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the contact between two rod elements is evaluated.  <br /></td></tr>
+<tr class="separator:a191d4faf796ec7564b716b1b8fe23d4d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2ac2ca735c95e63229e4c4ee20aa39eb" id="r_a2ac2ca735c95e63229e4c4ee20aa39eb"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#a2ac2ca735c95e63229e4c4ee20aa39eb">elemTouchesRod_</a> (const idx_t iElem, const idx_t iRod) const</td></tr>
+<tr class="memdesc:a2ac2ca735c95e63229e4c4ee20aa39eb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether an element has a node on a rod (then it can not touch that rod)  <br /></td></tr>
+<tr class="separator:a2ac2ca735c95e63229e4c4ee20aa39eb"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae01cc7d2fa5362020e8e68e8c9dd18e3" id="r_ae01cc7d2fa5362020e8e68e8c9dd18e3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classRodContactModel.html#ae01cc7d2fa5362020e8e68e8c9dd18e3">updNodeDofs_</a> () const</td></tr>
 <tr class="memdesc:ae01cc7d2fa5362020e8e68e8c9dd18e3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Fill the cache of translational dof indices of the rod nodes (see nodeDofs_)  <br /></td></tr>
 <tr class="separator:ae01cc7d2fa5362020e8e68e8c9dd18e3"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -196,12 +220,13 @@ Protected Member Functions</h2></td></tr>
 <tr class="separator:accbcd3b346da957c5c6f714689ae2e5f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>The <a class="el" href="classRodContactModel.html" title="Model for rod-to-rod contact interactions using penalty methods.">RodContactModel</a> implements contact mechanics between rod elements using penalty-based formulations. It supports both segment-to-segment and node-to-segment contact types with automatic contact detection, blacklist filtering, and configurable penalty parameters.</p>
+<div class="textblock"><p>The <a class="el" href="classRodContactModel.html" title="Model for rod-to-rod contact interactions using penalty methods.">RodContactModel</a> implements contact mechanics between rod elements using penalty-based formulations. It supports both segment-to-segment and node-to-segment contact types with automatic contact detection, blacklist filtering, and penalty parameters.</p>
 <p>Features:</p><ul>
 <li>Segment-to-segment (STS) and node-to-segment (NTS) contact formulations</li>
-<li>Automatic contact pair detection and filtering</li>
+<li>Automatic contact pair detection and filtering, searched again only when needed (see findContacts_)</li>
 <li>Blacklist system to exclude initial contacts</li>
-<li>Configurable penalty parameters for different contact types</li>
+<li>Joints are not stiffer than the nodes inside a rod</li>
+<li>One penalty parameter (different values for the two contact types make the energy jump)</li>
 <li>Rod radius specification for contact detection</li>
 <li>Verbose output options for debugging </li>
 </ul>
@@ -264,6 +289,110 @@ Protected Member Functions</h2></td></tr>
 </div>
 </div>
 <h2 class="groupheader">Member Function Documentation</h2>
+<a id="af287b76190fe5f0969cef39a14bc8463" name="af287b76190fe5f0969cef39a14bc8463"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af287b76190fe5f0969cef39a14bc8463">&#9670;&#160;</a></span>addDamping_()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double RodContactModel::addDamping_ </td>
+          <td>(</td>
+          <td class="paramtype">const Vector &amp;&#160;</td>
+          <td class="paramname"><em>f</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const IdxVector &amp;&#160;</td>
+          <td class="paramname"><em>dofs</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const double&#160;</td>
+          <td class="paramname"><em>k</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const double&#160;</td>
+          <td class="paramname"><em>e</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const Vector &amp;&#160;</td>
+          <td class="paramname"><em>velo</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const Vector &amp;&#160;</td>
+          <td class="paramname"><em>invMass</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>A dashpot c = 2 xi sqrt(k m) next to the spring k, with 1 / m = sum of h_i^2 / m_i over the nodes (h_i: weight of the node in the gap). The pair never pulls (Schwager, Poeschel 2007): F = max(0, k g + c dg/dt) with the overlap g. The force f of the spring is k g h, so it is scaled. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in,out]</td><td class="paramname">f</td><td>Force of the spring </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">dofs</td><td>Dof indices of f </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">k</td><td>Penalty </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">e</td><td>Penalty energy of the term </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">velo</td><td>Velocities of all dofs </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">invMass</td><td>Inverse masses of all dofs </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Power lost </dd></dl>
+
+</div>
+</div>
+<a id="a9282769dee83a9aefc82d3c64eb2a142" name="a9282769dee83a9aefc82d3c64eb2a142"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9282769dee83a9aefc82d3c64eb2a142">&#9670;&#160;</a></span>commit_()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void RodContactModel::commit_ </td>
+          <td>(</td>
+          <td class="paramtype">const Properties &amp;&#160;</td>
+          <td class="paramname"><em>globdat</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">globdat</td><td>Global data container </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
 <a id="a01f44549657259eff8b5f13332270f5c" name="a01f44549657259eff8b5f13332270f5c"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a01f44549657259eff8b5f13332270f5c">&#9670;&#160;</a></span>computeBlacklist_()</h2>
 
@@ -314,8 +443,8 @@ Protected Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a23df03c5023f0c9f8a8f3b18ba393b3d" name="a23df03c5023f0c9f8a8f3b18ba393b3d"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a23df03c5023f0c9f8a8f3b18ba393b3d">&#9670;&#160;</a></span>computeContacts_()</h2>
+<a id="ace314e38fe620cfa64066e22410f0c3c" name="ace314e38fe620cfa64066e22410f0c3c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ace314e38fe620cfa64066e22410f0c3c">&#9670;&#160;</a></span>computeContacts_()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -326,7 +455,31 @@ Protected Member Functions</h2></td></tr>
         <tr>
           <td class="memname">void RodContactModel::computeContacts_ </td>
           <td>(</td>
-          <td class="paramtype">MatrixBuilder &amp;&#160;</td>
+          <td class="paramtype">double &amp;&#160;</td>
+          <td class="paramname"><em>energy</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double &amp;&#160;</td>
+          <td class="paramname"><em>viscPower</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">Vector &amp;&#160;</td>
+          <td class="paramname"><em>nodeEnergy</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">Vector &amp;&#160;</td>
+          <td class="paramname"><em>nodeStiff</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const Ref&lt; MatrixBuilder &gt; &amp;&#160;</td>
           <td class="paramname"><em>mbld</em>, </td>
         </tr>
         <tr>
@@ -351,7 +504,13 @@ Protected Member Functions</h2></td></tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">const Vector &amp;&#160;</td>
-          <td class="paramname"><em>disp</em>&#160;</td>
+          <td class="paramname"><em>disp</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const Properties &amp;&#160;</td>
+          <td class="paramname"><em>globdat</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -367,19 +526,26 @@ Protected Member Functions</h2></td></tr>
 </div><div class="memdoc">
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in,out]</td><td class="paramname">mbld</td><td>Stiffness matrix builder, updated with contact contributions </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">energy</td><td>Penalty energy of all active contact terms </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">viscPower</td><td>Power lost in the damping </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">nodeEnergy</td><td>Penalty energy per node (all nodes), summing to energy </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">nodeStiff</td><td>Contact stiffness per node (all nodes), for the time step </td></tr>
+    <tr><td class="paramdir">[in,out]</td><td class="paramname">mbld</td><td>Stiffness matrix builder, updated with contact contributions (may be NIL: no stiffness) </td></tr>
     <tr><td class="paramdir">[in,out]</td><td class="paramname">fint</td><td>Internal force vector, updated with contact contributions </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">elementsA</td><td>Element indices of one side of the contact </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">elementsB</td><td>Element indices of the other side </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">disp</td><td>Displacement vector of all elements </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">globdat</td><td>Global data container, with the velocities and masses for the damping</td></tr>
   </table>
   </dd>
 </dl>
+<p>The energy of a term is 1/2 k g^2 with the gap g; half of it goes to each rod, and within a rod to the two nodes with the shape functions at the contact point.</p>
+<p>At a joint, the springs beyond the two of a node inside a rod are subtracted (see getJointShare_), so a joint is not stiffer. Every term depends on a distance only, so the contact conserves energy and has no jumps. The closed contacts replace the stored list (contactsA_, contactsB_). </p>
 
 </div>
 </div>
-<a id="a4fbd2dec1a864ef4f5c28801801aae89" name="a4fbd2dec1a864ef4f5c28801801aae89"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a4fbd2dec1a864ef4f5c28801801aae89">&#9670;&#160;</a></span>computeNTS_()</h2>
+<a id="aa32ee9624340603fb8cfb5dcba20b212" name="aa32ee9624340603fb8cfb5dcba20b212"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa32ee9624340603fb8cfb5dcba20b212">&#9670;&#160;</a></span>computeNTS_()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -390,6 +556,12 @@ Protected Member Functions</h2></td></tr>
         <tr>
           <td class="memname">bool RodContactModel::computeNTS_ </td>
           <td>(</td>
+          <td class="paramtype">double &amp;&#160;</td>
+          <td class="paramname"><em>energy</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
           <td class="paramtype">Vector &amp;&#160;</td>
           <td class="paramname"><em>f_contrib</em>, </td>
         </tr>
@@ -429,10 +601,11 @@ Protected Member Functions</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
-<dl class="params"><dt>Parameters</dt><dd>
+<p>With uM = -1 or 1 the contact is between two nodes. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
+    <tr><td class="paramdir">[out]</td><td class="paramname">energy</td><td>Penalty energy of the contact (0 if not active) </td></tr>
     <tr><td class="paramdir">[out]</td><td class="paramname">f_contrib</td><td>Force contribution </td></tr>
-    <tr><td class="paramdir">[out]</td><td class="paramname">k_contrib</td><td>Stiffness contribution </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">k_contrib</td><td>Stiffness contribution (empty: not computed) </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">possS</td><td>Position of the secondary node </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">possM</td><td>Positions of the main beam </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">uM</td><td>Local coordinate of the main beam </td></tr>
@@ -444,8 +617,8 @@ Protected Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="adbddb43f358321181561a7d14a517a73" name="adbddb43f358321181561a7d14a517a73"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#adbddb43f358321181561a7d14a517a73">&#9670;&#160;</a></span>computeSTS_()</h2>
+<a id="a643b2fa138283d1eb9e80064641ba42d" name="a643b2fa138283d1eb9e80064641ba42d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a643b2fa138283d1eb9e80064641ba42d">&#9670;&#160;</a></span>computeSTS_()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -456,6 +629,12 @@ Protected Member Functions</h2></td></tr>
         <tr>
           <td class="memname">bool RodContactModel::computeSTS_ </td>
           <td>(</td>
+          <td class="paramtype">double &amp;&#160;</td>
+          <td class="paramname"><em>energy</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
           <td class="paramtype">Vector &amp;&#160;</td>
           <td class="paramname"><em>f_contrib</em>, </td>
         </tr>
@@ -503,8 +682,9 @@ Protected Member Functions</h2></td></tr>
 </div><div class="memdoc">
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
+    <tr><td class="paramdir">[out]</td><td class="paramname">energy</td><td>Penalty energy of the contact (0 if not active) </td></tr>
     <tr><td class="paramdir">[out]</td><td class="paramname">f_contrib</td><td>Force contribution </td></tr>
-    <tr><td class="paramdir">[out]</td><td class="paramname">k_contrib</td><td>Stiffness contribution </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">k_contrib</td><td>Stiffness contribution (empty: not computed) </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">possA</td><td>Positions of Beam A </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">possB</td><td>Positions of Beam B </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">uA</td><td>Local coordinate Beam A </td></tr>
@@ -539,6 +719,49 @@ Protected Member Functions</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
+
+</div>
+</div>
+<a id="a2ac2ca735c95e63229e4c4ee20aa39eb" name="a2ac2ca735c95e63229e4c4ee20aa39eb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2ac2ca735c95e63229e4c4ee20aa39eb">&#9670;&#160;</a></span>elemTouchesRod_()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool RodContactModel::elemTouchesRod_ </td>
+          <td>(</td>
+          <td class="paramtype">const idx_t&#160;</td>
+          <td class="paramname"><em>iElem</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const idx_t&#160;</td>
+          <td class="paramname"><em>iRod</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">iElem</td><td>Element index </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">iRod</td><td>Rod index </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
@@ -631,7 +854,7 @@ Protected Member Functions</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
-<dl class="params"><dt>Parameters</dt><dd>
+<p>Every element pair is one contact at the smallest distance of the two segments, so the contact energy does not jump. A coordinate of -1 or 1 means that the closest point is an end of that element. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[out]</td><td class="paramname">uA</td><td>Local coordinate Beam A </td></tr>
     <tr><td class="paramdir">[out]</td><td class="paramname">uB</td><td>Local coordinate Beam B </td></tr>
@@ -643,8 +866,8 @@ Protected Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="ab97bbcdc11d056b635a6035c842a19a3" name="ab97bbcdc11d056b635a6035c842a19a3"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ab97bbcdc11d056b635a6035c842a19a3">&#9670;&#160;</a></span>findContacts_()</h2>
+<a id="a4518c627c5236271197c5164d42c63bf" name="a4518c627c5236271197c5164d42c63bf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4518c627c5236271197c5164d42c63bf">&#9670;&#160;</a></span>findContacts_()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -673,7 +896,7 @@ Protected Member Functions</h2></td></tr>
         <tr>
           <td></td>
           <td>)</td>
-          <td></td><td> const</td>
+          <td></td><td></td>
         </tr>
       </table>
   </td>
@@ -682,7 +905,12 @@ Protected Member Functions</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
-<dl class="params"><dt>Parameters</dt><dd>
+<p>The pairs of a search with a margin are kept and reused, as in Verlet (1967, p. 99), <a href="https://doi.org/10.1103/PhysRev.159.98">https://doi.org/10.1103/PhysRev.159.98</a>. There they are renewed after a fixed number of steps, here when needed:</p><ol type="1">
+<li>A search uses element boxes widened by SEARCH_MARGIN. These boxes and the pairs found with them are kept.</li>
+<li>Every call compares the current boxes with the kept ones (BoxManager::findChangedBoxes). A box only counts as changed when it reaches outside its widened box, not when it moves inside it. One changed box is enough to search again.</li>
+<li>The kept pairs whose current boxes overlap are returned.</li>
+</ol>
+<p>As long as no element has left its widened box, no pair can be missing in the kept ones. So the pairs and their order are those of a search in every call: the same pair always has the same A and B. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[out]</td><td class="paramname">elementsA</td><td>Element indices of one side of the contact </td></tr>
     <tr><td class="paramdir">[out]</td><td class="paramname">elementsB</td><td>Element indices of the other side </td></tr>
@@ -693,8 +921,8 @@ Protected Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="ad92ecb6b57884df0dc2e27a1a1154e7b" name="ad92ecb6b57884df0dc2e27a1a1154e7b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad92ecb6b57884df0dc2e27a1a1154e7b">&#9670;&#160;</a></span>findPossibleBeams_()</h2>
+<a id="adfa91b48a14918cc579ee3ccaee40d66" name="adfa91b48a14918cc579ee3ccaee40d66"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adfa91b48a14918cc579ee3ccaee40d66">&#9670;&#160;</a></span>findPossibleBeams_()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -718,13 +946,7 @@ Protected Member Functions</h2></td></tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">const Matrix &amp;&#160;</td>
-          <td class="paramname"><em>elemBoxMin</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const Matrix &amp;&#160;</td>
-          <td class="paramname"><em>elemBoxMax</em>&#160;</td>
+          <td class="paramname"><em>elemBoxes</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -738,20 +960,19 @@ Protected Member Functions</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
-<p>The box of a rod is the union of the boxes of its elements. </p><dl class="params"><dt>Parameters</dt><dd>
+<p>The box of a rod is the union of the boxes of its elements. The pairs come in a fixed order (A ascending, B descending), since the order of the contacts changes the round-off of the forces. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[out]</td><td class="paramname">beamsA</td><td>Indices of the beams in contact </td></tr>
     <tr><td class="paramdir">[out]</td><td class="paramname">beamsB</td><td>Indices of corresponding beams </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">elemBoxMin</td><td>Lower element box corners (see getElementBoxes_) </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">elemBoxMax</td><td>Upper element box corners (see getElementBoxes_) </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">elemBoxes</td><td>Element boxes (see getElementBoxes_) </td></tr>
   </table>
   </dd>
 </dl>
 
 </div>
 </div>
-<a id="a6d1a25bb666758be1a650204985166e8" name="a6d1a25bb666758be1a650204985166e8"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a6d1a25bb666758be1a650204985166e8">&#9670;&#160;</a></span>findPossibleElements_()</h2>
+<a id="a1e3bc404d5b700d66dd2150f5c03b280" name="a1e3bc404d5b700d66dd2150f5c03b280"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1e3bc404d5b700d66dd2150f5c03b280">&#9670;&#160;</a></span>findPossibleElements_()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -787,13 +1008,7 @@ Protected Member Functions</h2></td></tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">const Matrix &amp;&#160;</td>
-          <td class="paramname"><em>elemBoxMin</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const Matrix &amp;&#160;</td>
-          <td class="paramname"><em>elemBoxMax</em>&#160;</td>
+          <td class="paramname"><em>elemBoxes</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -813,8 +1028,7 @@ Protected Member Functions</h2></td></tr>
     <tr><td class="paramdir">[out]</td><td class="paramname">elemsB</td><td>Corresponding element index on the other side </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">beamA</td><td>Possible beam on side A </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">beamB</td><td>Possible beam on side B </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">elemBoxMin</td><td>Lower element box corners (see getElementBoxes_) </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">elemBoxMax</td><td>Upper element box corners (see getElementBoxes_) </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">elemBoxes</td><td>Element boxes (see getElementBoxes_) </td></tr>
   </table>
   </dd>
 </dl>
@@ -861,12 +1075,12 @@ Protected Member Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>Coordinate on the main element </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>Coordinate on the main element, at most 1 in size (-1 or 1: an end) </dd></dl>
 
 </div>
 </div>
-<a id="a9e1e4c65495bd505355b41f5d2961a64" name="a9e1e4c65495bd505355b41f5d2961a64"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a9e1e4c65495bd505355b41f5d2961a64">&#9670;&#160;</a></span>getElementBoxes_()</h2>
+<a id="a4eb2a6cd99afd302985040423863e591" name="a4eb2a6cd99afd302985040423863e591"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4eb2a6cd99afd302985040423863e591">&#9670;&#160;</a></span>getElementBoxes_()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -878,13 +1092,7 @@ Protected Member Functions</h2></td></tr>
           <td class="memname">void RodContactModel::getElementBoxes_ </td>
           <td>(</td>
           <td class="paramtype">Matrix &amp;&#160;</td>
-          <td class="paramname"><em>elemBoxMin</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">Matrix &amp;&#160;</td>
-          <td class="paramname"><em>elemBoxMax</em>, </td>
+          <td class="paramname"><em>elemBoxes</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -904,14 +1112,164 @@ Protected Member Functions</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
-<p>Each box encloses the displaced element nodes and is widened by the contact radius. Computed once per contact search, so that the element-level search of every rod pair only compares boxes. </p><dl class="params"><dt>Parameters</dt><dd>
+<p>Each box encloses the displaced element nodes and is widened by the contact radius. Elements outside the rods get zeros, so they never leave their widened box. The layout (lower corner, then upper corner) is the one of the JIVE box managers. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[out]</td><td class="paramname">elemBoxMin</td><td>Lower box corners (globalRank x element count), column = element index </td></tr>
-    <tr><td class="paramdir">[out]</td><td class="paramname">elemBoxMax</td><td>Upper box corners (globalRank x element count), column = element index </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">elemBoxes</td><td>Lower and upper box corners (2 globalRank x element count), column = element index </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">disp</td><td>Displacement vector of all elements </td></tr>
   </table>
   </dd>
 </dl>
+
+</div>
+</div>
+<a id="ad0f303edb4c7d4677d581153027325c8" name="ad0f303edb4c7d4677d581153027325c8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad0f303edb4c7d4677d581153027325c8">&#9670;&#160;</a></span>getElemPositions_()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void RodContactModel::getElemPositions_ </td>
+          <td>(</td>
+          <td class="paramtype">const IdxVector &amp;&#160;</td>
+          <td class="paramname"><em>nodes</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const IdxMatrix &amp;&#160;</td>
+          <td class="paramname"><em>dofs</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const Matrix &amp;&#160;</td>
+          <td class="paramname"><em>poss</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const idx_t&#160;</td>
+          <td class="paramname"><em>iElem</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const Vector &amp;&#160;</td>
+          <td class="paramname"><em>disp</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[out]</td><td class="paramname">nodes</td><td>Node indices </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">dofs</td><td>Dof indices (globalRank x nodes) </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">poss</td><td>Positions (globalRank x nodes) </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">iElem</td><td>Element index </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">disp</td><td>Displacement vector of all elements </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a0213ff8ed0b6e7886091f02b3e03a3a1" name="a0213ff8ed0b6e7886091f02b3e03a3a1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0213ff8ed0b6e7886091f02b3e03a3a1">&#9670;&#160;</a></span>getJointShare_()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double RodContactModel::getJointShare_ </td>
+          <td>(</td>
+          <td class="paramtype">const idx_t&#160;</td>
+          <td class="paramname"><em>inode</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const idx_t&#160;</td>
+          <td class="paramname"><em>jElem</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>(n - 2) / n, where n counts the elements at the node that are paired with that element (see isPaired_); 0 if n &lt;= 2. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">inode</td><td>Node index </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">jElem</td><td>Index of the other element </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="ae0522de4e8e233eabb488bbf161bd22a" name="ae0522de4e8e233eabb488bbf161bd22a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae0522de4e8e233eabb488bbf161bd22a">&#9670;&#160;</a></span>getTable_()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool RodContactModel::getTable_ </td>
+          <td>(</td>
+          <td class="paramtype">const Properties &amp;&#160;</td>
+          <td class="paramname"><em>params</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const Properties &amp;&#160;</td>
+          <td class="paramname"><em>globdat</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">params</td><td>Parameters of the action GET_TABLE </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">globdat</td><td>Global data container </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>false if the table is not one of this model </dd></dl>
 
 </div>
 </div>
@@ -937,6 +1295,49 @@ Protected Member Functions</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
+
+</div>
+</div>
+<a id="a191d4faf796ec7564b716b1b8fe23d4d" name="a191d4faf796ec7564b716b1b8fe23d4d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a191d4faf796ec7564b716b1b8fe23d4d">&#9670;&#160;</a></span>isPaired_()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool RodContactModel::isPaired_ </td>
+          <td>(</td>
+          <td class="paramtype">const idx_t&#160;</td>
+          <td class="paramname"><em>iElem</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const idx_t&#160;</td>
+          <td class="paramname"><em>jElem</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">iElem</td><td>Element index </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">jElem</td><td>Index of the other element </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
@@ -1118,6 +1519,28 @@ Protected Member Functions</h2></td></tr>
 </div>
 </div>
 <h2 class="groupheader">Member Data Documentation</h2>
+<a id="a11d1ee54f62b9776e8ba416c772e3b71" name="a11d1ee54f62b9776e8ba416c772e3b71"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a11d1ee54f62b9776e8ba416c772e3b71">&#9670;&#160;</a></span>DAMPING_PROP</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const char * RodContactModel::DAMPING_PROP = &quot;damping&quot;</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
 <a id="a96875b2966eadb89e4aad452a35793be" name="a96875b2966eadb89e4aad452a35793be"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a96875b2966eadb89e4aad452a35793be">&#9670;&#160;</a></span>PENALTY_NTS_PROP</h2>
 

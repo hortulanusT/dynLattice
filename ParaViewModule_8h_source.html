@@ -221,30 +221,27 @@ $(document).ready(function() { init_codefold(0); });
 <div class="line"><a id="l00226" name="l00226"></a><span class="lineno">  226</span> </div>
 <div class="line"><a id="l00234" name="l00234"></a><span class="lineno">  234</span>  <span class="keywordtype">void</span> writeDataArray_(<span class="keyword">const</span> Ref&lt;PrintWriter&gt; &amp;file, <span class="keyword">const</span> Ref&lt;XTable&gt; &amp;data,</div>
 <div class="line"><a id="l00235" name="l00235"></a><span class="lineno">  235</span>                       <span class="keyword">const</span> IdxVector &amp;rows, <span class="keyword">const</span> String &amp;type, <span class="keyword">const</span> String &amp;name);</div>
-<div class="line"><a id="l00236" name="l00236"></a><span class="lineno">  236</span> </div>
-<div class="line"><a id="l00243" name="l00243"></a><span class="lineno">  243</span>  <span class="keywordtype">void</span> writeDataArray_(<span class="keyword">const</span> Ref&lt;PrintWriter&gt; &amp;file, <span class="keyword">const</span> Vector &amp;data,</div>
-<div class="line"><a id="l00244" name="l00244"></a><span class="lineno">  244</span>                       <span class="keyword">const</span> String &amp;type, <span class="keyword">const</span> String &amp;name);</div>
-<div class="line"><a id="l00246" name="l00246"></a><span class="lineno">  246</span> </div>
-<div class="line"><a id="l00247" name="l00247"></a><span class="lineno">  247</span> <span class="keyword">private</span>:</div>
-<div class="line"><a id="l00250" name="l00250"></a><span class="lineno">  250</span>  String nameFormat_;          </div>
-<div class="line"><a id="l00251" name="l00251"></a><span class="lineno">  251</span>  String fileType_;            </div>
-<div class="line"><a id="l00252" name="l00252"></a><span class="lineno">  252</span>  StringVector elemSets_;      </div>
-<div class="line"><a id="l00253" name="l00253"></a><span class="lineno">  253</span>  Array&lt;ElementInfo&gt; setInfo_; </div>
-<div class="line"><a id="l00254" name="l00254"></a><span class="lineno">  254</span>  Ref&lt;Function&gt; sampleCond_;   </div>
-<div class="line"><a id="l00255" name="l00255"></a><span class="lineno">  255</span>  Ref&lt;Function&gt; sampleInfo_;   </div>
-<div class="line"><a id="l00257" name="l00257"></a><span class="lineno">  257</span> </div>
-<div class="line"><a id="l00260" name="l00260"></a><span class="lineno">  260</span>  idx_t outNum_;                      </div>
-<div class="line"><a id="l00261" name="l00261"></a><span class="lineno">  261</span>  <span class="keywordtype">bool</span> pvdPrint_;                     </div>
-<div class="line"><a id="l00262" name="l00262"></a><span class="lineno">  262</span>  String pvdName_;                    </div>
-<div class="line"><a id="l00263" name="l00263"></a><span class="lineno">  263</span>  ArrayBuffer&lt;double&gt; pvdTimeBuffer_; </div>
-<div class="line"><a id="l00264" name="l00264"></a><span class="lineno">  264</span>  ArrayBuffer&lt;String&gt; pvdNameBuffer_; </div>
-<div class="line"><a id="l00266" name="l00266"></a><span class="lineno">  266</span>};</div>
+<div class="line"><a id="l00237" name="l00237"></a><span class="lineno">  237</span> </div>
+<div class="line"><a id="l00238" name="l00238"></a><span class="lineno">  238</span> <span class="keyword">private</span>:</div>
+<div class="line"><a id="l00241" name="l00241"></a><span class="lineno">  241</span>  String nameFormat_;          </div>
+<div class="line"><a id="l00242" name="l00242"></a><span class="lineno">  242</span>  String fileType_;            </div>
+<div class="line"><a id="l00243" name="l00243"></a><span class="lineno">  243</span>  StringVector elemSets_;      </div>
+<div class="line"><a id="l00244" name="l00244"></a><span class="lineno">  244</span>  Array&lt;ElementInfo&gt; setInfo_; </div>
+<div class="line"><a id="l00245" name="l00245"></a><span class="lineno">  245</span>  Ref&lt;Function&gt; sampleCond_;   </div>
+<div class="line"><a id="l00246" name="l00246"></a><span class="lineno">  246</span>  Ref&lt;Function&gt; sampleInfo_;   </div>
+<div class="line"><a id="l00248" name="l00248"></a><span class="lineno">  248</span> </div>
+<div class="line"><a id="l00251" name="l00251"></a><span class="lineno">  251</span>  idx_t outNum_;                      </div>
+<div class="line"><a id="l00252" name="l00252"></a><span class="lineno">  252</span>  <span class="keywordtype">bool</span> pvdPrint_;                     </div>
+<div class="line"><a id="l00253" name="l00253"></a><span class="lineno">  253</span>  String pvdName_;                    </div>
+<div class="line"><a id="l00254" name="l00254"></a><span class="lineno">  254</span>  ArrayBuffer&lt;double&gt; pvdTimeBuffer_; </div>
+<div class="line"><a id="l00255" name="l00255"></a><span class="lineno">  255</span>  ArrayBuffer&lt;String&gt; pvdNameBuffer_; </div>
+<div class="line"><a id="l00257" name="l00257"></a><span class="lineno">  257</span>};</div>
 </div>
 <div class="ttc" id="aclassParaViewModule_html"><div class="ttname"><a href="classParaViewModule.html">ParaViewModule</a></div><div class="ttdoc">Module for exporting simulation data to ParaView format.</div><div class="ttdef"><b>Definition</b> ParaViewModule.h:111</div></div>
-<div class="ttc" id="aclassParaViewModule_html_a139effdde88a24e83178eba5b59df4d0"><div class="ttname"><a href="classParaViewModule.html#a139effdde88a24e83178eba5b59df4d0">ParaViewModule::makeNew</a></div><div class="ttdeci">static Ref&lt; Module &gt; makeNew(const String &amp;name, const Properties &amp;conf, const Properties &amp;props, const Properties &amp;globdat)</div><div class="ttdoc">Factory method for creating new ParaViewModule instances.</div><div class="ttdef"><b>Definition</b> ParaViewModule.cpp:679</div></div>
+<div class="ttc" id="aclassParaViewModule_html_a139effdde88a24e83178eba5b59df4d0"><div class="ttname"><a href="classParaViewModule.html#a139effdde88a24e83178eba5b59df4d0">ParaViewModule::makeNew</a></div><div class="ttdeci">static Ref&lt; Module &gt; makeNew(const String &amp;name, const Properties &amp;conf, const Properties &amp;props, const Properties &amp;globdat)</div><div class="ttdoc">Factory method for creating new ParaViewModule instances.</div><div class="ttdef"><b>Definition</b> ParaViewModule.cpp:643</div></div>
 <div class="ttc" id="aclassParaViewModule_html_a396c73442369b5fb4721eb67fe495c52"><div class="ttname"><a href="classParaViewModule.html#a396c73442369b5fb4721eb67fe495c52">ParaViewModule::shutdown</a></div><div class="ttdeci">virtual void shutdown(const Properties &amp;globdat) override</div><div class="ttdoc">Shutdown and finalize ParaView export.</div><div class="ttdef"><b>Definition</b> ParaViewModule.cpp:215</div></div>
 <div class="ttc" id="aclassParaViewModule_html_a5f50032835669a90d8fc9634b1cd9902"><div class="ttname"><a href="classParaViewModule.html#a5f50032835669a90d8fc9634b1cd9902">ParaViewModule::run</a></div><div class="ttdeci">virtual Status run(const Properties &amp;globdat) override</div><div class="ttdoc">Run the ParaView export.</div><div class="ttdef"><b>Definition</b> ParaViewModule.cpp:137</div></div>
-<div class="ttc" id="aclassParaViewModule_html_a9f1df304e1644706ef0f91920ca16ae8"><div class="ttname"><a href="classParaViewModule.html#a9f1df304e1644706ef0f91920ca16ae8">ParaViewModule::declare</a></div><div class="ttdeci">static void declare()</div><div class="ttdoc">Register ParaViewModule type with ModuleFactory.</div><div class="ttdef"><b>Definition</b> ParaViewModule.cpp:694</div></div>
+<div class="ttc" id="aclassParaViewModule_html_a9f1df304e1644706ef0f91920ca16ae8"><div class="ttname"><a href="classParaViewModule.html#a9f1df304e1644706ef0f91920ca16ae8">ParaViewModule::declare</a></div><div class="ttdeci">static void declare()</div><div class="ttdoc">Register ParaViewModule type with ModuleFactory.</div><div class="ttdef"><b>Definition</b> ParaViewModule.cpp:658</div></div>
 <div class="ttc" id="aclassParaViewModule_html_ab493215b88f57a0608a210368391b760"><div class="ttname"><a href="classParaViewModule.html#ab493215b88f57a0608a210368391b760">ParaViewModule::SPACING</a></div><div class="ttdeci">static const char * SPACING</div><div class="ttdoc">XML indentation spacing.</div><div class="ttdef"><b>Definition</b> ParaViewModule.h:130</div></div>
 <div class="ttc" id="aclassParaViewModule_html_ab8ec12fee492317e93c99ce73cd6be45"><div class="ttname"><a href="classParaViewModule.html#ab8ec12fee492317e93c99ce73cd6be45">ParaViewModule::TYPE_NAME</a></div><div class="ttdeci">static const char * TYPE_NAME</div><div class="ttdoc">Module type name.</div><div class="ttdef"><b>Definition</b> ParaViewModule.h:129</div></div>
 <div class="ttc" id="aclassParaViewModule_html_abe7c6354b0d48ba70673990c073aa23c"><div class="ttname"><a href="classParaViewModule.html#abe7c6354b0d48ba70673990c073aa23c">ParaViewModule::init</a></div><div class="ttdeci">virtual Status init(const Properties &amp;conf, const Properties &amp;props, const Properties &amp;globdat) override</div><div class="ttdoc">Initialize the module.</div><div class="ttdef"><b>Definition</b> ParaViewModule.cpp:49</div></div>

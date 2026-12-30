@@ -149,15 +149,16 @@ Protected Member Functions</h2></td></tr>
 <tr class="memitem:ad1de2bb7055fbf89b8522e81d676306f" id="r_ad1de2bb7055fbf89b8522e81d676306f"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classJointContactModel.html#ad1de2bb7055fbf89b8522e81d676306f">findContacts_</a> (const Vector &amp;disp)</td></tr>
 <tr class="memdesc:ad1de2bb7055fbf89b8522e81d676306f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Find pairs of joints in contact.  <br /></td></tr>
 <tr class="separator:ad1de2bb7055fbf89b8522e81d676306f"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a9aa47cb7d84e857fd9258d4914130c0c" id="r_a9aa47cb7d84e857fd9258d4914130c0c"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classJointContactModel.html#a9aa47cb7d84e857fd9258d4914130c0c">computeContacts_</a> (MatrixBuilder &amp;mbld, const Vector &amp;fint, const IdxVector &amp;nodesA, const IdxVector &amp;nodesB, const Vector &amp;disp)</td></tr>
-<tr class="memdesc:a9aa47cb7d84e857fd9258d4914130c0c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compute contact effects for detected contact pairs.  <br /></td></tr>
-<tr class="separator:a9aa47cb7d84e857fd9258d4914130c0c"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a45bc200d864901f0cdad3f2f368bfddf" id="r_a45bc200d864901f0cdad3f2f368bfddf"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classJointContactModel.html#a45bc200d864901f0cdad3f2f368bfddf">computeContact_</a> (Matrix contactStiffness, Vector contactForce, Vector posA, Vector posB)</td></tr>
-<tr class="memdesc:a45bc200d864901f0cdad3f2f368bfddf"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compute single contact interaction.  <br /></td></tr>
-<tr class="separator:a45bc200d864901f0cdad3f2f368bfddf"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4e791f0e1960fad0b704d9ebb3f4da14" id="r_a4e791f0e1960fad0b704d9ebb3f4da14"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classJointContactModel.html#a4e791f0e1960fad0b704d9ebb3f4da14">computeContacts_</a> (double &amp;energy, Vector &amp;nodeEnergy, Vector &amp;nodeStiff, MatrixBuilder &amp;mbld, const Vector &amp;fint, const IdxVector &amp;nodesA, const IdxVector &amp;nodesB, const Vector &amp;disp)</td></tr>
+<tr class="memdesc:a4e791f0e1960fad0b704d9ebb3f4da14"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compute contact effects for detected contact pairs.  <br /></td></tr>
+<tr class="separator:a4e791f0e1960fad0b704d9ebb3f4da14"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af59d1d3b80b06c3cad1a08f65460a7d5" id="r_af59d1d3b80b06c3cad1a08f65460a7d5"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classJointContactModel.html#af59d1d3b80b06c3cad1a08f65460a7d5">computeContact_</a> (double &amp;energy, Matrix contactStiffness, Vector contactForce, Vector posA, Vector posB)</td></tr>
+<tr class="memdesc:af59d1d3b80b06c3cad1a08f65460a7d5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compute single contact interaction.  <br /></td></tr>
+<tr class="separator:af59d1d3b80b06c3cad1a08f65460a7d5"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Implements contact mechanics between joints modeled as spheres using penalty methods. Detects contact pairs and computes contact forces and stiffness contributions for joint-to-joint interactions. </p>
+<div class="textblock"><dl class="deprecated"><dt><b><a class="el" href="deprecated.html#_deprecated000001">Deprecated:</a></b></dt><dd><a class="el" href="classRodContactModel.html" title="Model for rod-to-rod contact interactions using penalty methods.">RodContactModel</a> includes the contact between joints. </dd></dl>
+<p>Implements contact mechanics between joints modeled as spheres using penalty methods. Detects contact pairs and computes contact forces and stiffness contributions for joint-to-joint interactions. </p>
 </div><h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a756111d9b6aba06a84cd1a5487045b56" name="a756111d9b6aba06a84cd1a5487045b56"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a756111d9b6aba06a84cd1a5487045b56">&#9670;&#160;</a></span>JointContactModel()</h2>
@@ -217,8 +218,8 @@ Protected Member Functions</h2></td></tr>
 </div>
 </div>
 <h2 class="groupheader">Member Function Documentation</h2>
-<a id="a45bc200d864901f0cdad3f2f368bfddf" name="a45bc200d864901f0cdad3f2f368bfddf"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a45bc200d864901f0cdad3f2f368bfddf">&#9670;&#160;</a></span>computeContact_()</h2>
+<a id="af59d1d3b80b06c3cad1a08f65460a7d5" name="af59d1d3b80b06c3cad1a08f65460a7d5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af59d1d3b80b06c3cad1a08f65460a7d5">&#9670;&#160;</a></span>computeContact_()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -229,6 +230,12 @@ Protected Member Functions</h2></td></tr>
         <tr>
           <td class="memname">void JointContactModel::computeContact_ </td>
           <td>(</td>
+          <td class="paramtype">double &amp;&#160;</td>
+          <td class="paramname"><em>energy</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
           <td class="paramtype">Matrix&#160;</td>
           <td class="paramname"><em>contactStiffness</em>, </td>
         </tr>
@@ -264,6 +271,7 @@ Protected Member Functions</h2></td></tr>
 </div><div class="memdoc">
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
+    <tr><td class="paramdir">[out]</td><td class="paramname">energy</td><td>Penalty energy 1/2 k g^2 of the pair </td></tr>
     <tr><td class="paramdir">[out]</td><td class="paramname">contactStiffness</td><td>Contact stiffness matrix </td></tr>
     <tr><td class="paramdir">[out]</td><td class="paramname">contactForce</td><td>Contact force vector </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">posA</td><td>Position of first joint </td></tr>
@@ -274,8 +282,8 @@ Protected Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a9aa47cb7d84e857fd9258d4914130c0c" name="a9aa47cb7d84e857fd9258d4914130c0c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a9aa47cb7d84e857fd9258d4914130c0c">&#9670;&#160;</a></span>computeContacts_()</h2>
+<a id="a4e791f0e1960fad0b704d9ebb3f4da14" name="a4e791f0e1960fad0b704d9ebb3f4da14"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4e791f0e1960fad0b704d9ebb3f4da14">&#9670;&#160;</a></span>computeContacts_()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -286,6 +294,24 @@ Protected Member Functions</h2></td></tr>
         <tr>
           <td class="memname">void JointContactModel::computeContacts_ </td>
           <td>(</td>
+          <td class="paramtype">double &amp;&#160;</td>
+          <td class="paramname"><em>energy</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">Vector &amp;&#160;</td>
+          <td class="paramname"><em>nodeEnergy</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">Vector &amp;&#160;</td>
+          <td class="paramname"><em>nodeStiff</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
           <td class="paramtype">MatrixBuilder &amp;&#160;</td>
           <td class="paramname"><em>mbld</em>, </td>
         </tr>
@@ -327,6 +353,9 @@ Protected Member Functions</h2></td></tr>
 </div><div class="memdoc">
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
+    <tr><td class="paramdir">[out]</td><td class="paramname">energy</td><td>Penalty energy of all contact pairs </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">nodeEnergy</td><td>Penalty energy per node (all nodes), half of a pair's energy to each joint node </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">nodeStiff</td><td>Contact stiffness per node (all nodes), for the time step </td></tr>
     <tr><td class="paramdir">[in,out]</td><td class="paramname">mbld</td><td>Stiffness matrix builder, updated with contact contributions </td></tr>
     <tr><td class="paramdir">[in,out]</td><td class="paramname">fint</td><td>Internal force vector, updated with contact contributions </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">nodesA</td><td>Node IDs of first contact side </td></tr>

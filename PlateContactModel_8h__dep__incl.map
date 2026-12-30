@@ -1,0 +1,13 @@
+<map id="src/models/PlateContactModel.h" name="src/models/PlateContactModel.h">
+<area shape="rect" id="Node000001" title="Contact of rod nodes with rigid flat plates." alt="" coords="246,5,478,31"/>
+<area shape="rect" id="Node000002" href="$ImpactModel_8cpp.html" title="Implementation of impact model." alt="" coords="5,79,215,104"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="309,37,152,81,150,76,307,32"/>
+<area shape="rect" id="Node000003" href="$PlateContactModel_8cpp.html" title="Implementation of PlateContactModel class." alt="" coords="239,79,485,104"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="365,44,365,79,359,79,359,44"/>
+<area shape="rect" id="Node000004" href="$__declareModels_8h.html" title="Model factory registration declarations." alt="" coords="509,79,719,104"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="417,32,574,76,572,81,415,37"/>
+<area shape="rect" id="Node000005" href="$main_8cpp.html" title="Main entry point for the application." alt="" coords="465,152,571,177"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="589,114,535,154,532,150,586,110"/>
+<area shape="rect" id="Node000006" href="$__declareModels_8cpp.html" title="Implementation of model factory registration." alt="" coords="595,152,822,177"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="642,110,695,150,692,154,639,114"/>
+</map>

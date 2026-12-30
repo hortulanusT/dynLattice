@@ -83,46 +83,47 @@ $(function() {
   <div class="headertitle"><div class="title">Usage</div></div>
 </div><!--header-->
 <div class="contents">
-<div class="textblock"><h1><a class="anchor" id="autotoc_md27"></a>
+<div class="textblock"><h1><a class="anchor" id="autotoc_md40"></a>
 Example 1: spin-up of a flexible beam</h1>
 <p>As an example use-case, the transient <a class="el" href="transientbenchmarks.html#transient1">Test 1</a> is laid out and explained.</p>
-<h2><a class="anchor" id="autotoc_md28"></a>
+<h2><a class="anchor" id="autotoc_md41"></a>
 Explanation</h2>
 <p>Test 1 reproduces Example 5.1 from <a href="https://doi.org/10.1016/0045-7825(88)90073-4">Simo, Vu-Quoc (1988)</a>: a straight, initially unstressed flexible rod, clamped at one end to a rigid hub, is spun up by a prescribed base rotation. The rod is free at its other end. This serves as a first tutorial case: it involves only a single rod with a minimal (elastic) model, yet it already exercises the full dynamic solver, the rod's geometrically-exact (Cosserat) kinematics, and different boundary-conditions. The rod itself is 10m long, unloaded otherwise and starts out perfectly straight, as shown below.</p>
 <div class="image">
 <img src="test1_schematic.png" alt=""/>
 <div class="caption">
 Test 1 Geometry</div></div>
-    <p>The fixed end is only fixed in translation and has a rotation about the out-of-plane axis (<code>rz</code>) prescribed to follow \(\psi(t) = 6/15 \cdot (1-\cos(2\pi t/15))\) for \(t&lt;15\)s and held constant afterwards (see <code>model.model.disp.scaleFunc</code> in the detailed explanation) — a single sinusoidal half-wave ramp up to a constant angular velocity. Physically, this drives a spin-up phase (0s-15s) in which the rod elongates under the growing centrifugal load, followed by a free-flutter phase (15s-30s) in which the tip continues to oscillate once the prescribed rotation has plateaued. The results obtained with the current implementation agree well with the reference solution from literature; see <a class="el" href="transientbenchmarks.html">Transient Benchmarks</a> for the quantitative comparison.</p>
+    <p>The fixed end is only fixed in translation and has a prescribed rotation \(\psi(t)\) about the out-of-plane axis (<code>rz</code>). Explicit runs prescribe the acceleration: \(\ddot\psi(t) = 6/15 \cdot (1-\cos(2\pi t/15))\) for \(t&lt;15\)s and zero afterwards (see <code>model.model.disp.scaleFunc</code> in the detailed explanation). So the angular velocity grows smoothly to 6 rad/s and then stays constant. Physically, this drives a spin-up phase (0s-15s) in which the rod elongates under the growing centrifugal load, followed by a free-flutter phase (15s-30s) in which the tip continues to oscillate. The results obtained with the current implementation agree well with the reference solution from literature; see <a class="el" href="transientbenchmarks.html">Transient Benchmarks</a> for the quantitative comparison.</p>
 <p>The settings below produce a series of ParaView (<code>.vtu</code>/<code>.pvd</code>) files that can be opened directly in ParaView, or rendered into a video like the one below:</p>
 <div class="image">
 <img src="test1_animate.gif" alt=""/>
 <div class="caption">
 Test 1 Animation</div></div>
-    <h2><a class="anchor" id="autotoc_md29"></a>
+    <h2><a class="anchor" id="autotoc_md42"></a>
 Setup</h2>
 <p>As a first step, we need to compile the program using <code>jive make</code>. This will create the executable <code>bin/dynLattice</code> we can use to run the simulation.</p>
 <p>The next step is to create the needed files, starting with the geometry file, in this case <code>tests/transient/test1.geo</code>. The <code>GMSH</code> syntax can be found on their <a href="https://gmsh.info/doc/texinfo/gmsh.html#Gmsh-scripting-language">documentation</a>.</p>
 <p>Now, we need to create our property file with model inputs. For our case, it can be found in <code>tests/transient/test1.pro</code> and will be explained line-by-line in the following. Note that the file contains include statements for three other input files: <code>input.pro</code>, <code>model.pro</code> and <code>output.pro</code>. Some of the contents of these included files are overwritten in <code>test1.pro</code> after the <code>include</code> statements. A detailed overview over the properties and their effects can be found in <a class="el" href="prop1.html">Properties for Example 1</a></p>
-<h1><a class="anchor" id="autotoc_md30"></a>
-Example 2: dynamic crush of a re-entrant honeycomb lattice</h1>
-<p>As a second, more involved example, <code>tests/docs/test2.pro</code> is laid out, adapted from <a href="https://doi.org/10.1016/j.ijimpeng.2025.105402">Gärtner et al. (2025)</a>.</p>
-<h2><a class="anchor" id="autotoc_md31"></a>
+<h1><a class="anchor" id="autotoc_md43"></a>
+Example 2: impact on a re-entrant honeycomb lattice</h1>
+<p>The second, more involved example is <code>tests/transient/test4.pro</code>, adapted from the impact experiments in <a href="https://doi.org/10.1016/j.ijimpeng.2025.105402">Gärtner et al. (2025)</a>.</p>
+<h2><a class="anchor" id="autotoc_md44"></a>
 Explanation</h2>
-<p>Test 2 is adapted from the impact experiments in <a href="https://doi.org/10.1016/j.ijimpeng.2025.105402">Gärtner et al. (2025)</a>, which studies whether re-entrant (auxetic) honeycomb geometries actually help mitigate transmitted impact loads compared to conventional lattices. The lattice itself is a re-entrant honeycomb unit cell tiled 6×4 times, made of slender elasto-plastic steel rods, and repeats periodically in the horizontal direction so that it behaves as an effectively infinite strip in that direction, as shown below.</p>
+<p>The paper studies whether re-entrant (auxetic) honeycombs help to mitigate impact loads compared to conventional lattices. The lattice here is a re-entrant honeycomb of 6×4 cells, made of elasto-plastic steel rods. For a shorter run, cells and struts are twice as large as in the experiment, which keeps the relative density. The model is a slice of the 25 mm deep specimen, as thick as the struts (1.5 mm), and all masses are scaled accordingly.</p>
 <div class="image">
-<img src="test2_schematic.png" alt=""/>
+<img src="test4_schematic.png" alt=""/>
 <div class="caption">
-Test 2 Geometry</div></div>
-    <p>The top edge represents a rigid impactor: it carries an attached mass and is given an initial downward velocity of \(v_0=70\) m/s, so it starts flying freely into the lattice below it. The bottom edge rests on a compliant support, modeled as a slender elastic spring rod representing the finite stiffness of the support/load-cell plate used in the experiments. Both edges are otherwise guided to move only vertically. Since the lattice walls come into contact with each other as the re-entrant cells collapse, both rod-rod and rod-joint self-contact are enabled.</p>
-<p>The simulation runs until the impactor has moved down by half the lattice's height and its velocity becomes non-negative again, i.e. until the lattice has been crushed by about 50% and starts to rebound. Physically, a compressive wave runs down through the tiled unit cells, with plastic hinges forming at the rod junctions (visible as the brighter segments around the (elastic) joints) and the re-entrant cells drawing inward rather than bulging outward, which is the defining characteristic of auxetic geometries. Unlike Test 1, there is no direct literature data to compare to, but the corresponding publication <a href="https://doi.org/10.1016/j.ijimpeng.2025.105402">Gärtner et al. (2025)</a> compares a similar (but larger) setup against Experiments and commercial FE-Engines; it primarily illustrates a more complex model setup, see <a class="el" href="transientbenchmarks.html">Transient Benchmarks</a> and <a class="el" href="contactbenchmarks.html">Contact Benchmarks</a> for validated benchmarks of the individual ingredients (contact, plasticity) used here.</p>
+Test 4 Geometry</div></div>
+    <p>A steel strike face lies on the lattice, and the top nodes under it are tied to it. An aluminium plunger starts 5 mm above and hits the face with \(v_0=71\) m/s, with the mass and speed of the experiment. Both are rigid bodies that only move vertically and touch by contact, whose stiffness stands for that of the two bodies. The bottom edge rests on a slender elastic spring rod, which represents the finite stiffness of the base plate. The struts can touch each other as the cells collapse, so the contact between rods is enabled.</p>
+<p>The first hit is short and elastic: the light face is thrown a few millimetres ahead, until the lattice has slowed it down and the plunger catches up. In the experiment the plunger can yield, which this elastic contact leaves out, so the real face should jump less. Both then crush the lattice to about half its height. Plastic hinges form next to the joints (bright in the animation) and the cells draw inward instead of bulging outward, which is the defining characteristic of auxetic geometries. The lattice then pushes both bodies back. The simulation ends when the plunger has left the face, with a gap of 1 mm.</p>
 <div class="image">
-<img src="test2_animate.gif" alt=""/>
+<img src="test4_animate.gif" alt=""/>
 <div class="caption">
-Test 2 Animation (1 Frame ~ 1% Strain)</div></div>
-    <h2><a class="anchor" id="autotoc_md32"></a>
+Test 4 Animation</div></div>
+    <p>There is no data in literature for exactly this setup. The test checks the balance of energy and momentum, see <a class="el" href="transientbenchmarks.html">Transient Benchmarks</a>.</p>
+<h2><a class="anchor" id="autotoc_md45"></a>
 Setup</h2>
-<p>The workflow is the same as for <a class="el" href="transientbenchmarks.html#transient1">Example 1</a>: compile with <code>jive make</code>, then supply a geometry file (here <code>tests/docs/re-entrant.geo</code>, parameterized so the same file generates the honeycomb for any cell angle/aspect ratio/repetition count) and a property file (<code>tests/docs/test2.pro</code>, including <code>input.pro</code>, <code>model.pro</code> and <code>output.pro</code> from the same folder). A detailed, line-by-line overview of the properties can be found in <a class="el" href="prop2.html">Properties for Example 2</a>. </p>
+<p>The workflow is the same as for <a class="el" href="transientbenchmarks.html#transient1">Example 1</a>: compile with <code>jive make</code>, then supply a geometry file (here <code>tests/transient/test4.geo</code>, which generates the honeycomb for any cell angle, aspect ratio and number of cells) and a property file (<code>tests/transient/test4.pro</code>). A detailed, line-by-line overview of the properties can be found in <a class="el" href="prop2.html">Properties for Example 2</a>. </p>
 </div></div><!-- contents -->
 </div><!-- PageDoc -->
 <!-- start footer part -->

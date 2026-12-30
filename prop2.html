@@ -85,252 +85,78 @@ $(function() {
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><b>Program Control</b>   </td><td class="markdownTableBodyNone"></td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>control.runWhile="ymax.disp.dy/SIZE.Y&gt;-0.5 &amp;&amp; ymax.velo.dy &lt;= 0.";</code>   </td><td class="markdownTableBodyNone">terminate once the impactor ("ymax") has moved down by more than half the lattice's height (50% nominal compaction) or has stopped moving downward (i.e. it has started to rebound)    </td></tr>
+<td class="markdownTableBodyNone"><code>control.runWhile = "plunger.velo.dy &lt; 0. \|\| 5e-3 + plunger.disp.dy - face.disp.dy &lt; 1e-3";</code>   </td><td class="markdownTableBodyNone">run until the plunger moves up again and is 1 mm away from the strike face (5e-3: the gap at the start)    </td></tr>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><b>Solver Configuration</b>   </td><td class="markdownTableBodyNone"></td></tr>
 <tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>Solver.modules = [ "integrator" ];</code>   </td><td class="markdownTableBodyNone">defines the modules that make up the solver; again only one, called <code>integrator</code>    </td></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>Solver.integrator.type = "MilneDevice";</code>   </td><td class="markdownTableBodyNone">use the same adaptive <a class="el" href="classMilneDeviceModule.html" title="Module implementing Milne&#39;s device predictor-corrector method.">MilneDeviceModule</a> integrator as in <a class="el" href="prop1.html">Properties for Example 1</a>    </td></tr>
+<td class="markdownTableBodyNone"><code>Solver.integrator.type = "LeapFrog";</code>   </td><td class="markdownTableBodyNone">the same integrator as in <a class="el" href="prop1.html">Properties for Example 1</a>, with the same defaults for time step and mass matrix (<a class="el" href="prop1.html#integratordefaults">Time step and mass matrix</a>). The thin, short rods have much higher frequencies than the beam of Example 1, so the time step is much smaller. While rods are in contact, the step is shortened automatically    </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>Solver.integrator.deltaTime = 2e-9;</code>   </td><td class="markdownTableBodyNone">start with a much smaller time step \(2\times10^{-9}\)s than Test 1, since the impact loading and thin rods involve much higher characteristic frequencies    </td></tr>
+<td class="markdownTableBodyNone"><code>Solver.integrator.dofs_SO3 = ["rx", "ry", "rz"];</code>   </td><td class="markdownTableBodyNone">rotation dofs, updated with the exponential map (on SO(3)). Default: the rotation dofs of the rod model; a different list is an error    </td></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>Solver.integrator.dofs_SO3 = ["rx", "ry", "rz"];</code>   </td><td class="markdownTableBodyNone">tell the integrator which degrees of freedom are rotations living on SO(3), so it can update/interpolate them consistently    </td></tr>
+<td class="markdownTableBodyNone"><code>Solver.integrator.updateWhen = false;</code>   </td><td class="markdownTableBodyNone">keep the mass matrix of the first step (default: rebuilt every step, so that the rotational inertia follows the rotations); same results in 2D, faster; keep the default in 3D    </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>Solver.integrator.lengthScale = 3.7500000000000003e-05;</code>   </td><td class="markdownTableBodyNone">a characteristic length used internally to non-dimensionalize the adaptive error estimate    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>Solver.integrator.precision = .3e-4;</code>   </td><td class="markdownTableBodyNone">set the target relative error used by the adaptive step-size control    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><b>File Includes</b>   </td><td class="markdownTableBodyNone"></td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>include "input.pro";</code>   </td><td class="markdownTableBodyNone">include the <a class="el" href="prop2.html#input2">input.pro</a> file defining input modules, the parameterized geometry and periodic node groups    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>include "model.pro";</code>   </td><td class="markdownTableBodyNone">include the <a class="el" href="prop2.html#model2">model.pro</a> file defining the lattice, contact, impact and support models    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>include "output.pro";</code>   </td><td class="markdownTableBodyNone">include the <a class="el" href="prop2.html#output2">output.pro</a> file defining output modules and data collection   </td></tr>
-</table>
-<h1><a class="anchor" id="input2"></a>
-input.pro</h1>
-<p>The <code>input.pro</code> file defines the input modules that read the parameterized geometry and set up the periodic node groups.</p>
-<table class="markdownTable">
-<tr class="markdownTableHead">
-<th class="markdownTableHeadNone">Command   </th><th class="markdownTableHeadNone">Explanation    </th></tr>
-<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><b>Input Module Configuration</b>   </td><td class="markdownTableBodyNone"></td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>Input.modules = [ "input", "nodeInput" ];</code>   </td><td class="markdownTableBodyNone">define the input modules: "input" for geometry reading and "nodeInput" for node group creation    </td></tr>
-<tr class="markdownTableRowOdd">
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><b>Geometry Input Settings</b>   </td><td class="markdownTableBodyNone"></td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>Input.input.type = "GMSHInput";</code>   </td><td class="markdownTableBodyNone">specify that the input module is a <a class="el" href="classGMSHInputModule.html" title="Module for importing geometry and mesh data using GMSH API.">GMSHInputModule</a>    </td></tr>
-<tr class="markdownTableRowOdd">
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>Input.input.verbose = false;</code>   </td><td class="markdownTableBodyNone">suppress some outputs    </td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>Input.input.store_tangents = true;</code>   </td><td class="markdownTableBodyNone">additionally store the tangent direction of each rod segment at the nodes, needed to construct the initial (curved) rod kinematics    </td></tr>
-<tr class="markdownTableRowOdd">
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>Input.input.onelab.Rotation = "180";</code>   </td><td class="markdownTableBodyNone">set the GMSH <code>onelab</code> parameter <code>Rotation</code> (rotates the whole structure by 180°)    </td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>Input.input.onelab.BaseWidth="0.0083";</code>   </td><td class="markdownTableBodyNone">set the honeycomb's base bar width \(b\) (before scaling)    </td></tr>
-<tr class="markdownTableRowOdd">
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>Input.input.onelab.LengthRatio="0.5883253012048192";</code>   </td><td class="markdownTableBodyNone">set the ratio between the two bar lengths of the re-entrant unit cell    </td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>Input.input.onelab.Angle="55";</code>   </td><td class="markdownTableBodyNone">set the re-entrant angle between the two bars to 55°    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>Input.input.onelab.Thickness="0.00075";</code>   </td><td class="markdownTableBodyNone">set the (unused by the .geo file directly, but referenced for context) wall thickness to 0.75mm    </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>Input.input.onelab.RepX="3";</code>   </td><td class="markdownTableBodyNone">tile the unit cell 6 times in the horizontal (x) direction    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>Input.input.onelab.RepY="2";</code>   </td><td class="markdownTableBodyNone">tile the unit cell 4 times in the vertical (y) direction    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>Input.input.onelab.Scale="4.0";</code>   </td><td class="markdownTableBodyNone">apply a scaling factor of 4 to recover the original size from the paper    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>Input.input.file="tests/docs/re-entrant.geo";</code>   </td><td class="markdownTableBodyNone">set the geometry file path    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><b>Node Group Definition</b>   </td><td class="markdownTableBodyNone"></td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>Input.nodeInput.type = "PBCGroupInput";</code>   </td><td class="markdownTableBodyNone">use <a class="el" href="classPBCGroupInputModule.html" title="Module for automatic periodic boundary condition node group generation.">PBCGroupInputModule</a> instead of the plain <a class="el" href="classGroupInputModule.html" title="Module for generating node and element groups from input specifications.">GroupInputModule</a> from <a class="el" href="prop1.html">Properties for Example 1</a>, which additionally derives the boundary node groups (<code>xmin</code>, <code>xmax</code>, <code>ymin</code>, <code>ymax</code>, and the corner nodes) needed to apply periodic boundary conditions    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>Input.nodeInput.groupSettings.restrictToGroup = "points";</code>   </td><td class="markdownTableBodyNone">only consider the original GMSH geometry points (not intermediate/duplicated nodes) when constructing these boundary groups    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>Input.nodeInput.ymax.xbounds=["ORIGIN.X+SIZE.X/2-SIZE.X/6","ORIGIN.X+SIZE.X/2+SIZE.X/6"];</code>   </td><td class="markdownTableBodyNone">narrow the default "ymax" (top edge) group down to its central third, matching the finite width of the physical impactor    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>Input.nodeInput.ymax.restrictToGroup = "beams";</code>   </td><td class="markdownTableBodyNone">loosen the restriction for the narrowed "ymax" group to all nodes that belong to the lattice ("beams")   </td></tr>
+<td class="markdownTableBodyNone">&lsquo;Input.input.onelab.Thickness='0.0015&rsquo;;<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; strut thickness, for information only: the .geo file does not use it \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>Input.input.onelab.RepX="6";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; tile the unit cell 6 times in the horizontal (x) direction \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>Input.input.onelab.RepY="4";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; tile the unit cell 4 times in the vertical (y) direction \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>Input.input.onelab.Scale="2.0";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; cells twice as large as in the experiment, for a shorter run \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>Input.input.file = "$(CASE_NAME).geo";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; set the geometry file path \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt; **Node Group Definition** \ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>Input.nodeInput.type = "PBCGroupInput";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; <a class="el" href="classPBCGroupInputModule.html" title="Module for automatic periodic boundary condition node group generation.">PBCGroupInputModule</a>: derives the boundary node groups (</code>xmin<code>,</code>xmax<code>,</code>ymin<code>,</code>ymax<code>, and the corner nodes); there is no periodicity in this example \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>Input.nodeInput.groupSettings.restrictToGroup = "points";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; only consider the original GMSH geometry points (not intermediate/duplicated nodes) when constructing these boundary groups \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>Input.nodeInput.ymax.xbounds=['ORIGIN.X+SIZE.X/2-0.0327','ORIGIN.X+SIZE.X/2+0.0327'];<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; narrow the group "ymax" (top edge) down to the 65.4 mm under the strike face \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>Input.nodeInput.ymax.restrictToGroup = "beams";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; loosen the restriction for the narrowed "ymax" group to all nodes that belong to the lattice ("beams") \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt; **Model Structure** \ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.type = "Matrix";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; define the top-level model type as [MatrixModel](<a href="https://jive-manual.dynaflow.com/classjive_1_1model_1_1MatrixModel.html">https://jive-manual.dynaflow.com/classjive_1_1model_1_1MatrixModel.html</a>) \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.type = "Multi";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; specify that the model contains multiple sub-models ([MultiModel](<a href="https://jive-manual.dynaflow.com/classjive_1_1model_1_1MultiModel.html">https://jive-manual.dynaflow.com/classjive_1_1model_1_1MultiModel.html</a>)) \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.models = [ "lattice", "impact", "fixed", "support" ];<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; four sub-models: the lattice, the bodies that hit it, constraints that keep it planar, and the support \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt; **Lattice / <a class="el" href="classMaterial.html" title="Abstract base class for material models.">Material</a> Configuration** \ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.type = "Lattice";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; as in \ref prop1, use a <a class="el" href="classLatticeModel.html" title="Model for managing lattice structures composed of rod elements.">LatticeModel</a> to assemble many individual rods into one model \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.prefix = "beam_";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; prefix used for the individual rod element names \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.child.type = "specialCosseratRod";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; each rod in the lattice is again a <a class="el" href="classSpecialCosseratRodModel.html" title="Special Cosserat rod finite element model with geometrically exact kinematics.">SpecialCosseratRodModel</a> \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.child.dofNamesTrans = ["dx", "dy", "dz"];<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; translational degrees of freedom \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.child.dofNamesRot = ["rx", "ry", "rz"];<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; rotational degrees of freedom \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.child.material_ey = [ 0., 0., 1. ];<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; set the rod's local cross-section "up" direction, needed to orient the (non-circular) rectangular cross-section: a unit vector perpendicular to the rods (the program stops if it is off by more than 2 % in length or about 1 degree) \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.child.material.type="ElastoPlasticRod";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; unlike Test 1's purely elastic rod, use the elasto-plastic rod material to capture plastic hinge formation \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.child.material.cross_section = "rectangle";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; rectangular cross-section \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.child.material.side_length=[0.0015, 0.0015];<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; 1.5mm × 1.5mm cross-section, also twice as large as in the experiment: the relative density stays the same \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.child.material.young = 210e9;<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; steel Young's modulus, \f$210\f$GPa \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.child.material.poisson_ratio=0.265;<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; steel Poisson's ratio \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.child.material.density=8000.;<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; steel density, \f$8000\f$ kg/m³ \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.child.material.yieldType = "SuperEllipse";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; built-in yield surface \f$\sum_i \lvert s_i/(c_i-h_i)\rvert^{p_i}-1\f$; \f$h_i\f$ are the kinematic hardening stresses \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.child.material.yieldStrength = [...];<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; the strengths \f$c_i\f$ (one per DOF), scaled from a microscopic yield strength of 450 MPa to 280 MPa and to the cross-section \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.child.material.yieldExponent = [...];<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; the exponents \f$p_i\f$, written as floats \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.child.material.kinematicTensor = [...];<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; define the 6×6 kinematic-hardening modulus tensor, scaled from a reference hardening modulus of 20 GPa down to the 1.75 GPa hardening modulus fitted to the Johnson-Cook material model used experimentally \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.child.material.edge_factor = 1.25;<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; modify the elements at both ends of each rod (</code>edge_elements<code>, default 1) to account for the stiffening effect of the physical joints connecting the rods: their stiffness blocks (translational, coupling, rotational) are multiplied by \f$f^2\f$, \f$f^3\f$, \f$f^4\f$ and their mass blocks by \f$(2-f)^2\f$, \f$(2-f)^3\f$, \f$(2-f)^4\f$ with \f$f=1.25\f$, i.e. the edge elements become stiffer and, on purpose, lighter \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt; **Self-Contact** \ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.contact.type = "RodContact";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; enable rod-on-rod self-contact, since the re-entrant cells touch each other once sufficiently compacted \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.contact.radius=0.00075;<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; contact radius, half the side length of the struts \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.lattice.contact.penalty=562500.;<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; contact penalty stiffness in N/m \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt; **Impact** \ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.impact.type = "ImpactBC";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; <a class="el" href="classImpactModel.html" title="Rigid bodies that hit a lattice.">ImpactModel</a>: rigid bodies that hit the lattice, see \ref bodies \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.impact.dof = "dy";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; the bodies only move vertically \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.impact.radius = model.model.lattice.contact.radius;<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; contact radius of the rods, as in the self-contact \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.impact.bodies = [ "face", "plunger" ];<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; two bodies: the strike face and the plunger that hits it \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.impact.face.mass = "0.1308 / 25 * 1.5";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; mass of the steel face (130.8 g), scaled to the slice of 1.5 mm of the 25 mm deep specimen \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.impact.face.tied = "ymax";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; the top nodes move with the face, without rotation or sideways motion \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.impact.face.width = 0.0654;<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; width of the face \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.impact.face.offset = model.model.lattice.contact.radius;<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; its lower side touches the top rods: one radius above their nodes \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.impact.face.penalty = model.model.lattice.contact.penalty;<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; the other rods cannot pass the face \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.impact.plunger.mass = "1.199 / 25 * 1.5";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; mass of the plunger (1.199 kg), scaled in the same way \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.impact.plunger.velocity = -71.;<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; its initial velocity in m/s \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.impact.plunger.touches = "face";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; it hits the face, not the rods \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.impact.plunger.offset = 5e-3;<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; it starts 5 mm above the face \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.impact.plunger.penalty = 3e8;<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; contact stiffness in N/m: the bodies are rigid, so the contact stands for the aluminium plunger (72 GPa, a block of 20 mm as in the FE model of the paper) and the steel face (10 mm) in series, \f$1/\sum L/(E A)\f$ \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt; **Planar Constraints** \ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.fixed.type = "Dirichlet";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; keep the whole lattice planar \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.fixed.nodeGroups = [ "all", "all", "all", "ymin" ];<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; every node, and the bottom edge \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.fixed.dofs = [ "dz", "rx", "ry", "rz" ];<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; no out-of-plane translation and rotations; the bottom edge does not rotate at all \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.fixed.factors = [ 0., 0., 0., 0. ];<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; homogeneous (zero) constraints \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt; **Compliant Support Plate** \ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.support.type = "SpringMass";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; <a class="el" href="classSpringMassModel.html" title="Model for spring-mass systems at domain boundaries.">SpringMassModel</a>, used to model the compliant support as a small elastic rod rather than a rigid boundary \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.support.boundary = "ymin";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; attach the spring to the bottom ("ymin") edge \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.support.springs = [ "plate1"];<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; define a single named spring, "plate1" \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.support.plate1.extentVector = [ 0., -0.01, 0.];<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; the spring rod extends 10mm further downward from the lattice's base \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.support.plate1.nElem = 4;<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; discretize the spring rod into 4 elements \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.support.plate1.pElem = 1;<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; use linear (order 1) elements for the spring rod \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.support.plate1.type = "specialCosseratRod";<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; the spring itself is again a <a class="el" href="classSpecialCosseratRodModel.html" title="Special Cosserat rod finite element model with geometrically exact kinematics.">SpecialCosseratRodModel</a> \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.support.plate1.dofNamesTrans = [ "dx", "dy", "dz" ];<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; translational degrees of freedom \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.support.plate1.dofNamesRot = [ "rx", "ry", "rz" ];<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; rotational degrees of freedom \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowEven"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.support.plate1.material_ey = [0., 0., 1.];<code>\ilinebr &lt;/td&gt; &lt;td class="markdownTableBodyNone"&gt; cross-section orientation \ilinebr &lt;/td&gt; &lt;/tr&gt; &lt;tr class="markdownTableRowOdd"&gt; &lt;td class="markdownTableBodyNone"&gt;</code>model.model.support.plate1.material = "ElasticRod" { ... };`   </td><td class="markdownTableBodyNone">a purely elastic rod representing a steel plate, \(0.18\)m wide and 1.5mm deep (the slice), used to give the support a realistic, finite stiffness rather than being perfectly rigid   </td></tr>
 </table>
-<h1><a class="anchor" id="model2"></a>
-model.pro</h1>
-<p>The <code>model.pro</code> file defines the lattice, its material and contact behavior, and the impact/support boundary conditions.</p>
-<table class="markdownTable">
-<tr class="markdownTableHead">
-<th class="markdownTableHeadNone">Command   </th><th class="markdownTableHeadNone">Explanation    </th></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><b>Model Structure</b>   </td><td class="markdownTableBodyNone"></td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.type = "Matrix";</code>   </td><td class="markdownTableBodyNone">define the top-level model type as <a href="https://jive-manual.dynaflow.com/classjive_1_1model_1_1MatrixModel.html">MatrixModel</a>    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.type = "Multi";</code>   </td><td class="markdownTableBodyNone">specify that the model contains multiple sub-models (<a href="https://jive-manual.dynaflow.com/classjive_1_1model_1_1MultiModel.html">MultiModel</a>)    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.models = [ "lattice", "load", "fixed" ];</code>   </td><td class="markdownTableBodyNone">define three sub-models: the lattice itself, the loading/support conditions, and additional (planar) constraints    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><b>Lattice / <a class="el" href="classMaterial.html" title="Abstract base class for material models.">Material</a> Configuration</b>   </td><td class="markdownTableBodyNone"></td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.lattice.type = "Lattice";</code>   </td><td class="markdownTableBodyNone">as in <a class="el" href="prop1.html">Properties for Example 1</a>, use a <a class="el" href="classLatticeModel.html" title="Model for managing lattice structures composed of rod elements.">LatticeModel</a> to assemble many individual rods into one model    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.lattice.prefix = "beam_";</code>   </td><td class="markdownTableBodyNone">prefix used for the individual rod element names    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.lattice.child.type = "specialCosseratRod";</code>   </td><td class="markdownTableBodyNone">each rod in the lattice is again a <a class="el" href="classSpecialCosseratRodModel.html" title="Special Cosserat rod finite element model with geometrically exact kinematics.">SpecialCosseratRodModel</a>    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.lattice.child.dofNamesTrans = ["dx", "dy", "dz"];</code>   </td><td class="markdownTableBodyNone">translational degrees of freedom    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.lattice.child.dofNamesRot = ["rx", "ry", "rz"];</code>   </td><td class="markdownTableBodyNone">rotational degrees of freedom    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.lattice.child.material_ey = [ 0., 0., 1. ];</code>   </td><td class="markdownTableBodyNone">set the rod's local cross-section "up" direction, needed to orient the (non-circular) rectangular cross-section    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.lattice.child.material.type="ElastoPlasticRod";</code>   </td><td class="markdownTableBodyNone">unlike Test 1's purely elastic rod, use the elasto-plastic rod material to capture plastic hinge formation    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.lattice.child.material.cross_section = "rectangle";</code>   </td><td class="markdownTableBodyNone">rectangular cross-section    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.lattice.child.material.side_length=[0.00075, 0.00075];</code>   </td><td class="markdownTableBodyNone">0.75mm × 0.75mm cross-section    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.lattice.child.material.young = 210e9;</code>   </td><td class="markdownTableBodyNone">steel Young's modulus, \(210\)GPa    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.lattice.child.material.poisson_ratio=0.265;</code>   </td><td class="markdownTableBodyNone">steel Poisson's ratio    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.lattice.child.material.density=8000.;</code>   </td><td class="markdownTableBodyNone">steel density, \(8000\) kg/m³    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.lattice.child.material.yieldCond = "...";</code>   </td><td class="markdownTableBodyNone">define the (multi-axial) yield surface, fitted so its yield strength matches a macroscopic 280 MPa yield strength scaled from a microscopic J2 value of 450 MPa and the rod's cross-section    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.lattice.child.material.kinematicTensor = [...];</code>   </td><td class="markdownTableBodyNone">define the 6×6 kinematic-hardening modulus tensor, scaled from a reference hardening modulus of 20 GPa down to the 1.75 GPa hardening modulus fitted to the Johnson-Cook material model used experimentally    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.lattice.child.material.edge_factor = 1.25;</code>   </td><td class="markdownTableBodyNone">modify the elements at both ends of each rod (<code>edge_elements</code>, default 1) to account for the stiffening effect of the physical joints connecting the rods: their stiffness blocks (translational, coupling, rotational) are multiplied by \(f^2\), \(f^3\), \(f^4\) and their mass blocks by \((2-f)^2\), \((2-f)^3\), \((2-f)^4\) with \(f=1.25\), i.e. the edge elements become stiffer and, on purpose, lighter    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><b>Self-Contact</b>   </td><td class="markdownTableBodyNone"></td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.lattice.contact.type = "RodContact";</code>   </td><td class="markdownTableBodyNone">enable rod-on-rod self-contact, since the re-entrant cells touch each other once sufficiently compacted    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.lattice.contact.radius=0.000375;</code>   </td><td class="markdownTableBodyNone">contact radius, matching the rod's half cross-section side length    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.lattice.contact.penaltySTS=56250.0;</code>   </td><td class="markdownTableBodyNone">segment-to-segment contact penalty stiffness    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.lattice.contact.penaltyNTS=562500.0;</code>   </td><td class="markdownTableBodyNone">node-to-segment contact penalty stiffness    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.lattice.jointContact.type = "JointContact";</code>   </td><td class="markdownTableBodyNone">additionally enable contact between the rod joints themselves    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.lattice.jointContact.radius=0.0005;</code>   </td><td class="markdownTableBodyNone">joint contact radius    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.lattice.jointContact.penalty=5625000.0;</code>   </td><td class="markdownTableBodyNone">joint contact penalty stiffness    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><b>Loading and Support</b>   </td><td class="markdownTableBodyNone"></td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.load.type = "Multi";</code>   </td><td class="markdownTableBodyNone">bundle the impact and support related sub-models together    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.load.models=["fix_dynamic","impact","init","top_bottom_mass"];</code>   </td><td class="markdownTableBodyNone">define the four loading sub-models    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.load.fix_dynamic.type = "Dirichlet";</code>   </td><td class="markdownTableBodyNone">guide the top and bottom edges so they can only move vertically    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.load.fix_dynamic.nodeGroups = [ "ymin", "ymax", "ymax" ];</code>   </td><td class="markdownTableBodyNone">apply this to the "ymin" and "ymax" edges    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.load.fix_dynamic.dofs = [ "rz", "dx", "rz" ];</code>   </td><td class="markdownTableBodyNone">constrain the bottom edge's rotation and the top edge's horizontal displacement and rotation    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.load.fix_dynamic.factors = [ 0., 0., 0. ];</code>   </td><td class="markdownTableBodyNone">all three constraints are homogeneous (zero)    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.load.init.type = "InitLoad";</code>   </td><td class="markdownTableBodyNone"><a class="el" href="classInitLoadModel.html" title="Model for setting initial displacement and velocity conditions.">InitLoadModel</a>, used to set the impactor's initial velocity    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.load.init.veloGroups = "ymax";</code>   </td><td class="markdownTableBodyNone">apply the initial velocity to the top ("ymax", impactor) group    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.load.init.veloDofs = "dy";</code>   </td><td class="markdownTableBodyNone">in the vertical direction    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.load.init.veloVals="-1*70.0";</code>   </td><td class="markdownTableBodyNone">initial impact velocity of \(70\)m/s, directed downward    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.load.impact.type = "ImpactBC";</code>   </td><td class="markdownTableBodyNone"><a class="el" href="classImpactModel.html" title="Model for impact boundary conditions with weighted acceleration updates.">ImpactModel</a>, used to give the impactor a finite effective mass so it decelerates realistically under the lattice's resistance    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.load.impact.nodeGroups = "ymax";</code>   </td><td class="markdownTableBodyNone">applies to the impactor group    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.load.impact.dofs = "dy";</code>   </td><td class="markdownTableBodyNone">in the vertical direction    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.load.impact.weights = "1.2 / 25 * 0.75";</code>   </td><td class="markdownTableBodyNone">(fraction of the) impactor mass    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.load.top_bottom_mass.type = "Mass";</code>   </td><td class="markdownTableBodyNone">add an additional lumped mass representing the striker plate's inertia    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.load.top_bottom_mass.nodeGroups = ["ymax"];</code>   </td><td class="markdownTableBodyNone">attached to the impactor group    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.load.top_bottom_mass.totalMass = ["0.1308/25*0.75"];</code>   </td><td class="markdownTableBodyNone">total mass distributed over that group    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.load.top_bottom_mass.dofs = ["dx", "dy", "dz"];</code>   </td><td class="markdownTableBodyNone">mass acts equally in all three translational directions    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><b>Additional Planar Constraints</b>   </td><td class="markdownTableBodyNone"></td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.fixed.type = "Dirichlet";</code>   </td><td class="markdownTableBodyNone">keep the whole lattice planar    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.fixed.nodeGroups = [ "all", "all", "all" ];</code>   </td><td class="markdownTableBodyNone">applies to every node    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.fixed.dofs = ["dz", "rx", "ry"];</code>   </td><td class="markdownTableBodyNone">constrain out-of-plane translation and the two in-plane bending rotations    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.fixed.dispIncr = 0.;</code>   </td><td class="markdownTableBodyNone">homogeneous (zero) constraint    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><b>Compliant Support Plate</b>   </td><td class="markdownTableBodyNone"></td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.models += "plate_springs";</code>   </td><td class="markdownTableBodyNone">add a further sub-model representing the support plate    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.plate_springs.type = "SpringMass";</code>   </td><td class="markdownTableBodyNone"><a class="el" href="classSpringMassModel.html" title="Model for spring-mass systems at domain boundaries.">SpringMassModel</a>, used to model the compliant support as a small elastic rod rather than a rigid boundary    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.plate_springs.boundary = "ymin";</code>   </td><td class="markdownTableBodyNone">attach the spring to the bottom ("ymin") edge    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.plate_springs.springs = [ "plate1"];</code>   </td><td class="markdownTableBodyNone">define a single named spring, "plate1"    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.plate_springs.plate1.extentVector = [ 0., -0.01, 0.];</code>   </td><td class="markdownTableBodyNone">the spring rod extends 10mm further downward from the lattice's base    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.plate_springs.plate1.nElem = 4;</code>   </td><td class="markdownTableBodyNone">discretize the spring rod into 4 elements    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.plate_springs.plate1.pElem = 1;</code>   </td><td class="markdownTableBodyNone">use linear (order 1) elements for the spring rod    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.plate_springs.plate1.type = "specialCosseratRod";</code>   </td><td class="markdownTableBodyNone">the spring itself is again a <a class="el" href="classSpecialCosseratRodModel.html" title="Special Cosserat rod finite element model with geometrically exact kinematics.">SpecialCosseratRodModel</a>    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.plate_springs.plate1.dofNamesTrans = [ "dx", "dy", "dz" ];</code>   </td><td class="markdownTableBodyNone">translational degrees of freedom    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.plate_springs.plate1.dofNamesRot = [ "rx", "ry", "rz" ];</code>   </td><td class="markdownTableBodyNone">rotational degrees of freedom    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.plate_springs.plate1.material_ey = [0., 0., 1.];</code>   </td><td class="markdownTableBodyNone">cross-section orientation    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.plate_springs.plate1.material = "ElasticRod" { ... };</code>   </td><td class="markdownTableBodyNone">a purely elastic rod representing a steel plate, \(0.18\)m wide and 0.75mm thick, used to give the support a realistic, finite stiffness rather than being perfectly rigid   </td></tr>
-</table>
-<dl class="section note"><dt>Note</dt><dd>The same yield surface \(\sum_i \lvert s_i/(c_i-h_i)\rvert^{p_i}-1\) can also be evaluated natively, which is faster than the interpreted <code>yieldCond</code> and gives the same results up to rounding. Replace the <code>yieldCond</code> lines (they cannot be combined) by <div class="fragment"><div class="line">model.model.lattice.child.material.yieldType     = &quot;SuperEllipse&quot;;</div>
-<div class="line">model.model.lattice.child.material.yieldStrength = [&quot;280/450*205*0.75^2&quot;, &quot;280/450*205*0.75^2&quot;, &quot;280/450*467.5*0.75^2&quot;, &quot;280/450*0.1175*0.75^3&quot;, &quot;280/450*0.1175*0.75^3&quot;, &quot;280/450*0.09375*0.75^3&quot;];</div>
-<div class="line">model.model.lattice.child.material.yieldExponent = [2.68, 2.68, 1.75, 1.93, 1.93, 1.70];</div>
-</div><!-- fragment --> <code>yieldStrength</code> holds the strengths \(c_i\) and <code>yieldExponent</code> the exponents \(p_i\) (one per DOF, written as floats); \(h_i\) are the kinematic hardening stresses. With isotropic hardening the constant becomes \(1+h_0\).</dd></dl>
+<dl class="section note"><dt>Note</dt><dd>Any other yield surface can be given as a formula with <code>yieldCond</code> instead of the three <code>yield...</code> lines above (they cannot be combined). It is interpreted and therefore slower. In the formula, <code>dx</code> to <code>rz</code> are the forces and moments and <code>h_dx</code> to <code>h_rz</code> the hardening stresses, for example <div class="fragment"><div class="line">model.model.lattice.child.material.yieldCond = &quot;(dz/350)^2 + (rx/0.2)^2 - 1&quot;;</div>
+</div><!-- fragment --> With isotropic hardening the constant 1 of the built-in surface becomes \(1+h_0\).</dd>
+<dd>
+<b>Sub-increments of the plastic update.</b> The return mapping (convex cutting plane) is only first order accurate: a large strain increment in one step gives a large error. The material therefore splits a large increment into \(n=\lceil f_\mathrm{trial}/(\mathrm{substepYield}\,|f_0|)\rceil\) equal sub-increments. Here \(f_\mathrm{trial}\) is the value of the yield function if the whole increment were elastic, i.e. a measure of how far it overshoots the yield surface, and \(f_0\) its value without stress ( \(-1\) in the examples above), so that the unit of the yield function does not matter. The result then hardly depends on the size of the load or time step.<ul>
+<li><code>model.model.lattice.child.material.substepYield = 0.02;</code> is the default (about 0.01 yield strains per sub-increment). The error is proportional to this value: a smaller value is more accurate, but slower.</li>
+<li><code>substepYield = 0.;</code> switches the splitting off.</li>
+<li><code>maxSubsteps</code> (default 250) limits \(n\). A warning is printed once if this limit is reached.</li>
+<li><code>precision</code> (default \(10^{-5}\)) ends the iterations of the return mapping: the yield function is then below \(\mathrm{precision}\,|f_0|\).</li>
+</ul>
+</dd>
+<dd>
+<b>Tangent of static runs.</b> Static runs solve every load step with Newton's method, which needs the derivative of the stress by the strain. <code>model.model.lattice.child.material.tangentType</code> selects how it is computed. This changes the number of iterations, but not the solution (within the precision of the solver). Explicit runs do not use it. The background is explained in <a class="el" href="physics.html">Physics notes</a>.<ul>
+<li><code>"Recursive"</code> differentiates every iteration of the return mapping. The solver converges quadratically: a few iterations per load step. It is the default for <code>yieldType = "SuperEllipse"</code> and only available there.</li>
+<li><code>"Numerical"</code> repeats the return mapping with slightly changed strains. The solver also converges quadratically in practice. It works for every yield surface and is the default for <code>yieldCond</code> with hardening.</li>
+<li><code>"Elastic"</code> uses the elastic stiffness. The solver converges only linearly once the rod yields: many iterations, the more the weaker the hardening. It can still converge for very large load steps where the other two fail. It is the default without hardening: a yielding rod then has no stiffness left in the direction of the plastic flow, and with <code>"Numerical"</code> the stiffness matrix can become singular.</li>
+</ul>
+</dd></dl>
 <h1><a class="anchor" id="output2"></a>
-output.pro</h1>
-<p>The <code>output.pro</code> file defines the output modules used to record the impact response and produce the ParaView visualization.</p>
+Output</h1>
 <table class="markdownTable">
 <tr class="markdownTableHead">
 <th class="markdownTableHeadNone">Command   </th><th class="markdownTableHeadNone">Explanation    </th></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><b>Logging Configuration</b>   </td><td class="markdownTableBodyNone"></td></tr>
+<td class="markdownTableBodyNone"><code>Output.modules = [ "groupOut", "disp", "paraview" ];</code>   </td><td class="markdownTableBodyNone">three output modules: group values, time history and ParaView    </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>log.pattern = "*.info";</code>   </td><td class="markdownTableBodyNone">only log "info"-level messages    </td></tr>
+<td class="markdownTableBodyNone"><code>Output.groupOut.type = "GroupOutput";</code>   </td><td class="markdownTableBodyNone"><a class="el" href="classGroupOutputModule.html" title="Module for extracting and storing group-based output data.">GroupOutputModule</a>, computes the values of node groups    </td></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>log.file="$(CASE_NAME)/run.log";</code>   </td><td class="markdownTableBodyNone">write the log to a file next to the case's other outputs    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><b>Output Module Configuration</b>   </td><td class="markdownTableBodyNone"></td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>Output.modules = ["groupOut", "sampling", "paraview"];</code>   </td><td class="markdownTableBodyNone">define three output modules: group averaging, CSV sampling, and ParaView visualization    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>Output.groupOut.type = "GroupOutput";</code>   </td><td class="markdownTableBodyNone"><a class="el" href="classGroupOutputModule.html" title="Module for extracting and storing group-based output data.">GroupOutputModule</a>, used to compute averaged group quantities used below    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>Output.groupOut.nodeGroups = ["ymax", "ymin", "plate1_bot"];</code>   </td><td class="markdownTableBodyNone">track the impactor, the base of the lattice, and the bottom of the support spring    </td></tr>
+<td class="markdownTableBodyNone"><code>Output.groupOut.nodeGroups = [ "plunger", "face", "plate1_bot" ];</code>   </td><td class="markdownTableBodyNone">the bodies (each is a node group) and the bottom of the support spring    </td></tr>
 <tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>Output.groupOut.dofs = "dy";</code>   </td><td class="markdownTableBodyNone">in the vertical direction    </td></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><b>CSV Output Configuration</b>   </td><td class="markdownTableBodyNone"></td></tr>
+<td class="markdownTableBodyNone"><code>Output.disp.type = "Sample";</code>   </td><td class="markdownTableBodyNone">SampleModule, writes the time history    </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>Output.sampling.type = "Sample";</code>   </td><td class="markdownTableBodyNone">SampleModule, used to write a CSV time history    </td></tr>
+<td class="markdownTableBodyNone"><code>Output.disp.file = "$(CASE_NAME)/disp.gz";</code>   </td><td class="markdownTableBodyNone">output file (compressed text)    </td></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>Output.sampling.file = "$(CASE_NAME)/data.csv";</code>   </td><td class="markdownTableBodyNone">output file path    </td></tr>
+<td class="markdownTableBodyNone"><code>Output.disp.separator = ",";</code>   </td><td class="markdownTableBodyNone">comma-separated    </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>Output.sampling.header="...";</code>   </td><td class="markdownTableBodyNone">descriptive column header for the CSV file: time, impactor velocity/displacement/force, base force, nominal strain, top/bottom pressure, potential/dissipated/kinetic energy, mass, support-plate force    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>Output.sampling.dataSets=[...];</code>   </td><td class="markdownTableBodyNone">the corresponding data expressions: <code>t</code>, <code>ymax.velo.dy</code>, <code>ymax.disp.dy</code>, <code>ymax.resp.dy</code>, <code>ymin.resp.dy</code>, the nominal compaction <code>ymax.disp.dy/SIZE.Y</code>, the top/bottom pressures (force divided by the lattice's cross-sectional area), <code>potentialEnergy</code>, <code>dissipatedEnergy</code>, <code>kineticEnergy</code>, <code>mass</code>, and the support-plate force <code>plate1_bot.resp.dy</code>    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>Output.sampling.separator = ",";</code>   </td><td class="markdownTableBodyNone">comma-separated output    </td></tr>
+<td class="markdownTableBodyNone"><code>Output.disp.dataSets = [ ... ];</code>   </td><td class="markdownTableBodyNone">the columns: time, energies, vertical momentum, displacement and velocity of plunger and face, support force and compression    </td></tr>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><b>ParaView Visualization Output</b>   </td><td class="markdownTableBodyNone"></td></tr>
 <tr class="markdownTableRowEven">
@@ -354,12 +180,66 @@ output.pro</h1>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>Output.paraview.plate1.node_data = ["fres"];</code>   </td><td class="markdownTableBodyNone">... and node data, since it carries no contact or lumped mass    </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>Output.paraview.output_format = "$(CASE_NAME)/vis%i";</code>   </td><td class="markdownTableBodyNone">output file naming pattern    </td></tr>
+<td class="markdownTableBodyNone"><code>Output.paraview.output_format = "$(CASE_NAME)/visual/step%i";</code>   </td><td class="markdownTableBodyNone">output file naming pattern    </td></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>Output.paraview.sampleWhen = "(Output.paraview.sampleInfo-Output.paraview.oldSampleInfo &gt; 0.01) OR (i&lt;=1)";</code>   </td><td class="markdownTableBodyNone">write a ParaView frame every 1% strain    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>Output.paraview.sampleInfo="abs(ymax.disp.dy/SIZE.Y)";</code>   </td><td class="markdownTableBodyNone">define strain measure for Output   </td></tr>
+<td class="markdownTableBodyNone"><code>Output.paraview.sampleWhen = "t % 1e-5 &lt; deltaTime";</code>   </td><td class="markdownTableBodyNone">write a frame every 0.01 ms   </td></tr>
 </table>
+<h1><a class="anchor" id="plates"></a>
+Flat plates</h1>
+<p>Nodes that belong to a plate, such as the loaded faces of a lattice, only move that face: the rest of the lattice can still pass through it. <code>PlateContact</code> turns such a node group into a rigid, flat plate that no rod node passes. It is a model beside the lattice, listed after it:</p>
+<div class="fragment"><div class="line">model.model.models = [ &quot;lattice&quot;, &quot;plateContact&quot;, &quot;load&quot;, &quot;fixed&quot; ];</div>
+<div class="line">model.model.plateContact.type = &quot;PlateContact&quot;;</div>
+<div class="line">model.model.plateContact.radius = 0.000375;       // contact radius of the rods, usually as in RodContact</div>
+<div class="line">model.model.plateContact.plates = [ &quot;ymax&quot; ];     // node groups that are plates</div>
+<div class="line">model.model.plateContact.ymax.dof = &quot;dy&quot;;         // normal of the plate</div>
+<div class="line">model.model.plateContact.ymax.offset = 0.000375;  // surface this far beyond the group&#39;s nodes (default 0)</div>
+<div class="line">model.model.plateContact.ymax.penalty = 281250.;  // penalty stiffness (required)</div>
+</div><!-- fragment --><ul>
+<li>The plate is an unbounded plane, normal to <code>dof</code>, at the mean position of the group's nodes plus <code>offset</code>, away from the lattice. It moves with these nodes, however they are driven (<code>Dirichlet</code>, <code>ImpactBC</code>, <code>SpringMass</code>, added mass).</li>
+<li>The plates act on the rods of the element group <code>rods</code>, by default <code>beams</code>: all lines of a Gmsh mesh, whichever lattice they belong to.</li>
+<li><code>penalty</code> is a number or <code>"auto"</code>, see <a class="el" href="prop2.html#contactstiffness">Contact stiffness</a>.</li>
+<li>All other rod nodes closer to the surface than the contact <code>radius</code> are pushed back with <code>penalty</code> times the overlap. The opposite force acts on the plate nodes, so it is part of <code>ymax.resp.dy</code>. There is no friction.</li>
+<li>The nodes of the group must lie in one plane at the start. A warning tells if other nodes already overlap with the plate then.</li>
+<li>It works with and without <code>RodContact</code>.</li>
+<li>The force acts along <code>dof</code>; with a <code>width</code> also sideways, at the edges and sides. Constrain the other degrees of freedom of the plate nodes yourself, otherwise they move freely.</li>
+<li>If nothing holds <code>dof</code> itself, the contact pushes the plate away. This is only intended for a free plate with its own mass. If such a plate has several nodes, they can move apart, as nothing ties them together; a warning says so.</li>
+<li><code>width</code> makes the plate finite: the front of a square block of this size, centred at the group's nodes, which reaches back without end. Rods can then also touch its edges and sides.</li>
+<li><code>touches</code> names a node group that the plate touches instead of the rods, without a contact radius. <code>tied</code> names one that belongs to the plate and is not checked.</li>
+</ul>
+<h1><a class="anchor" id="contactstiffness"></a>
+Contact stiffness</h1>
+<p>The <code>penalty</code> of <code>RodContact</code>, <code>PlateContact</code> and <code>ImpactBC</code> is a stiffness in N/m: contact force = <code>penalty</code> times overlap. Give a number, or let the code choose it:</p>
+<div class="fragment"><div class="line">model.model.lattice.contact.penalty = &quot;auto&quot;;</div>
+<div class="line">model.model.plateContact.ymax.penalty = &quot;auto&quot;;</div>
+</div><!-- fragment --><ul>
+<li><code>"auto"</code> is \(0.75\,E^* R\) with the contact <code>radius</code> \(R\) and \(1/E^* = (1-\nu_1^2)/E_1 + (1-\nu_2^2)/E_2\). In Hertz theory (Johnson 1985, Contact Mechanics, <a href="https://doi.org/10.1017/CBO9781139171731">https://doi.org/10.1017/CBO9781139171731</a>), two crossed elastic rods have this stiffness (force / overlap) at an overlap of about \(0.3 R\).</li>
+<li>Plates are rigid, so their term in \(1/E^*\) drops out: the contact of a rod with a plate is twice as stiff as that of two equal rods.</li>
+<li>It needs <code>young</code> and <code>poisson_ratio</code> (or <code>shear_modulus</code>) in the material of the lattice, and the contact <code>radius</code>. Two rigid bodies that touch each other (<code>touches</code>) have no radius: give a number there.</li>
+<li>It is an elastic estimate: rods that yield where they touch are softer.</li>
+<li>A higher penalty means less overlap, but shorter time steps while contacts are closed.</li>
+</ul>
+<h1><a class="anchor" id="twistwarning"></a>
+Warning about twisted elements</h1>
+<p>A warning names the first element of a rod whose two nodes are rotated by more than 170 degrees against each other, and the end of the run repeats how many there were. At 180 degrees the rotation between the nodes is no longer unique, and the energy of the element jumps. This happens in very fast impacts and in strongly folded rods; use more elements per rod, and do not trust the results after that time without checking the energy.</p>
+<h1><a class="anchor" id="bodies"></a>
+Rigid bodies that hit a lattice</h1>
+<p><code>ImpactBC</code> creates rigid bodies. Each is one node with a mass and an initial velocity that moves along one dof. It stands after the lattice in the model list:</p>
+<div class="fragment"><div class="line">model.model.impact.type = &quot;ImpactBC&quot;;</div>
+<div class="line">model.model.impact.dof = &quot;dy&quot;;</div>
+<div class="line">model.model.impact.radius = 0.000375;         // contact radius of the rods</div>
+<div class="line">model.model.impact.bodies = [ &quot;striker&quot; ];</div>
+<div class="line">model.model.impact.striker.mass = 0.036;</div>
+<div class="line">model.model.impact.striker.velocity = -71.;   // default 0</div>
+<div class="line">model.model.impact.striker.position = 0.07;   // of its surface along dof</div>
+<div class="line">model.model.impact.striker.penalty = 281250.;</div>
+</div><!-- fragment --><ul>
+<li>The name of a body is also a node group, for example for <code>GroupOutput</code>: <code>striker.disp.dy</code>.</li>
+<li>A body with a <code>penalty</code> is a plate as in <a class="el" href="prop2.html#plates">Flat plates</a> and takes the settings <code>offset</code>, <code>width</code> and <code>touches</code>. <code>rods</code> is given once for all bodies, next to <code>radius</code>. A body without a <code>penalty</code> touches nothing.</li>
+<li><code>tied</code> names a node group that is fixed to the body: it moves with it along <code>dof</code> and is held at zero in all other degrees of freedom. Do not prescribe other values for these nodes elsewhere.</li>
+<li>Without <code>position</code> the body starts at the nodes tied to it, or at those it touches.</li>
+<li>The time step takes the masses and the contact into account.</li>
+<li>The old input with <code>nodeGroups</code>, <code>dofs</code> and <code>weights</code> still works, with a warning. It applies the force of the previous step, and the time step does not know the mass. </li>
+</ul>
 </div></div><!-- contents -->
 </div><!-- PageDoc -->
 <!-- start footer part -->

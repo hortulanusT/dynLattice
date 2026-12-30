@@ -84,26 +84,54 @@ $(function() {
 </div><!--header-->
 <div class="contents">
 <div class="textblock"><p>The plastic tests validate the correct implementation of the inelastic material behavior of the beam, as well as the explicit return mapping scheme.</p>
-<h1><a class="anchor" id="autotoc_md67"></a>
+<h1><a class="anchor" id="autotoc_md99"></a>
 Test Cases</h1>
-<h2><a class="anchor" id="autotoc_md68"></a>
+<h2><a class="anchor" id="autotoc_md100"></a>
 Test 1</h2>
 <p>Test 1 implements Example 5.1 from <a href="https://doi.org/10.1002/nme.6566">Smriti, Kumar, Steinmann (2021)</a>. This example shows the plastic behavior of a cantilever beam under a constant twist, being subjected to axial tension and compression. The hardening observed is a result of the multi-axial loading condition and can be viewed as <em>geometric hardening</em>, as no hardening is present in the considered material parameters. The custom implementation shows an excellent agreement with the results from literature</p>
 <div class="image">
 <img src="plastic1_result.png" alt=""/>
 <div class="caption">
 Test 1 Results</div></div>
-    <h2><a class="anchor" id="autotoc_md69"></a>
+    <h2><a class="anchor" id="autotoc_md101"></a>
 Test 2</h2>
 <p>Test 2 implements Example 5.2 from <a href="https://doi.org/10.1002/nme.6566">Smriti, Kumar, Steinmann (2021)</a>. This example shows the plastic behavior of a cantilever beam subjected to axial tension and compression with the effects of either isotropic or kinematic hardening present in the material model. Both, case a) <em>isotropic hardening</em> and case b) <em>kinematic hardening</em> show an excellent agreement with the results from literature.</p>
 <p><img src="plastic2a_result.png" alt="" class="inline" title="Test 2a Results"/>     <img src="plastic2b_result.png" alt="" class="inline" title="Test 2b Results"/>    </p>
-<h2><a class="anchor" id="autotoc_md70"></a>
+<h2><a class="anchor" id="autotoc_md102"></a>
 Test 3</h2>
 <p>Test 3 implements Example 5.4 from <a href="https://doi.org/10.1007/s00466-022-02204-8">Herrnböck, Kumar, Steinmann (2023)</a>. This example shows the complex elasto-plastic deformation of a beam under three-dimensional loading conditions. The custom implementation shows good agreement with the reported results from an \(FE^2\) approach. The differences are similar to the ones reported in the referenced publication.</p>
 <div class="image">
 <img src="plastic3_result.png" alt=""/>
 <div class="caption">
 Test 3 Results</div></div>
+    <h2><a class="anchor" id="autotoc_md103"></a>
+Test 4</h2>
+<p>Test 4 bends a short rod to +8 %, -8 % and +8 % outer fibre strain, with the section of test 3, and compares the moment over the whole cycle with the exact solution of the stress resultant model. It also checks the moment at first yield and that the work of the moment equals the stored energy plus the dissipation. It uses small load steps (1000 per phase). The integral over the section of J2 fibres with linear hardening, a simplified form of the micro model behind the yield surface of <a href="https://doi.org/10.1007/s00466-020-01957-4">Herrnböck, Kumar, Steinmann (2021)</a>, is shown for comparison and not judged.</p>
+<div class="image">
+<img src="plastic4_result.png" alt=""/>
+<div class="caption">
+Test 4 Results</div></div>
+    <h2><a class="anchor" id="autotoc_md104"></a>
+Test 5</h2>
+<p>Test 5 repeats test 4 with 40 times larger load steps (25 instead of 1000 per phase, 0.85 yield curvatures per step), against the same exact solution and energy balance. It checks the sub-increments of the plastic update (<code>substepYield = 0.02</code>, the default). The return mapping (convex cutting plane, <a href="https://doi.org/10.1007/b98904">Simo, Hughes (1998)</a>, Box 3.6) is only first order in the strain increment, so large increments are split into parts that each overshoot the yield surface only slightly. The result then hardly depends on the load step: at this step size the whole cycle is off by about 0.6 %, compared with about 11 % without sub-increments.</p>
+<div class="image">
+<img src="plastic5_result.png" alt=""/>
+<div class="caption">
+Test 5 Results</div></div>
+    <h2><a class="anchor" id="autotoc_md105"></a>
+Test 6</h2>
+<p>Test 6 loads a cantilever with the section of test 3 by an end moment of 1.3 times the yield moment, with adaptive load steps (<code>AdaptiveStep</code>). The first load step is 20 times the whole load. It does not converge, so the solver has to undo it and try again with smaller steps; if it did not undo it, the rod would end with whole turns too many. Afterwards the steps grow again. The moment is constant along the rod, so the exact solution of the stress resultant model is known, and the end rotation is compared with it after every accepted load step.</p>
+<div class="image">
+<img src="plastic6_result.png" alt=""/>
+<div class="caption">
+Test 6 Results</div></div>
+    <h2><a class="anchor" id="autotoc_md106"></a>
+Test 7</h2>
+<p>Test 7 loads the cantilever of test 6 by forces in all directions and a moment, so that it yields under combined bending, torsion, shear and tension. It checks that the global Newton-Raphson solver converges quadratically: in the last load step every residual is at most 10 times the square of the one before. The load step before is not judged: yielding begins there, and the set of yielding points changes between the iterations. This only holds if the material returns the exact derivative of its plastic update (<a href="https://doi.org/10.1016/j.cma.2013.12.012">Starman et al. (2014)</a>, see <a class="el" href="physics.html">Physics notes</a>); with the elastic stiffness the residual only falls by a nearly constant factor.</p>
+<div class="image">
+<img src="plastic7_result.png" alt=""/>
+<div class="caption">
+Test 7 Results</div></div>
      </div></div><!-- contents -->
 </div><!-- PageDoc -->
 <!-- start footer part -->

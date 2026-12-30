@@ -108,23 +108,23 @@ Collaboration diagram for ElasticRodMaterial:</div>
 <div class="dyncontent">
 <div class="center"><img src="classElasticRodMaterial__coll__graph.png" border="0" usemap="#aElasticRodMaterial_coll__map" alt="Collaboration graph"/></div>
 <map name="aElasticRodMaterial_coll__map" id="aElasticRodMaterial_coll__map">
-<area shape="rect" title="Linear elastic rod material with configurable cross&#45;sectional properties." alt="" coords="309,225,453,251"/>
+<area shape="rect" title="Linear elastic rod material with configurable cross&#45;sectional properties." alt="" coords="309,240,453,265"/>
 <area shape="rect" href="classMaterial.html" title="Abstract base class for material models." alt="" coords="76,93,152,119"/>
-<area shape="poly" title=" " alt="" coords="130,129,158,166,176,184,197,199,223,212,252,221,309,231,308,237,251,226,221,217,194,204,172,188,154,169,125,132"/>
+<area shape="poly" title=" " alt="" coords="127,129,154,174,173,196,195,214,222,227,251,237,309,247,308,253,249,242,220,232,193,218,169,199,150,177,122,132"/>
 <area shape="rect" title=" " alt="" coords="5,5,116,31"/>
 <area shape="poly" title=" " alt="" coords="77,41,109,91,104,94,73,44"/>
 <area shape="rect" title=" " alt="" coords="140,5,195,31"/>
 <area shape="poly" title=" " alt="" coords="155,44,124,94,119,91,151,41"/>
 <area shape="rect" title=" " alt="" coords="176,93,231,119"/>
-<area shape="poly" title=" " alt="" coords="203,132,206,168,211,185,221,199,235,208,256,215,309,226,308,231,254,221,232,213,217,203,207,187,200,169,198,133"/>
+<area shape="poly" title=" " alt="" coords="202,132,203,175,208,196,220,214,233,223,255,230,309,241,308,246,253,236,231,228,216,218,204,198,197,175,197,132"/>
 <area shape="rect" title=" " alt="" coords="287,93,349,119"/>
-<area shape="poly" title=" " alt="" coords="315,132,312,166,315,184,322,200,333,213,348,223,346,227,330,217,317,203,310,185,307,167,309,132"/>
+<area shape="poly" title=" " alt="" coords="314,132,311,173,314,195,322,215,333,228,348,238,346,242,330,232,317,217,309,196,306,173,309,132"/>
 <area shape="rect" title=" " alt="" coords="413,93,473,119"/>
-<area shape="poly" title=" " alt="" coords="441,133,432,167,416,203,397,226,393,223,412,200,427,165,436,132"/>
+<area shape="poly" title=" " alt="" coords="443,133,434,174,416,217,396,242,392,238,412,215,429,172,437,132"/>
 <area shape="rect" title=" " alt="" coords="535,93,599,119"/>
-<area shape="poly" title=" " alt="" coords="568,134,558,170,549,188,536,203,517,217,497,226,453,237,452,232,495,221,515,212,532,199,544,185,553,168,562,132"/>
+<area shape="poly" title=" " alt="" coords="570,133,563,176,553,199,538,218,524,227,504,234,453,245,452,240,502,229,522,222,535,214,549,196,557,175,565,132"/>
 <area shape="rect" title=" " alt="" coords="646,93,705,119"/>
-<area shape="poly" title=" " alt="" coords="677,133,669,169,660,188,646,203,613,219,564,229,453,238,453,233,563,224,611,214,643,199,655,185,664,168,672,131"/>
+<area shape="poly" title=" " alt="" coords="679,133,672,176,663,199,648,218,615,234,565,244,453,253,453,248,564,239,613,229,644,214,658,196,667,175,673,132"/>
 </map>
 <center><span class="legend">[<a href="graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
@@ -140,41 +140,32 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a1a147ab9387914c5dc4e233880f0a28f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieve current material configuration.  <br /></td></tr>
 <tr class="separator:a1a147ab9387914c5dc4e233880f0a28f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aed1c2c29be2824240bf1940c2eee1759" id="r_aed1c2c29be2824240bf1940c2eee1759"><td class="memItemLeft" align="right" valign="top">virtual Matrix&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#aed1c2c29be2824240bf1940c2eee1759">getMaterialStiff</a> () const override</td></tr>
-<tr class="memdesc:aed1c2c29be2824240bf1940c2eee1759"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the material stiffness matrix.  <br /></td></tr>
+<tr class="memdesc:aed1c2c29be2824240bf1940c2eee1759"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the elastic stiffness matrix of the section, without the edge factor.  <br /></td></tr>
 <tr class="separator:aed1c2c29be2824240bf1940c2eee1759"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a1f4190caeef04379fbcd3b95341d59b3" id="r_a1f4190caeef04379fbcd3b95341d59b3"><td class="memItemLeft" align="right" valign="top">virtual Matrix&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a1f4190caeef04379fbcd3b95341d59b3">getMaterialStiff</a> (const idx_t &amp;ielem, const idx_t &amp;ip) const override</td></tr>
-<tr class="memdesc:a1f4190caeef04379fbcd3b95341d59b3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the material stiffness matrix for specific element and integration point.  <br /></td></tr>
-<tr class="separator:a1f4190caeef04379fbcd3b95341d59b3"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a4109f556edd17ca60301ac90a482edaf" id="r_a4109f556edd17ca60301ac90a482edaf"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a4109f556edd17ca60301ac90a482edaf">getMaterialStiff</a> (const Matrix &amp;stiff) const override</td></tr>
-<tr class="memdesc:a4109f556edd17ca60301ac90a482edaf"><td class="mdescLeft">&#160;</td><td class="mdescRight">Write the material stiffness matrix into an existing matrix (no allocation, for hot code)  <br /></td></tr>
-<tr class="separator:a4109f556edd17ca60301ac90a482edaf"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8eb4be8048e33483214f504d4d347bf6" id="r_a8eb4be8048e33483214f504d4d347bf6"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a8eb4be8048e33483214f504d4d347bf6">getMaterialStiff</a> (const Matrix &amp;stiff, const idx_t &amp;ielem, const idx_t &amp;ip) const override</td></tr>
-<tr class="memdesc:a8eb4be8048e33483214f504d4d347bf6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Write the material stiffness matrix for an element and integration point into an existing matrix.  <br /></td></tr>
+<tr class="memdesc:a8eb4be8048e33483214f504d4d347bf6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Write the elastic stiffness matrix of an integration point into an existing matrix (no allocation, for hot code)  <br /></td></tr>
 <tr class="separator:a8eb4be8048e33483214f504d4d347bf6"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a515831336781b04964c54927ea31f1a2" id="r_a515831336781b04964c54927ea31f1a2"><td class="memItemLeft" align="right" valign="top">virtual Matrix&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a515831336781b04964c54927ea31f1a2">getMaterialMass</a> () const override</td></tr>
-<tr class="memdesc:a515831336781b04964c54927ea31f1a2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the material mass matrix per unit length.  <br /></td></tr>
-<tr class="separator:a515831336781b04964c54927ea31f1a2"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a75cbf33e68b02c29c887caa21eb6d5eb" id="r_a75cbf33e68b02c29c887caa21eb6d5eb"><td class="memItemLeft" align="right" valign="top">virtual Matrix&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a75cbf33e68b02c29c887caa21eb6d5eb">getMaterialMass</a> (const idx_t &amp;ielem, const idx_t &amp;ip) const override</td></tr>
-<tr class="memdesc:a75cbf33e68b02c29c887caa21eb6d5eb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the material mass matrix for specific element and integration point.  <br /></td></tr>
-<tr class="separator:a75cbf33e68b02c29c887caa21eb6d5eb"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a0f966f45594c04511877269cc38396d3" id="r_a0f966f45594c04511877269cc38396d3"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a0f966f45594c04511877269cc38396d3">getMaterialMass</a> (const Matrix &amp;mass) const override</td></tr>
-<tr class="memdesc:a0f966f45594c04511877269cc38396d3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Write the material mass matrix per unit length into an existing matrix (no allocation, for hot code)  <br /></td></tr>
-<tr class="separator:a0f966f45594c04511877269cc38396d3"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a10b006048625f38a08bd66fa1754807e" id="r_a10b006048625f38a08bd66fa1754807e"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a10b006048625f38a08bd66fa1754807e">getMaterialMass</a> (const Matrix &amp;mass, const idx_t &amp;ielem, const idx_t &amp;ip) const override</td></tr>
-<tr class="memdesc:a10b006048625f38a08bd66fa1754807e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Write the material mass matrix for an element and integration point into an existing matrix.  <br /></td></tr>
+<tr class="memdesc:a10b006048625f38a08bd66fa1754807e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Write the mass matrix per unit length of an integration point into an existing matrix.  <br /></td></tr>
 <tr class="separator:a10b006048625f38a08bd66fa1754807e"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a5103906b497a910767613d52c731e601" id="r_a5103906b497a910767613d52c731e601"><td class="memItemLeft" align="right" valign="top">virtual Matrix&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a5103906b497a910767613d52c731e601">getLumpedMass</a> (const double l) const override</td></tr>
-<tr class="memdesc:a5103906b497a910767613d52c731e601"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the lumped mass matrix for a given element length.  <br /></td></tr>
-<tr class="separator:a5103906b497a910767613d52c731e601"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a9328b9d5dca9475a7a57083c43e4c2d2" id="r_a9328b9d5dca9475a7a57083c43e4c2d2"><td class="memItemLeft" align="right" valign="top">virtual Matrix&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a9328b9d5dca9475a7a57083c43e4c2d2">getLumpedMass</a> (const double l, const idx_t &amp;ielem) const override</td></tr>
-<tr class="memdesc:a9328b9d5dca9475a7a57083c43e4c2d2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the lumped mass matrix for specific element and length.  <br /></td></tr>
+<tr class="memdesc:a9328b9d5dca9475a7a57083c43e4c2d2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the mass matrix of a piece of an element, lumped into one point.  <br /></td></tr>
 <tr class="separator:a9328b9d5dca9475a7a57083c43e4c2d2"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ac086605154799d59558c2e6df618b4b2" id="r_ac086605154799d59558c2e6df618b4b2"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#ac086605154799d59558c2e6df618b4b2">getStress</a> (const Vector &amp;stress, const Vector &amp;strain) override</td></tr>
-<tr class="memdesc:ac086605154799d59558c2e6df618b4b2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compute stress vector from strain vector.  <br /></td></tr>
-<tr class="separator:ac086605154799d59558c2e6df618b4b2"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ae546131a109c7d1797ca869aab30f1d5" id="r_ae546131a109c7d1797ca869aab30f1d5"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#ae546131a109c7d1797ca869aab30f1d5">getStress</a> (const Vector &amp;stress, const Vector &amp;strain, const idx_t &amp;ielem, const idx_t &amp;ip, const bool inelastic=false) override</td></tr>
-<tr class="memdesc:ae546131a109c7d1797ca869aab30f1d5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compute stress with element and integration point context.  <br /></td></tr>
-<tr class="separator:ae546131a109c7d1797ca869aab30f1d5"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:abfa39edca404e16b9968978da6018b9e" id="r_abfa39edca404e16b9968978da6018b9e"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#abfa39edca404e16b9968978da6018b9e">getStress</a> (const Vector &amp;stress, const Vector &amp;strain, const idx_t &amp;ielem, const idx_t &amp;ip, const bool inelastic) override</td></tr>
+<tr class="memdesc:abfa39edca404e16b9968978da6018b9e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compute the stress of an integration point.  <br /></td></tr>
+<tr class="separator:abfa39edca404e16b9968978da6018b9e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a8ec27735eada1ff4e2dba94e5d8adf69" id="r_a8ec27735eada1ff4e2dba94e5d8adf69"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a8ec27735eada1ff4e2dba94e5d8adf69">setElemLengths</a> (const Vector &amp;lengths) override</td></tr>
+<tr class="memdesc:a8ec27735eada1ff4e2dba94e5d8adf69"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the element lengths, once at the start of the run.  <br /></td></tr>
+<tr class="separator:a8ec27735eada1ff4e2dba94e5d8adf69"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a760266922d653e93ec9875bad56ad822" id="r_a760266922d653e93ec9875bad56ad822"><td class="memItemLeft" align="right" valign="top">virtual double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a760266922d653e93ec9875bad56ad822">getDampingTime</a> (const idx_t &amp;ielem) const override</td></tr>
+<tr class="memdesc:a760266922d653e93ec9875bad56ad822"><td class="mdescLeft">&#160;</td><td class="mdescRight">tau = dampingTime + bulkViscosity l / c, with the axial wave speed c (without the edge factor)  <br /></td></tr>
+<tr class="separator:a760266922d653e93ec9875bad56ad822"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a1de1270cf4c9084afc2b2c520bf6384f" id="r_a1de1270cf4c9084afc2b2c520bf6384f"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a1de1270cf4c9084afc2b2c520bf6384f">addViscousStress</a> (const Vector &amp;stress, const Vector &amp;strainRate, const idx_t &amp;ielem, const idx_t &amp;ip) override</td></tr>
+<tr class="memdesc:a1de1270cf4c9084afc2b2c520bf6384f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Kelvin-Voigt damping tau C dE/dt with the elastic stiffness C.  <br /></td></tr>
+<tr class="separator:a1de1270cf4c9084afc2b2c520bf6384f"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa83e47d2ec06a03350b56b59e5766097" id="r_aa83e47d2ec06a03350b56b59e5766097"><td class="memItemLeft" align="right" valign="top">virtual double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#aa83e47d2ec06a03350b56b59e5766097">getViscousPower</a> (const idx_t &amp;ielem, const idx_t &amp;ip) const override</td></tr>
+<tr class="memdesc:aa83e47d2ec06a03350b56b59e5766097"><td class="mdescLeft">&#160;</td><td class="mdescRight">Power lost in the last <a class="el" href="classElasticRodMaterial.html#a1de1270cf4c9084afc2b2c520bf6384f" title="Kelvin-Voigt damping tau C dE/dt with the elastic stiffness C.">addViscousStress()</a>, per length.  <br /></td></tr>
+<tr class="separator:aa83e47d2ec06a03350b56b59e5766097"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab0c8652205e810817a55129a3d65af2b" id="r_ab0c8652205e810817a55129a3d65af2b"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#ab0c8652205e810817a55129a3d65af2b">getTable</a> (XTable &amp;strain_table, const Vector &amp;weights, const String &amp;name, const IdxVector &amp;items) const override</td></tr>
 <tr class="memdesc:ab0c8652205e810817a55129a3d65af2b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Populate strain table with material-specific data.  <br /></td></tr>
 <tr class="separator:ab0c8652205e810817a55129a3d65af2b"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -190,13 +181,13 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:aecda0d3f0c884ab4451d3d5fe220a13c" id="r_aecda0d3f0c884ab4451d3d5fe220a13c"><td class="memItemLeft" align="right" valign="top">virtual double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#aecda0d3f0c884ab4451d3d5fe220a13c">getPotentialEnergy</a> (const idx_t &amp;ielem, const idx_t &amp;ip) const override</td></tr>
 <tr class="memdesc:aecda0d3f0c884ab4451d3d5fe220a13c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the potential energy at a specific integration point.  <br /></td></tr>
 <tr class="separator:aecda0d3f0c884ab4451d3d5fe220a13c"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aab31788596657630106547d486528ad1" id="r_aab31788596657630106547d486528ad1"><td class="memItemLeft" align="right" valign="top">virtual double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#aab31788596657630106547d486528ad1">getHardeningPotential</a> (const idx_t &amp;ielem, const idx_t &amp;ip) const override</td></tr>
-<tr class="memdesc:aab31788596657630106547d486528ad1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the hardening potential energy at a specific integration point.  <br /></td></tr>
-<tr class="separator:aab31788596657630106547d486528ad1"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pub_methods_classMaterial"><td colspan="2" onclick="javascript:toggleInherit('pub_methods_classMaterial')"><img src="closed.png" alt="-"/>&#160;Public Member Functions inherited from <a class="el" href="classMaterial.html">Material</a></td></tr>
 <tr class="memitem:ab1195615c77eb8f971629fabb8ca4ad9 inherit pub_methods_classMaterial" id="r_ab1195615c77eb8f971629fabb8ca4ad9"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classMaterial.html#ab1195615c77eb8f971629fabb8ca4ad9">Material</a> (const String &amp;name, const Properties &amp;conf, const Properties &amp;props, const Properties &amp;globdat)</td></tr>
 <tr class="memdesc:ab1195615c77eb8f971629fabb8ca4ad9 inherit pub_methods_classMaterial"><td class="mdescLeft">&#160;</td><td class="mdescRight">Constructs a new <a class="el" href="classMaterial.html" title="Abstract base class for material models.">Material</a> object.  <br /></td></tr>
 <tr class="separator:ab1195615c77eb8f971629fabb8ca4ad9 inherit pub_methods_classMaterial"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a9e9d70d0cde442139126a1a14e234783 inherit pub_methods_classMaterial" id="r_a9e9d70d0cde442139126a1a14e234783"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classMaterial.html#a9e9d70d0cde442139126a1a14e234783">getTangent</a> (const Matrix &amp;tangent, const idx_t &amp;ielem, const idx_t &amp;ip)</td></tr>
+<tr class="memdesc:a9e9d70d0cde442139126a1a14e234783 inherit pub_methods_classMaterial"><td class="mdescLeft">&#160;</td><td class="mdescRight">Derivative of the stress of the last <a class="el" href="classMaterial.html#a20c946e058b95c5cc6baf67db7b58f6b" title="Compute the stress of an integration point.">getStress()</a> by the strain, for the tangent stiffness of static runs.  <br /></td></tr>
+<tr class="separator:a9e9d70d0cde442139126a1a14e234783 inherit pub_methods_classMaterial"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a91c640a2e4a099a8534236a907245feb inherit pub_methods_classMaterial" id="r_a91c640a2e4a099a8534236a907245feb"><td class="memItemLeft" align="right" valign="top">virtual String&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classMaterial.html#a91c640a2e4a099a8534236a907245feb">getContext</a> () const override</td></tr>
 <tr class="memdesc:a91c640a2e4a099a8534236a907245feb inherit pub_methods_classMaterial"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the context string for error reporting and debugging.  <br /></td></tr>
 <tr class="separator:a91c640a2e4a099a8534236a907245feb inherit pub_methods_classMaterial"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -233,6 +224,12 @@ Static Public Attributes</h2></td></tr>
 <tr class="memitem:a87cd2745181690590fad6d60638fb265" id="r_a87cd2745181690590fad6d60638fb265"><td class="memItemLeft" align="right" valign="top">static const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a87cd2745181690590fad6d60638fb265">DENSITY</a> = &quot;density&quot;</td></tr>
 <tr class="memdesc:a87cd2745181690590fad6d60638fb265"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="classMaterial.html" title="Abstract base class for material models.">Material</a> density property key.  <br /></td></tr>
 <tr class="separator:a87cd2745181690590fad6d60638fb265"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a5391f4ca61bc61c692aa69b31f154114" id="r_a5391f4ca61bc61c692aa69b31f154114"><td class="memItemLeft" align="right" valign="top">static const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a5391f4ca61bc61c692aa69b31f154114">DAMPING_TIME</a> = &quot;dampingTime&quot;</td></tr>
+<tr class="memdesc:a5391f4ca61bc61c692aa69b31f154114"><td class="mdescLeft">&#160;</td><td class="mdescRight">Damping time of the material [s] property key.  <br /></td></tr>
+<tr class="separator:a5391f4ca61bc61c692aa69b31f154114"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a69615f5e4491cc6d2cd7fa065b6af094" id="r_a69615f5e4491cc6d2cd7fa065b6af094"><td class="memItemLeft" align="right" valign="top">static const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a69615f5e4491cc6d2cd7fa065b6af094">BULK_VISCOSITY</a> = &quot;bulkViscosity&quot;</td></tr>
+<tr class="memdesc:a69615f5e4491cc6d2cd7fa065b6af094"><td class="mdescLeft">&#160;</td><td class="mdescRight">Numerical damping, fraction of critical in the highest axial mode of an element, property key.  <br /></td></tr>
+<tr class="separator:a69615f5e4491cc6d2cd7fa065b6af094"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aee22af5caec07ea7aa578c193a6d4e46" id="r_aee22af5caec07ea7aa578c193a6d4e46"><td class="memItemLeft" align="right" valign="top">static const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#aee22af5caec07ea7aa578c193a6d4e46">AREA_MOMENT</a> = &quot;area_moment&quot;</td></tr>
 <tr class="memdesc:aee22af5caec07ea7aa578c193a6d4e46"><td class="mdescLeft">&#160;</td><td class="mdescRight">Area moment of inertia property key.  <br /></td></tr>
 <tr class="separator:aee22af5caec07ea7aa578c193a6d4e46"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -277,6 +274,18 @@ Protected Member Functions</h2></td></tr>
 <tr class="memitem:adc5e8a37eee1ecf390238aea5c9625de" id="r_adc5e8a37eee1ecf390238aea5c9625de"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#adc5e8a37eee1ecf390238aea5c9625de">calcMaterialMass_</a> ()</td></tr>
 <tr class="memdesc:adc5e8a37eee1ecf390238aea5c9625de"><td class="mdescLeft">&#160;</td><td class="mdescRight">Calculate material mass matrix.  <br /></td></tr>
 <tr class="separator:adc5e8a37eee1ecf390238aea5c9625de"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7fd64e9bd58631d4dc8e59c50ddf76ce" id="r_a7fd64e9bd58631d4dc8e59c50ddf76ce"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a7fd64e9bd58631d4dc8e59c50ddf76ce">calcElasticStress_</a> (const Vector &amp;stress, const Vector &amp;strain, const idx_t &amp;ielem, const idx_t &amp;ip)</td></tr>
+<tr class="memdesc:a7fd64e9bd58631d4dc8e59c50ddf76ce"><td class="mdescLeft">&#160;</td><td class="mdescRight">Elastic stress of an integration point (stiffer in the edge elements)  <br /></td></tr>
+<tr class="separator:a7fd64e9bd58631d4dc8e59c50ddf76ce"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac747ff79cc91e2761d6229aa8b6ff172" id="r_ac747ff79cc91e2761d6229aa8b6ff172"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#ac747ff79cc91e2761d6229aa8b6ff172">mulDiagStiff_</a> (const Vector &amp;y, const Vector &amp;x) const</td></tr>
+<tr class="memdesc:ac747ff79cc91e2761d6229aa8b6ff172"><td class="mdescLeft">&#160;</td><td class="mdescRight">y = K x for a diagonal stiffness (without edge factor)  <br /></td></tr>
+<tr class="separator:ac747ff79cc91e2761d6229aa8b6ff172"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a936a565629333f0ee2265d788f6355cb" id="r_a936a565629333f0ee2265d788f6355cb"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a936a565629333f0ee2265d788f6355cb">scaleEdge_</a> (const Matrix &amp;mat, const double factor) const</td></tr>
+<tr class="memdesc:a936a565629333f0ee2265d788f6355cb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Scale a stiffness or mass matrix like the section of an edge element.  <br /></td></tr>
+<tr class="separator:a936a565629333f0ee2265d788f6355cb"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a286e35314bbf7457c6daebd6a2fa17fa" id="r_a286e35314bbf7457c6daebd6a2fa17fa"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a286e35314bbf7457c6daebd6a2fa17fa">isEdgeElem_</a> (const idx_t &amp;ielem) const</td></tr>
+<tr class="memdesc:a286e35314bbf7457c6daebd6a2fa17fa"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the edge factor applies to this element (it is not 1 and the element is one of the edge elements)  <br /></td></tr>
+<tr class="separator:a286e35314bbf7457c6daebd6a2fa17fa"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pro_methods_classMaterial"><td colspan="2" onclick="javascript:toggleInherit('pro_methods_classMaterial')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="classMaterial.html">Material</a></td></tr>
 <tr class="memitem:a2c19452d71f54075df8f5405b03129f4 inherit pro_methods_classMaterial" id="r_a2c19452d71f54075df8f5405b03129f4"><td class="memItemLeft" align="right" valign="top">virtual&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classMaterial.html#a2c19452d71f54075df8f5405b03129f4">~Material</a> ()</td></tr>
 <tr class="memdesc:a2c19452d71f54075df8f5405b03129f4 inherit pro_methods_classMaterial"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destroy the <a class="el" href="classMaterial.html" title="Abstract base class for material models.">Material</a> object.  <br /></td></tr>
@@ -324,10 +333,22 @@ Protected Attributes</h2></td></tr>
 <tr class="memitem:a1be8b4d9a1d4bd4bea2d9605378f3b17" id="r_a1be8b4d9a1d4bd4bea2d9605378f3b17"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a1be8b4d9a1d4bd4bea2d9605378f3b17">density_</a></td></tr>
 <tr class="memdesc:a1be8b4d9a1d4bd4bea2d9605378f3b17"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="classMaterial.html" title="Abstract base class for material models.">Material</a> density.  <br /></td></tr>
 <tr class="separator:a1be8b4d9a1d4bd4bea2d9605378f3b17"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7c8770511e01bc6bb3459caa1243ea33" id="r_a7c8770511e01bc6bb3459caa1243ea33"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a7c8770511e01bc6bb3459caa1243ea33">dampTime_</a></td></tr>
+<tr class="memdesc:a7c8770511e01bc6bb3459caa1243ea33"><td class="mdescLeft">&#160;</td><td class="mdescRight">Damping time of the material [s].  <br /></td></tr>
+<tr class="separator:a7c8770511e01bc6bb3459caa1243ea33"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a33c224b656a3c6f00f8ed54c8ce1f74a" id="r_a33c224b656a3c6f00f8ed54c8ce1f74a"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a33c224b656a3c6f00f8ed54c8ce1f74a">bulkVisc_</a></td></tr>
+<tr class="memdesc:a33c224b656a3c6f00f8ed54c8ce1f74a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Numerical damping, fraction of critical in the highest axial mode of an element.  <br /></td></tr>
+<tr class="separator:a33c224b656a3c6f00f8ed54c8ce1f74a"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a8398de406d2b1e59f0cb771674e6b05c" id="r_a8398de406d2b1e59f0cb771674e6b05c"><td class="memItemLeft" align="right" valign="top">Vector&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a8398de406d2b1e59f0cb771674e6b05c">elemLengths_</a></td></tr>
+<tr class="memdesc:a8398de406d2b1e59f0cb771674e6b05c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Element lengths.  <br /></td></tr>
+<tr class="separator:a8398de406d2b1e59f0cb771674e6b05c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr><td colspan="2"><div class="groupHeader">Computed matrices and state</div></td></tr>
 <tr class="memitem:a981d51428725927909dc174f86c68011" id="r_a981d51428725927909dc174f86c68011"><td class="memItemLeft" align="right" valign="top">Matrix&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a981d51428725927909dc174f86c68011">materialK_</a></td></tr>
 <tr class="memdesc:a981d51428725927909dc174f86c68011"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="classMaterial.html" title="Abstract base class for material models.">Material</a> stiffness matrix.  <br /></td></tr>
 <tr class="separator:a981d51428725927909dc174f86c68011"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a39468dddbe8fb33432e8222f70300b40" id="r_a39468dddbe8fb33432e8222f70300b40"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a39468dddbe8fb33432e8222f70300b40">diagStiff_</a></td></tr>
+<tr class="memdesc:a39468dddbe8fb33432e8222f70300b40"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether materialK_ is diagonal: stresses then use materialK_, not getMaterialStiff.  <br /></td></tr>
+<tr class="separator:a39468dddbe8fb33432e8222f70300b40"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a70eb26a346370adbf0c05c9e75caef16" id="r_a70eb26a346370adbf0c05c9e75caef16"><td class="memItemLeft" align="right" valign="top">Matrix&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a70eb26a346370adbf0c05c9e75caef16">materialM_</a></td></tr>
 <tr class="memdesc:a70eb26a346370adbf0c05c9e75caef16"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="classMaterial.html" title="Abstract base class for material models.">Material</a> mass matrix.  <br /></td></tr>
 <tr class="separator:a70eb26a346370adbf0c05c9e75caef16"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -340,10 +361,13 @@ Protected Attributes</h2></td></tr>
 <tr class="memitem:a94ae8094c1d2ffc81a4dc633ab732656" id="r_a94ae8094c1d2ffc81a4dc633ab732656"><td class="memItemLeft" align="right" valign="top">Matrix&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a94ae8094c1d2ffc81a4dc633ab732656">energyPot_</a></td></tr>
 <tr class="memdesc:a94ae8094c1d2ffc81a4dc633ab732656"><td class="mdescLeft">&#160;</td><td class="mdescRight">Potential energy storage.  <br /></td></tr>
 <tr class="separator:a94ae8094c1d2ffc81a4dc633ab732656"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae3378d283e5af937878e3019e670b2ae" id="r_ae3378d283e5af937878e3019e670b2ae"><td class="memItemLeft" align="right" valign="top">Matrix&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#ae3378d283e5af937878e3019e670b2ae">viscPower_</a></td></tr>
+<tr class="memdesc:ae3378d283e5af937878e3019e670b2ae"><td class="mdescLeft">&#160;</td><td class="mdescRight">Power lost in the damping, per length.  <br /></td></tr>
+<tr class="separator:ae3378d283e5af937878e3019e670b2ae"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae89bcac45bdd39c2a86b946107304397" id="r_ae89bcac45bdd39c2a86b946107304397"><td class="memItemLeft" align="right" valign="top">jem::numeric::MatmulChain&lt; double, 1 &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#ae89bcac45bdd39c2a86b946107304397">matvec_</a></td></tr>
 <tr class="separator:ae89bcac45bdd39c2a86b946107304397"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a7780567101b9b0c7de9d219ae4e1c1e9" id="r_a7780567101b9b0c7de9d219ae4e1c1e9"><td class="memItemLeft" align="right" valign="top">Matrix&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a7780567101b9b0c7de9d219ae4e1c1e9">stiffWork_</a></td></tr>
-<tr class="memdesc:a7780567101b9b0c7de9d219ae4e1c1e9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Work array for the stiffness in getStress and applyDeform.  <br /></td></tr>
+<tr class="memdesc:a7780567101b9b0c7de9d219ae4e1c1e9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Work array for the stiffness in calcElasticStress_ and addViscousStress.  <br /></td></tr>
 <tr class="separator:a7780567101b9b0c7de9d219ae4e1c1e9"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a531a373d5a16daba84a76c9908d8c2e0" id="r_a531a373d5a16daba84a76c9908d8c2e0"><td class="memItemLeft" align="right" valign="top">String&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classElasticRodMaterial.html#a531a373d5a16daba84a76c9908d8c2e0">rodName_</a></td></tr>
 <tr class="memdesc:a531a373d5a16daba84a76c9908d8c2e0"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="classMaterial.html" title="Abstract base class for material models.">Material</a> instance name.  <br /></td></tr>
@@ -429,6 +453,56 @@ Protected Attributes</h2></td></tr>
 </div>
 </div>
 <h2 class="groupheader">Member Function Documentation</h2>
+<a id="a1de1270cf4c9084afc2b2c520bf6384f" name="a1de1270cf4c9084afc2b2c520bf6384f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1de1270cf4c9084afc2b2c520bf6384f">&#9670;&#160;</a></span>addViscousStress()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void ElasticRodMaterial::addViscousStress </td>
+          <td>(</td>
+          <td class="paramtype">const Vector &amp;&#160;</td>
+          <td class="paramname"><em>stress</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const Vector &amp;&#160;</td>
+          <td class="paramname"><em>strainRate</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const idx_t &amp;&#160;</td>
+          <td class="paramname"><em>ielem</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const idx_t &amp;&#160;</td>
+          <td class="paramname"><em>ip</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">override</span><span class="mlabel">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented from <a class="el" href="classMaterial.html#a5e9f423faade52c16853c36f1cfbe82e">Material</a>.</p>
+
+</div>
+</div>
 <a id="ad0d50d2cb1d63334bfc40c3fb0fe79e5" name="ad0d50d2cb1d63334bfc40c3fb0fe79e5"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ad0d50d2cb1d63334bfc40c3fb0fe79e5">&#9670;&#160;</a></span>applyDeform()</h2>
 
@@ -456,6 +530,63 @@ Protected Attributes</h2></td></tr>
 <p>Implements <a class="el" href="classMaterial.html#affbf4f4b8114e4a46d713a203e85dc45">Material</a>.</p>
 
 <p>Reimplemented in <a class="el" href="classElastoPlasticRodMaterial.html#a5b13b3f195cef3498a6623f9aa458cff">ElastoPlasticRodMaterial</a>.</p>
+
+</div>
+</div>
+<a id="a7fd64e9bd58631d4dc8e59c50ddf76ce" name="a7fd64e9bd58631d4dc8e59c50ddf76ce"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7fd64e9bd58631d4dc8e59c50ddf76ce">&#9670;&#160;</a></span>calcElasticStress_()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void ElasticRodMaterial::calcElasticStress_ </td>
+          <td>(</td>
+          <td class="paramtype">const Vector &amp;&#160;</td>
+          <td class="paramname"><em>stress</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const Vector &amp;&#160;</td>
+          <td class="paramname"><em>strain</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const idx_t &amp;&#160;</td>
+          <td class="paramname"><em>ielem</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const idx_t &amp;&#160;</td>
+          <td class="paramname"><em>ip</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[out]</td><td class="paramname">stress</td><td>Stress </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">strain</td><td>Elastic strain </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">ielem</td><td>Element index </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">ip</td><td>Integration point index </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
@@ -634,6 +765,34 @@ Protected Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="a760266922d653e93ec9875bad56ad822" name="a760266922d653e93ec9875bad56ad822"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a760266922d653e93ec9875bad56ad822">&#9670;&#160;</a></span>getDampingTime()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double ElasticRodMaterial::getDampingTime </td>
+          <td>(</td>
+          <td class="paramtype">const idx_t &amp;&#160;</td>
+          <td class="paramname"><em>ielem</em></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">override</span><span class="mlabel">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented from <a class="el" href="classMaterial.html#a125b56f0741ebe2329e51213faf18f15">Material</a>.</p>
+
+</div>
+</div>
 <a id="ad9926616c3840d1c515e043bda08cba0" name="ad9926616c3840d1c515e043bda08cba0"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ad9926616c3840d1c515e043bda08cba0">&#9670;&#160;</a></span>getDissipatedEnergy()</h2>
 
@@ -675,7 +834,7 @@ Protected Attributes</h2></td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>Total dissipated energy at the specified location </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>Total dissipated energy at the specified location (0 for purely elastic materials) </dd></dl>
 <dl class="section note"><dt>Note</dt><dd>Contract: must return the value of the last committed state, i.e. it has to be stored in <a class="el" href="classElasticRodMaterial.html#ad0d50d2cb1d63334bfc40c3fb0fe79e5" title="Apply computed deformation to the material state.">applyDeform()</a>. SpecialCosseratRodModel::getEnergies_ reads it right after <a class="el" href="classElasticRodMaterial.html#ad0d50d2cb1d63334bfc40c3fb0fe79e5" title="Apply computed deformation to the material state.">applyDeform()</a> without re-evaluating strains/stresses. </dd></dl>
 
 <p>Implements <a class="el" href="classMaterial.html#a1a60401740bbd3a1304cdf1b47ddaeaf">Material</a>.</p>
@@ -684,93 +843,8 @@ Protected Attributes</h2></td></tr>
 
 </div>
 </div>
-<a id="aab31788596657630106547d486528ad1" name="aab31788596657630106547d486528ad1"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aab31788596657630106547d486528ad1">&#9670;&#160;</a></span>getHardeningPotential()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">double ElasticRodMaterial::getHardeningPotential </td>
-          <td>(</td>
-          <td class="paramtype">const idx_t &amp;&#160;</td>
-          <td class="paramname"><em>ielem</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const idx_t &amp;&#160;</td>
-          <td class="paramname"><em>ip</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td> const</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">override</span><span class="mlabel">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-<p>Computes the energy stored in hardening variables for plasticity models. This represents the energy associated with the evolution of the yield surface.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">ielem</td><td>Element index </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">ip</td><td>Integration point index within the element </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>Hardening potential energy at the specified location </dd></dl>
-
-<p>Implements <a class="el" href="classMaterial.html#a9660a1379e5784854e9ac3737fb66c7d">Material</a>.</p>
-
-<p>Reimplemented in <a class="el" href="classElastoPlasticRodMaterial.html#a8d4a2ed70c9f9596c51f54e69c8926a8">ElastoPlasticRodMaterial</a>.</p>
-
-</div>
-</div>
-<a id="a5103906b497a910767613d52c731e601" name="a5103906b497a910767613d52c731e601"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a5103906b497a910767613d52c731e601">&#9670;&#160;</a></span>getLumpedMass() <span class="overload">[1/2]</span></h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">Matrix ElasticRodMaterial::getLumpedMass </td>
-          <td>(</td>
-          <td class="paramtype">const double&#160;</td>
-          <td class="paramname"><em>l</em></td><td>)</td>
-          <td> const</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">override</span><span class="mlabel">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-<p>Computes a lumped (diagonal) mass matrix for the given element length.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">l</td><td>Element length </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>Lumped mass matrix for the element </dd></dl>
-
-<p>Reimplemented from <a class="el" href="classMaterial.html#a202a063259682e545ca22de69cb485dc">Material</a>.</p>
-
-</div>
-</div>
 <a id="a9328b9d5dca9475a7a57083c43e4c2d2" name="a9328b9d5dca9475a7a57083c43e4c2d2"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a9328b9d5dca9475a7a57083c43e4c2d2">&#9670;&#160;</a></span>getLumpedMass() <span class="overload">[2/2]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a9328b9d5dca9475a7a57083c43e4c2d2">&#9670;&#160;</a></span>getLumpedMass()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -802,136 +876,21 @@ Protected Attributes</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
-<p>Default element-specific lumped mass.</p>
-<p>Element-specific version of lumped mass computation.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">l</td><td>Element length </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">ielem</td><td>Element index for potential customization </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">l</td><td>Length of the piece </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">ielem</td><td>Element index </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>Lumped mass matrix for the specified element </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>Mass matrix per unit length times l </dd></dl>
 
-<p>Reimplemented from <a class="el" href="classMaterial.html#ac20c34d030de761aedbace28b06a4ef0">Material</a>.</p>
-
-</div>
-</div>
-<a id="a515831336781b04964c54927ea31f1a2" name="a515831336781b04964c54927ea31f1a2"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a515831336781b04964c54927ea31f1a2">&#9670;&#160;</a></span>getMaterialMass() <span class="overload">[1/4]</span></h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">Matrix ElasticRodMaterial::getMaterialMass </td>
-          <td>(</td>
-          <td class="paramname"></td><td>)</td>
-          <td> const</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">override</span><span class="mlabel">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-<p>Computes the material mass density matrix used in dynamic analysis. The translational part of the mass matrix is typically diagonal with density values.</p>
-<dl class="section return"><dt>Returns</dt><dd>Mass matrix per unit length </dd></dl>
-
-<p>Implements <a class="el" href="classMaterial.html#a183c5e9227c9fdc5b8ee7d37dc5a0406">Material</a>.</p>
-
-</div>
-</div>
-<a id="a75cbf33e68b02c29c887caa21eb6d5eb" name="a75cbf33e68b02c29c887caa21eb6d5eb"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a75cbf33e68b02c29c887caa21eb6d5eb">&#9670;&#160;</a></span>getMaterialMass() <span class="overload">[2/4]</span></h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">Matrix ElasticRodMaterial::getMaterialMass </td>
-          <td>(</td>
-          <td class="paramtype">const idx_t &amp;&#160;</td>
-          <td class="paramname"><em>ielem</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const idx_t &amp;&#160;</td>
-          <td class="paramname"><em>ip</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td> const</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">override</span><span class="mlabel">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-<p>Default element-specific mass matrix.</p>
-<p>Enhanced version for element-specific mass computation.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">ielem</td><td>Element index for potential state tracking </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">ip</td><td>Integration point index within the element </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd><a class="el" href="classMaterial.html" title="Abstract base class for material models.">Material</a> mass matrix for the specified location </dd></dl>
-
-<p>Reimplemented from <a class="el" href="classMaterial.html#a81c8cc5f9f9744164d578de4e9847e35">Material</a>.</p>
-
-</div>
-</div>
-<a id="a0f966f45594c04511877269cc38396d3" name="a0f966f45594c04511877269cc38396d3"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0f966f45594c04511877269cc38396d3">&#9670;&#160;</a></span>getMaterialMass() <span class="overload">[3/4]</span></h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void ElasticRodMaterial::getMaterialMass </td>
-          <td>(</td>
-          <td class="paramtype">const Matrix &amp;&#160;</td>
-          <td class="paramname"><em>mass</em></td><td>)</td>
-          <td> const</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">override</span><span class="mlabel">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-<p>Default mass matrix in output form.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[out]</td><td class="paramname">mass</td><td><a class="el" href="classMaterial.html" title="Abstract base class for material models.">Material</a> mass matrix, overwritten </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section note"><dt>Note</dt><dd>Default implementation copies <a class="el" href="classElasticRodMaterial.html#a515831336781b04964c54927ea31f1a2" title="Get the material mass matrix per unit length.">getMaterialMass()</a> </dd></dl>
-
-<p>Reimplemented from <a class="el" href="classMaterial.html#a9ee31af1da35764db5f34292f643d5ed">Material</a>.</p>
+<p>Implements <a class="el" href="classMaterial.html#ab3300929f1d3950b66bb5123f44c8cf8">Material</a>.</p>
 
 </div>
 </div>
 <a id="a10b006048625f38a08bd66fa1754807e" name="a10b006048625f38a08bd66fa1754807e"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a10b006048625f38a08bd66fa1754807e">&#9670;&#160;</a></span>getMaterialMass() <span class="overload">[4/4]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a10b006048625f38a08bd66fa1754807e">&#9670;&#160;</a></span>getMaterialMass()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -969,7 +928,6 @@ Protected Attributes</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
-<p>Default element-specific mass matrix in output form.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[out]</td><td class="paramname">mass</td><td><a class="el" href="classMaterial.html" title="Abstract base class for material models.">Material</a> mass matrix, overwritten </td></tr>
@@ -978,14 +936,13 @@ Protected Attributes</h2></td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section note"><dt>Note</dt><dd>Default implementation copies getMaterialMass(ielem, ip) </dd></dl>
 
-<p>Reimplemented from <a class="el" href="classMaterial.html#a9aaeaef43f4bdde46fab5dad319ff6ee">Material</a>.</p>
+<p>Implements <a class="el" href="classMaterial.html#a081c91d99273d8707e105365e774867e">Material</a>.</p>
 
 </div>
 </div>
 <a id="aed1c2c29be2824240bf1940c2eee1759" name="aed1c2c29be2824240bf1940c2eee1759"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aed1c2c29be2824240bf1940c2eee1759">&#9670;&#160;</a></span>getMaterialStiff() <span class="overload">[1/4]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#aed1c2c29be2824240bf1940c2eee1759">&#9670;&#160;</a></span>getMaterialStiff() <span class="overload">[1/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1006,100 +963,14 @@ Protected Attributes</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
-<p>Computes the material stiffness matrix relating stress to strain. This matrix represents the tangent modulus of the material at the current state.</p>
 <dl class="section return"><dt>Returns</dt><dd><a class="el" href="classMaterial.html" title="Abstract base class for material models.">Material</a> stiffness matrix </dd></dl>
 
 <p>Implements <a class="el" href="classMaterial.html#a7ce7f4d93d73fe62db2243199c1246b2">Material</a>.</p>
 
 </div>
 </div>
-<a id="a1f4190caeef04379fbcd3b95341d59b3" name="a1f4190caeef04379fbcd3b95341d59b3"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a1f4190caeef04379fbcd3b95341d59b3">&#9670;&#160;</a></span>getMaterialStiff() <span class="overload">[2/4]</span></h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">Matrix ElasticRodMaterial::getMaterialStiff </td>
-          <td>(</td>
-          <td class="paramtype">const idx_t &amp;&#160;</td>
-          <td class="paramname"><em>ielem</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const idx_t &amp;&#160;</td>
-          <td class="paramname"><em>ip</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td> const</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">override</span><span class="mlabel">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-<p>Default element-specific stiffness matrix.</p>
-<p>Enhanced version that allows state-dependent stiffness computation.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">ielem</td><td>Element index for state tracking </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">ip</td><td>Integration point index within the element </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd><a class="el" href="classMaterial.html" title="Abstract base class for material models.">Material</a> stiffness matrix for the specified location</dd></dl>
-<dl class="section note"><dt>Note</dt><dd>Default implementation delegates to <a class="el" href="classElasticRodMaterial.html#aed1c2c29be2824240bf1940c2eee1759" title="Get the material stiffness matrix.">getMaterialStiff()</a> </dd></dl>
-
-<p>Reimplemented from <a class="el" href="classMaterial.html#ab4dd3c0e438d6dbc03263f743e513eb7">Material</a>.</p>
-
-</div>
-</div>
-<a id="a4109f556edd17ca60301ac90a482edaf" name="a4109f556edd17ca60301ac90a482edaf"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a4109f556edd17ca60301ac90a482edaf">&#9670;&#160;</a></span>getMaterialStiff() <span class="overload">[3/4]</span></h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void ElasticRodMaterial::getMaterialStiff </td>
-          <td>(</td>
-          <td class="paramtype">const Matrix &amp;&#160;</td>
-          <td class="paramname"><em>stiff</em></td><td>)</td>
-          <td> const</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">override</span><span class="mlabel">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-<p>Default stiffness matrix in output form.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[out]</td><td class="paramname">stiff</td><td><a class="el" href="classMaterial.html" title="Abstract base class for material models.">Material</a> stiffness matrix, overwritten </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section note"><dt>Note</dt><dd>Default implementation copies <a class="el" href="classElasticRodMaterial.html#aed1c2c29be2824240bf1940c2eee1759" title="Get the material stiffness matrix.">getMaterialStiff()</a> </dd></dl>
-
-<p>Reimplemented from <a class="el" href="classMaterial.html#a81bf6e72440eeb9b20b7d8a76365e549">Material</a>.</p>
-
-</div>
-</div>
 <a id="a8eb4be8048e33483214f504d4d347bf6" name="a8eb4be8048e33483214f504d4d347bf6"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a8eb4be8048e33483214f504d4d347bf6">&#9670;&#160;</a></span>getMaterialStiff() <span class="overload">[4/4]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a8eb4be8048e33483214f504d4d347bf6">&#9670;&#160;</a></span>getMaterialStiff() <span class="overload">[2/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1137,7 +1008,6 @@ Protected Attributes</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
-<p>Default element-specific stiffness matrix in output form.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[out]</td><td class="paramname">stiff</td><td><a class="el" href="classMaterial.html" title="Abstract base class for material models.">Material</a> stiffness matrix, overwritten </td></tr>
@@ -1146,9 +1016,8 @@ Protected Attributes</h2></td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section note"><dt>Note</dt><dd>Default implementation copies getMaterialStiff(ielem, ip) </dd></dl>
 
-<p>Reimplemented from <a class="el" href="classMaterial.html#a45c15609f36ac6f883efe3eca031d342">Material</a>.</p>
+<p>Implements <a class="el" href="classMaterial.html#ad689bc558cb660924452f92d20385ce1">Material</a>.</p>
 
 </div>
 </div>
@@ -1194,9 +1063,7 @@ Protected Attributes</h2></td></tr>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Elastic potential energy at the specified location </dd></dl>
-<dl class="section note"><dt>Note</dt><dd>Contract: must return the value of the last committed state, i.e. it has to be stored in <a class="el" href="classElasticRodMaterial.html#ad0d50d2cb1d63334bfc40c3fb0fe79e5" title="Apply computed deformation to the material state.">applyDeform()</a>. SpecialCosseratRodModel::getEnergies_ reads it right after <a class="el" href="classElasticRodMaterial.html#ad0d50d2cb1d63334bfc40c3fb0fe79e5" title="Apply computed deformation to the material state.">applyDeform()</a> without re-evaluating strains/stresses. </dd>
-<dd>
-0 for purely elastic materials </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>Contract: must return the value of the last committed state, i.e. it has to be stored in <a class="el" href="classElasticRodMaterial.html#ad0d50d2cb1d63334bfc40c3fb0fe79e5" title="Apply computed deformation to the material state.">applyDeform()</a>. SpecialCosseratRodModel::getEnergies_ reads it right after <a class="el" href="classElasticRodMaterial.html#ad0d50d2cb1d63334bfc40c3fb0fe79e5" title="Apply computed deformation to the material state.">applyDeform()</a> without re-evaluating strains/stresses. </dd></dl>
 
 <p>Implements <a class="el" href="classMaterial.html#a2906b4fcf27430d8c4b28c58622ed4bd">Material</a>.</p>
 
@@ -1204,57 +1071,8 @@ Protected Attributes</h2></td></tr>
 
 </div>
 </div>
-<a id="ac086605154799d59558c2e6df618b4b2" name="ac086605154799d59558c2e6df618b4b2"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac086605154799d59558c2e6df618b4b2">&#9670;&#160;</a></span>getStress() <span class="overload">[1/2]</span></h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void ElasticRodMaterial::getStress </td>
-          <td>(</td>
-          <td class="paramtype">const Vector &amp;&#160;</td>
-          <td class="paramname"><em>stress</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const Vector &amp;&#160;</td>
-          <td class="paramname"><em>strain</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">override</span><span class="mlabel">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-<p>Fundamental constitutive relationship defining material response to deformation. All derived material classes must implement this method.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[out]</td><td class="paramname">stress</td><td>Computed stress vector at current state </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">strain</td><td>Input strain vector for stress computation</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section note"><dt>Note</dt><dd>For rod elements: 6-dimensional vectors (axial, shear, bending, torsion) </dd></dl>
-
-<p>Implements <a class="el" href="classMaterial.html#ac99a19f8add786a19045b98355b09cce">Material</a>.</p>
-
-<p>Reimplemented in <a class="el" href="classElastoPlasticRodMaterial.html#a12a5ebe4faca297e1e41e81f511abe8f">ElastoPlasticRodMaterial</a>.</p>
-
-</div>
-</div>
-<a id="ae546131a109c7d1797ca869aab30f1d5" name="ae546131a109c7d1797ca869aab30f1d5"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ae546131a109c7d1797ca869aab30f1d5">&#9670;&#160;</a></span>getStress() <span class="overload">[2/2]</span></h2>
+<a id="abfa39edca404e16b9968978da6018b9e" name="abfa39edca404e16b9968978da6018b9e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abfa39edca404e16b9968978da6018b9e">&#9670;&#160;</a></span>getStress()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1290,7 +1108,7 @@ Protected Attributes</h2></td></tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">const bool&#160;</td>
-          <td class="paramname"><em>inelastic</em> = <code>false</code>&#160;</td>
+          <td class="paramname"><em>inelastic</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -1304,22 +1122,22 @@ Protected Attributes</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
-<p>Default element-specific stress computation.</p>
+<p>Fundamental constitutive relationship defining material response to deformation.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[out]</td><td class="paramname">stress</td><td>Computed stress vector </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">strain</td><td>Input strain vector </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">ielem</td><td>Element index for state tracking </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">ip</td><td>Integration point index </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">inelastic</td><td>Enable inelastic behavior (default: true)</td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">inelastic</td><td>Enable inelastic behavior</td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section note"><dt>Note</dt><dd>Default delegates to getStress(stress, strain) <a class="el" href="classElastoPlasticRodMaterial.html" title="Elasto-plastic rod material implementing yield conditions with isotropic and kinematic hardening.">ElastoPlasticRodMaterial</a> overrides for plastic state management </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>For rod elements: 6-dimensional vectors (axial, shear, bending, torsion) </dd></dl>
 
-<p>Reimplemented from <a class="el" href="classMaterial.html#a97ab85e2903e44f97f678d5346e8d381">Material</a>.</p>
+<p>Implements <a class="el" href="classMaterial.html#a20c946e058b95c5cc6baf67db7b58f6b">Material</a>.</p>
 
-<p>Reimplemented in <a class="el" href="classElastoPlasticRodMaterial.html#a6494261433d66bc904ebd40759db82fe">ElastoPlasticRodMaterial</a>.</p>
+<p>Reimplemented in <a class="el" href="classElastoPlasticRodMaterial.html#aba6a6f8afd154b0db6941d60e1c2f215">ElastoPlasticRodMaterial</a>.</p>
 
 </div>
 </div>
@@ -1385,6 +1203,78 @@ Protected Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="aa83e47d2ec06a03350b56b59e5766097" name="aa83e47d2ec06a03350b56b59e5766097"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa83e47d2ec06a03350b56b59e5766097">&#9670;&#160;</a></span>getViscousPower()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double ElasticRodMaterial::getViscousPower </td>
+          <td>(</td>
+          <td class="paramtype">const idx_t &amp;&#160;</td>
+          <td class="paramname"><em>ielem</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const idx_t &amp;&#160;</td>
+          <td class="paramname"><em>ip</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">override</span><span class="mlabel">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Default: no loss.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">ielem</td><td>Element index </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">ip</td><td>Integration point index </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p>Reimplemented from <a class="el" href="classMaterial.html#a8936588512d515fe84cd3fbdf3ab2489">Material</a>.</p>
+
+</div>
+</div>
+<a id="a286e35314bbf7457c6daebd6a2fa17fa" name="a286e35314bbf7457c6daebd6a2fa17fa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a286e35314bbf7457c6daebd6a2fa17fa">&#9670;&#160;</a></span>isEdgeElem_()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool ElasticRodMaterial::isEdgeElem_ </td>
+          <td>(</td>
+          <td class="paramtype">const idx_t &amp;&#160;</td>
+          <td class="paramname"><em>ielem</em></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
 <a id="a3bc7f1d3a51bb04a835d1ad6203cff5d" name="a3bc7f1d3a51bb04a835d1ad6203cff5d"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a3bc7f1d3a51bb04a835d1ad6203cff5d">&#9670;&#160;</a></span>makeNew()</h2>
 
@@ -1443,6 +1333,42 @@ Protected Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="ac747ff79cc91e2761d6229aa8b6ff172" name="ac747ff79cc91e2761d6229aa8b6ff172"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac747ff79cc91e2761d6229aa8b6ff172">&#9670;&#160;</a></span>mulDiagStiff_()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void ElasticRodMaterial::mulDiagStiff_ </td>
+          <td>(</td>
+          <td class="paramtype">const Vector &amp;&#160;</td>
+          <td class="paramname"><em>y</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const Vector &amp;&#160;</td>
+          <td class="paramname"><em>x</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
 <a id="a9700528bd143efdc91c940003aa28704" name="a9700528bd143efdc91c940003aa28704"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a9700528bd143efdc91c940003aa28704">&#9670;&#160;</a></span>rejectDeform()</h2>
 
@@ -1470,6 +1396,84 @@ Protected Attributes</h2></td></tr>
 <p>Implements <a class="el" href="classMaterial.html#a750ded2d63b912afa8077758741fefa9">Material</a>.</p>
 
 <p>Reimplemented in <a class="el" href="classElastoPlasticRodMaterial.html#a9650c029f418f7f20753edb663c5895a">ElastoPlasticRodMaterial</a>.</p>
+
+</div>
+</div>
+<a id="a936a565629333f0ee2265d788f6355cb" name="a936a565629333f0ee2265d788f6355cb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a936a565629333f0ee2265d788f6355cb">&#9670;&#160;</a></span>scaleEdge_()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void ElasticRodMaterial::scaleEdge_ </td>
+          <td>(</td>
+          <td class="paramtype">const Matrix &amp;&#160;</td>
+          <td class="paramname"><em>mat</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const double&#160;</td>
+          <td class="paramname"><em>factor</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in,out]</td><td class="paramname">mat</td><td>6 x 6 matrix; its blocks are multiplied by factor^2 (forces), factor^3 (coupling) and factor^4 (moments) </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">factor</td><td>Edge factor f for the stiffness, 2 - f for the mass </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a8ec27735eada1ff4e2dba94e5d8adf69" name="a8ec27735eada1ff4e2dba94e5d8adf69"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8ec27735eada1ff4e2dba94e5d8adf69">&#9670;&#160;</a></span>setElemLengths()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void ElasticRodMaterial::setElemLengths </td>
+          <td>(</td>
+          <td class="paramtype">const Vector &amp;&#160;</td>
+          <td class="paramname"><em>lengths</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">override</span><span class="mlabel">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Default: lengths not needed.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">lengths</td><td>Length per element </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p>Reimplemented from <a class="el" href="classMaterial.html#a3d1da3be37e1cc1e366e628d4de76071">Material</a>.</p>
 
 </div>
 </div>
@@ -1562,6 +1566,50 @@ Protected Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="a69615f5e4491cc6d2cd7fa065b6af094" name="a69615f5e4491cc6d2cd7fa065b6af094"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a69615f5e4491cc6d2cd7fa065b6af094">&#9670;&#160;</a></span>BULK_VISCOSITY</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const char * ElasticRodMaterial::BULK_VISCOSITY = &quot;bulkViscosity&quot;</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a33c224b656a3c6f00f8ed54c8ce1f74a" name="a33c224b656a3c6f00f8ed54c8ce1f74a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a33c224b656a3c6f00f8ed54c8ce1f74a">&#9670;&#160;</a></span>bulkVisc_</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double ElasticRodMaterial::bulkVisc_</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
 <a id="aaee3eda6c9d3e22de8a5f4ec7db7af89" name="aaee3eda6c9d3e22de8a5f4ec7db7af89"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aaee3eda6c9d3e22de8a5f4ec7db7af89">&#9670;&#160;</a></span>CROSS_SECTION</h2>
 
@@ -1628,6 +1676,50 @@ Protected Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="a5391f4ca61bc61c692aa69b31f154114" name="a5391f4ca61bc61c692aa69b31f154114"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5391f4ca61bc61c692aa69b31f154114">&#9670;&#160;</a></span>DAMPING_TIME</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const char * ElasticRodMaterial::DAMPING_TIME = &quot;dampingTime&quot;</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a7c8770511e01bc6bb3459caa1243ea33" name="a7c8770511e01bc6bb3459caa1243ea33"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7c8770511e01bc6bb3459caa1243ea33">&#9670;&#160;</a></span>dampTime_</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double ElasticRodMaterial::dampTime_</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
 <a id="a87cd2745181690590fad6d60638fb265" name="a87cd2745181690590fad6d60638fb265"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a87cd2745181690590fad6d60638fb265">&#9670;&#160;</a></span>DENSITY</h2>
 
@@ -1661,6 +1753,28 @@ Protected Attributes</h2></td></tr>
       <table class="memname">
         <tr>
           <td class="memname">double ElasticRodMaterial::density_</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a39468dddbe8fb33432e8222f70300b40" name="a39468dddbe8fb33432e8222f70300b40"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a39468dddbe8fb33432e8222f70300b40">&#9670;&#160;</a></span>diagStiff_</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool ElasticRodMaterial::diagStiff_</td>
         </tr>
       </table>
   </td>
@@ -1749,6 +1863,28 @@ Protected Attributes</h2></td></tr>
       <table class="memname">
         <tr>
           <td class="memname">double ElasticRodMaterial::edgeFact_</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a8398de406d2b1e59f0cb771674e6b05c" name="a8398de406d2b1e59f0cb771674e6b05c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8398de406d2b1e59f0cb771674e6b05c">&#9670;&#160;</a></span>elemLengths_</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">Vector ElasticRodMaterial::elemLengths_</td>
         </tr>
       </table>
   </td>
@@ -2239,6 +2375,28 @@ Protected Attributes</h2></td></tr>
   </td>
   <td class="mlabels-right">
 <span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="ae3378d283e5af937878e3019e670b2ae" name="ae3378d283e5af937878e3019e670b2ae"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae3378d283e5af937878e3019e670b2ae">&#9670;&#160;</a></span>viscPower_</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">Matrix ElasticRodMaterial::viscPower_</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">protected</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">

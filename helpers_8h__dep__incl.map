@@ -1,106 +1,113 @@
 <map id="src/utils/helpers.h" name="src/utils/helpers.h">
-<area shape="rect" id="Node000001" title="file containing some basic helper functions" alt="" coords="1129,5,1267,31"/>
-<area shape="rect" id="Node000002" href="$ElasticRodMaterial_8cpp.html" title="Implementation of linear elastic rod material with cross&#45;sectional properties." alt="" coords="58,79,237,119"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1116,24,740,40,496,56,249,81,237,83,236,78,248,76,495,51,740,34,1116,18"/>
-<area shape="rect" id="Node000003" href="$ElastoPlasticRodMaterial_8cpp.html" title="Implementation of elasto&#45;plastic rod material with yield conditions and hardening." alt="" coords="261,79,455,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="1116,26,829,46,649,61,468,81,456,83,455,78,467,76,648,56,828,40,1116,21"/>
-<area shape="rect" id="Node000004" href="$Line3D_8h.html" title="Shape function for 1D line elements in 3D space." alt="" coords="480,86,617,111"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="1116,28,899,48,637,81,598,89,597,83,636,76,898,43,1115,23"/>
-<area shape="rect" id="Node000011" href="$SpecialCosseratRodModel_8h.html" title="Special Cosserat rod model implementation." alt="" coords="457,167,659,207"/>
-<area shape="poly" id="edge34_Node000001_Node000011" title=" " alt="" coords="1116,26,883,44,769,60,723,70,688,81,666,95,636,118,580,168,576,164,633,114,663,91,686,76,722,65,768,55,883,39,1116,21"/>
-<area shape="rect" id="Node000012" href="$HingeModel_8h.html" title="Hinge model for rigid joints between Cosserat rod elements." alt="" coords="798,262,985,287"/>
-<area shape="poly" id="edge24_Node000001_Node000012" title=" " alt="" coords="1116,27,885,46,785,62,751,71,733,81,725,93,720,105,722,131,736,157,758,182,817,228,870,260,868,264,814,232,755,186,732,160,717,132,715,104,720,90,730,77,749,66,783,57,885,41,1115,21"/>
-<area shape="rect" id="Node000017" href="$DirichletModel_8cpp.html" title="Implementation of Dirichlet boundary condition model for displacement control." alt="" coords="743,86,962,111"/>
-<area shape="poly" id="edge20_Node000001_Node000017" title=" " alt="" coords="1135,36,904,89,902,83,1134,31"/>
-<area shape="rect" id="Node000018" href="$FollowerLoadModel_8h.html" title="Follower load model for direction&#45;dependent loading." alt="" coords="1441,86,1675,111"/>
-<area shape="poly" id="edge21_Node000001_Node000018" title=" " alt="" coords="1264,31,1506,83,1505,89,1263,36"/>
-<area shape="rect" id="Node000020" href="$ImpactModel_8cpp.html" title="Implementation of impact model." alt="" coords="1207,86,1416,111"/>
-<area shape="poly" id="edge25_Node000001_Node000020" title=" " alt="" coords="1227,36,1296,84,1293,88,1224,41"/>
-<area shape="rect" id="Node000021" href="$PeriodicBCModel_8h.html" title="Periodic boundary conditions model for rectangular unit cells." alt="" coords="1681,174,1899,199"/>
-<area shape="poly" id="edge26_Node000001_Node000021" title=" " alt="" coords="1281,17,1458,20,1669,29,1769,36,1854,47,1918,60,1940,68,1953,77,1963,94,1962,111,1951,125,1934,139,1887,161,1838,176,1836,171,1885,156,1931,134,1947,122,1957,109,1958,95,1949,80,1937,72,1917,65,1853,52,1768,42,1669,34,1458,25,1281,22"/>
-<area shape="rect" id="Node000027" href="$SpringMassModel_8cpp.html" title="Implementation of SpringMassModel class." alt="" coords="1700,86,1939,111"/>
-<area shape="poly" id="edge35_Node000001_Node000027" title=" " alt="" coords="1281,26,1688,76,1741,83,1740,89,1687,81,1280,31"/>
-<area shape="rect" id="Node000028" href="$SymBCModel_8h.html" title="Symmetry boundary conditions model for plane symmetry constraints." alt="" coords="987,86,1183,111"/>
-<area shape="poly" id="edge36_Node000001_Node000028" title=" " alt="" coords="1172,41,1103,88,1100,84,1169,36"/>
-<area shape="rect" id="Node000030" href="$ExplicitModule_8h.html" title="Base class for explicit time integration methods." alt="" coords="2673,174,2886,199"/>
-<area shape="poly" id="edge39_Node000001_Node000030" title=" " alt="" coords="1281,18,1523,25,1831,36,2113,53,2215,64,2275,76,2291,86,2301,96,2311,107,2326,116,2389,135,2479,150,2673,173,2672,179,2478,156,2388,140,2324,121,2308,111,2298,100,2288,90,2273,81,2214,69,2113,58,1831,41,1522,30,1281,24"/>
-<area shape="rect" id="Node000040" href="$GroupOutputModule_8h.html" title="Module for extracting and storing group&#45;based output data." alt="" coords="2014,86,2262,111"/>
-<area shape="poly" id="edge53_Node000001_Node000040" title=" " alt="" coords="1281,21,1595,42,1996,76,2058,83,2057,89,1995,81,1594,47,1280,27"/>
-<area shape="rect" id="Node000044" href="$helpers_8cpp.html" title="file containing some basic helper functions" alt="" coords="2337,86,2489,111"/>
-<area shape="poly" id="edge60_Node000001_Node000044" title=" " alt="" coords="1281,17,1467,20,1724,29,2019,47,2318,76,2362,83,2361,89,2318,81,2019,52,1724,34,1467,26,1281,22"/>
-<area shape="rect" id="Node000005" href="$Line3D_8cpp.html" title="Implementation of shape functions for 1D line elements in 3D space." alt="" coords="281,174,433,199"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="511,120,384,176,382,171,509,115"/>
-<area shape="rect" id="Node000006" href="$RodContactModel_8h.html" title="Contact model for rod&#45;to&#45;rod interactions." alt="" coords="19,262,243,287"/>
-<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="487,117,270,169,231,191,196,217,144,264,141,260,193,213,228,187,268,164,486,112"/>
-<area shape="poly" id="edge10_Node000004_Node000011" title=" " alt="" coords="554,125,559,166,553,166,549,125"/>
-<area shape="rect" id="Node000007" href="$RodContactModel_8cpp.html" title="Implementation of RodContactModel class." alt="" coords="5,350,244,375"/>
-<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="132,301,128,350,123,349,127,301"/>
-<area shape="rect" id="Node000008" href="$__declareModels_8h.html" title="Model factory registration declarations." alt="" coords="917,350,1127,375"/>
-<area shape="poly" id="edge7_Node000006_Node000008" title=" " alt="" coords="215,287,256,292,438,308,580,316,723,323,905,340,957,347,957,353,904,345,722,328,580,321,438,314,255,297,214,292"/>
-<area shape="rect" id="Node000009" href="$main_8cpp.html" title="Main entry point for the application." alt="" coords="1699,431,1804,456"/>
-<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="1141,374,1699,434,1698,439,1141,379"/>
-<area shape="rect" id="Node000010" href="$__declareModels_8cpp.html" title="Implementation of model factory registration." alt="" coords="909,431,1135,456"/>
-<area shape="poly" id="edge9_Node000008_Node000010" title=" " alt="" coords="1025,389,1025,430,1019,430,1019,389"/>
-<area shape="poly" id="edge17_Node000011_Node000006" title=" " alt="" coords="452,212,189,265,188,259,451,207"/>
-<area shape="poly" id="edge19_Node000011_Node000008" title=" " alt="" coords="551,220,548,259,552,277,561,293,587,311,625,322,671,330,723,334,826,336,905,340,952,347,952,353,904,345,825,341,722,339,671,335,624,328,585,315,557,296,547,279,543,259,546,220"/>
-<area shape="poly" id="edge11_Node000011_Node000012" title=" " alt="" coords="645,207,848,259,846,265,644,213"/>
-<area shape="rect" id="Node000014" href="$JointContactModel_8h.html" title="Contact model for spherical joint interactions." alt="" coords="268,262,496,287"/>
-<area shape="poly" id="edge14_Node000011_Node000014" title=" " alt="" coords="508,215,407,264,404,260,506,210"/>
-<area shape="rect" id="Node000016" href="$SpecialCosseratRodModel_8cpp.html" title="Implementation of SpecialCosseratRodModel class." alt="" coords="572,255,773,295"/>
-<area shape="poly" id="edge18_Node000011_Node000016" title=" " alt="" coords="596,213,649,252,646,257,593,217"/>
-<area shape="poly" id="edge13_Node000012_Node000008" title=" " alt="" coords="922,293,1006,348,1003,352,919,297"/>
-<area shape="rect" id="Node000013" href="$HingeModel_8cpp.html" title="Implementation of hinge model for rigid joints between Cosserat rod elements." alt="" coords="690,350,893,375"/>
-<area shape="poly" id="edge12_Node000012_Node000013" title=" " alt="" coords="869,298,807,351,804,347,866,294"/>
-<area shape="poly" id="edge16_Node000014_Node000008" title=" " alt="" coords="475,287,516,292,710,315,905,340,954,347,953,353,904,345,710,321,515,297,475,292"/>
-<area shape="rect" id="Node000015" href="$JointContactModel_8cpp.html" title="Implementation of contact model for spherical joint interactions." alt="" coords="269,350,511,375"/>
-<area shape="poly" id="edge15_Node000014_Node000015" title=" " alt="" coords="387,301,392,349,386,350,382,301"/>
-<area shape="poly" id="edge23_Node000018_Node000008" title=" " alt="" coords="1565,125,1564,167,1558,189,1547,208,1526,228,1506,240,1485,246,1464,248,1419,249,1365,257,1058,353,1056,347,1364,252,1418,244,1464,243,1484,241,1504,235,1523,224,1543,205,1553,187,1559,166,1559,125"/>
-<area shape="rect" id="Node000019" href="$FollowerLoadModel_8cpp.html" title="Implementation of follower load model for direction&#45;dependent loading." alt="" coords="1282,174,1533,199"/>
-<area shape="poly" id="edge22_Node000018_Node000019" title=" " alt="" coords="1527,121,1429,176,1426,171,1525,116"/>
-<area shape="poly" id="edge28_Node000021_Node000008" title=" " alt="" coords="1668,200,1547,219,1484,236,1423,257,1407,266,1395,277,1383,287,1366,297,1306,319,1244,335,1128,355,1127,350,1243,330,1305,313,1364,292,1380,283,1392,273,1403,262,1421,252,1482,231,1546,214,1667,194"/>
-<area shape="rect" id="Node000022" href="$PeriodicBCModel_8cpp.html" title="Implementation of PeriodicBCModel class." alt="" coords="1434,262,1669,287"/>
-<area shape="poly" id="edge27_Node000021_Node000022" title=" " alt="" coords="1746,207,1584,264,1582,259,1744,201"/>
-<area shape="rect" id="Node000023" href="$TangentOutputModule_8h.html" title="Module for calculating tangent elastic properties via homogenization." alt="" coords="1693,255,1893,295"/>
-<area shape="poly" id="edge29_Node000021_Node000023" title=" " alt="" coords="1793,213,1795,254,1789,254,1788,213"/>
-<area shape="rect" id="Node000024" href="$TangentOutputModule_8cpp.html" title="Implementation of tangent elastic property calculation module." alt="" coords="1693,343,1893,383"/>
-<area shape="poly" id="edge30_Node000023_Node000024" title=" " alt="" coords="1795,309,1795,342,1790,342,1790,309"/>
-<area shape="rect" id="Node000025" href="$__declareModules_8h.html" title="Module registration declarations for dynLattice." alt="" coords="2267,350,2494,375"/>
-<area shape="poly" id="edge31_Node000023_Node000025" title=" " alt="" coords="1906,292,1906,292,2256,340,2306,347,2305,353,2255,345,1906,297,1905,297"/>
-<area shape="poly" id="edge32_Node000025_Node000009" title=" " alt="" coords="2294,380,2256,385,1804,439,1804,434,2255,380,2293,375"/>
-<area shape="rect" id="Node000026" href="$__declareModules_8cpp.html" title="Implementation of module registration for dynLattice." alt="" coords="2259,431,2502,456"/>
-<area shape="poly" id="edge33_Node000025_Node000026" title=" " alt="" coords="2383,389,2383,430,2378,430,2378,389"/>
-<area shape="poly" id="edge38_Node000028_Node000008" title=" " alt="" coords="1066,123,1050,144,1038,168,1025,219,1020,271,1023,350,1018,350,1015,271,1020,218,1033,166,1046,141,1062,120"/>
-<area shape="rect" id="Node000029" href="$SymBCModel_8cpp.html" title="Implementation of SymBCModel class." alt="" coords="1047,174,1258,199"/>
-<area shape="poly" id="edge37_Node000028_Node000029" title=" " alt="" coords="1105,121,1145,172,1141,175,1100,124"/>
-<area shape="rect" id="Node000031" href="$EmbeddedRKModule_8h.html" title="Embedded Runge&#45;Kutta methods for explicit time integration." alt="" coords="2780,262,3032,287"/>
-<area shape="poly" id="edge40_Node000030_Node000031" title=" " alt="" coords="2809,205,2890,260,2887,264,2806,209"/>
-<area shape="rect" id="Node000033" href="$ExplicitModule_8cpp.html" title="Implementation of ExplicitModule class." alt="" coords="2528,262,2756,287"/>
-<area shape="poly" id="edge43_Node000030_Node000033" title=" " alt="" coords="2751,209,2662,264,2659,259,2748,204"/>
-<area shape="rect" id="Node000034" href="$ForceOutputModule_8h.html" title="Module for writing force vectors to output files." alt="" coords="3056,262,3300,287"/>
-<area shape="poly" id="edge44_Node000030_Node000034" title=" " alt="" coords="2846,200,3126,259,3124,265,2845,205"/>
-<area shape="rect" id="Node000036" href="$LeapFrogModule_8h.html" title="Leap&#45;frog time integration algorithm for explicit dynamics." alt="" coords="3325,262,3549,287"/>
-<area shape="poly" id="edge47_Node000030_Node000036" title=" " alt="" coords="2890,198,3313,252,3364,259,3363,265,3312,257,2889,204"/>
-<area shape="rect" id="Node000038" href="$MilneDeviceModule_8h.html" title="Milne device predictor&#45;corrector method for explicit time integration." alt="" coords="2257,262,2504,287"/>
-<area shape="poly" id="edge50_Node000030_Node000038" title=" " alt="" coords="2713,205,2434,265,2433,259,2712,200"/>
-<area shape="poly" id="edge42_Node000031_Node000025" title=" " alt="" coords="2823,292,2451,353,2450,347,2822,287"/>
-<area shape="rect" id="Node000032" href="$EmbeddedRKModule_8cpp.html" title="Implementation of EmbeddedRKModule class." alt="" coords="2758,350,3025,375"/>
-<area shape="poly" id="edge41_Node000031_Node000032" title=" " alt="" coords="2904,301,2896,350,2891,349,2899,300"/>
-<area shape="poly" id="edge46_Node000034_Node000025" title=" " alt="" coords="3087,292,3045,297,2747,330,2494,354,2494,349,2746,325,3044,292,3087,287"/>
-<area shape="rect" id="Node000035" href="$ForceOutputModule_8cpp.html" title="Implementation of ForceOutputModule class." alt="" coords="3049,350,3307,375"/>
-<area shape="poly" id="edge45_Node000034_Node000035" title=" " alt="" coords="3181,301,3181,349,3175,349,3175,301"/>
-<area shape="poly" id="edge49_Node000036_Node000025" title=" " alt="" coords="3354,292,3313,297,3086,319,2859,337,2494,359,2494,353,2859,332,3085,314,3312,292,3353,287"/>
-<area shape="rect" id="Node000037" href="$LeapFrogModule_8cpp.html" title="Implementation of leap&#45;frog time integration algorithm." alt="" coords="3332,350,3571,375"/>
-<area shape="poly" id="edge48_Node000036_Node000037" title=" " alt="" coords="3444,300,3452,349,3447,350,3438,301"/>
-<area shape="poly" id="edge52_Node000038_Node000025" title=" " alt="" coords="2383,301,2383,349,2378,349,2378,301"/>
-<area shape="rect" id="Node000039" href="$MilneDeviceModule_8cpp.html" title="Implementation of Milne device predictor&#45;corrector method." alt="" coords="1982,350,2243,375"/>
-<area shape="poly" id="edge51_Node000038_Node000039" title=" " alt="" coords="2333,294,2149,352,2148,347,2331,289"/>
-<area shape="poly" id="edge59_Node000040_Node000025" title=" " alt="" coords="2154,122,2178,165,2196,203,2207,234,2222,262,2248,293,2270,311,2296,326,2345,348,2343,352,2293,331,2267,315,2244,297,2217,265,2202,236,2191,205,2173,168,2149,125"/>
-<area shape="rect" id="Node000041" href="$GroupOutputModule_8cpp.html" title="Implementation of group&#45;based output data extraction module." alt="" coords="2259,174,2521,199"/>
-<area shape="poly" id="edge54_Node000040_Node000041" title=" " alt="" coords="2186,113,2357,171,2355,176,2184,119"/>
-<area shape="rect" id="Node000042" href="$PBCGroupOutputModule_8h.html" title="Specialized output module for periodic boundary condition analysis." alt="" coords="1948,167,2163,207"/>
-<area shape="poly" id="edge55_Node000040_Node000042" title=" " alt="" coords="2119,123,2076,168,2072,164,2116,119"/>
-<area shape="poly" id="edge57_Node000042_Node000023" title=" " alt="" coords="1986,213,1851,257,1849,252,1984,208"/>
-<area shape="poly" id="edge58_Node000042_Node000025" title=" " alt="" coords="2093,213,2203,292,2276,325,2342,347,2340,352,2274,330,2201,297,2090,217"/>
-<area shape="rect" id="Node000043" href="$PBCGroupOutputModule_8cpp.html" title="Implementation of PBC&#45;specialized output module." alt="" coords="1917,255,2132,295"/>
-<area shape="poly" id="edge56_Node000042_Node000043" title=" " alt="" coords="2046,221,2034,255,2029,254,2041,219"/>
+<area shape="rect" id="Node000001" title="file containing some basic helper functions" alt="" coords="1585,5,1722,31"/>
+<area shape="rect" id="Node000002" href="$ElasticRodMaterial_8cpp.html" title="Implementation of linear elastic rod material with cross&#45;sectional properties." alt="" coords="5,79,184,119"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1571,21,1336,22,996,29,600,47,396,62,196,81,184,83,184,78,196,76,395,57,599,42,995,24,1336,17,1571,16"/>
+<area shape="rect" id="Node000003" href="$ElastoPlasticRodMaterial_8cpp.html" title="Implementation of elasto&#45;plastic rod material with yield conditions and hardening." alt="" coords="208,79,403,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="1571,23,1368,27,1083,36,755,54,422,81,403,84,402,78,421,76,755,48,1083,31,1368,21,1571,17"/>
+<area shape="rect" id="Node000004" href="$Line3D_8h.html" title="Shape function for 1D line elements in 3D space." alt="" coords="931,86,1069,111"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="1571,30,1127,81,1069,89,1069,84,1126,76,1571,25"/>
+<area shape="rect" id="Node000007" href="$RodContactModel_8cpp.html" title="Implementation of RodContactModel class." alt="" coords="335,350,574,375"/>
+<area shape="poly" id="edge37_Node000001_Node000007" title=" " alt="" coords="1571,21,1444,23,1281,31,1100,49,1008,63,919,81,845,96,778,105,718,113,663,123,612,139,563,164,516,202,468,256,456,279,452,305,455,349,450,350,447,305,451,278,463,253,512,198,560,159,610,134,661,118,717,108,777,100,844,90,918,76,1007,58,1099,44,1280,26,1444,18,1571,16"/>
+<area shape="rect" id="Node000011" href="$SpecialCosseratRodModel_8h.html" title="Special Cosserat rod model implementation." alt="" coords="1001,167,1202,207"/>
+<area shape="poly" id="edge38_Node000001_Node000011" title=" " alt="" coords="1571,28,1385,49,1297,63,1234,81,1200,100,1168,123,1120,169,1116,165,1165,119,1197,95,1232,76,1296,58,1385,43,1571,23"/>
+<area shape="rect" id="Node000012" href="$HingeModel_8h.html" title="Hinge model for rigid joints between Cosserat rod elements." alt="" coords="776,262,963,287"/>
+<area shape="poly" id="edge26_Node000001_Node000012" title=" " alt="" coords="1571,25,1519,32,1462,42,1404,58,1349,81,1326,96,1308,111,1283,144,1257,178,1239,194,1214,209,1105,233,933,265,932,259,1104,228,1212,204,1236,190,1253,174,1279,141,1304,107,1323,91,1347,76,1402,53,1461,37,1518,26,1570,20"/>
+<area shape="rect" id="Node000017" href="$PlateContactModel_8cpp.html" title="Implementation of PlateContactModel class." alt="" coords="1290,262,1537,287"/>
+<area shape="poly" id="edge36_Node000001_Node000017" title=" " alt="" coords="1571,28,1512,35,1452,46,1402,61,1384,70,1371,80,1359,102,1355,127,1357,152,1364,178,1386,226,1407,260,1403,263,1381,229,1359,180,1352,153,1350,126,1354,100,1367,77,1381,66,1400,56,1451,41,1511,30,1571,23"/>
+<area shape="rect" id="Node000018" href="$DirichletModel_8cpp.html" title="Implementation of Dirichlet boundary condition model for displacement control." alt="" coords="2235,86,2453,111"/>
+<area shape="poly" id="edge22_Node000001_Node000018" title=" " alt="" coords="1736,24,1954,46,2216,76,2270,83,2269,89,2216,81,1953,51,1736,30"/>
+<area shape="rect" id="Node000019" href="$FollowerLoadModel_8h.html" title="Follower load model for direction&#45;dependent loading." alt="" coords="1381,86,1616,111"/>
+<area shape="poly" id="edge23_Node000001_Node000019" title=" " alt="" coords="1619,39,1523,88,1520,83,1617,35"/>
+<area shape="rect" id="Node000021" href="$ImpactModel_8cpp.html" title="Implementation of impact model." alt="" coords="2478,86,2687,111"/>
+<area shape="poly" id="edge27_Node000001_Node000021" title=" " alt="" coords="1736,20,2057,39,2260,55,2466,76,2518,83,2517,89,2465,81,2260,61,2056,45,1736,26"/>
+<area shape="rect" id="Node000022" href="$PeriodicBCModel_8h.html" title="Periodic boundary conditions model for rectangular unit cells." alt="" coords="1677,174,1896,199"/>
+<area shape="poly" id="edge28_Node000001_Node000022" title=" " alt="" coords="1658,44,1665,81,1682,117,1699,135,1718,150,1758,171,1755,176,1715,154,1695,139,1678,120,1660,82,1652,45"/>
+<area shape="rect" id="Node000028" href="$SpringMassModel_8cpp.html" title="Implementation of SpringMassModel class." alt="" coords="2711,86,2950,111"/>
+<area shape="poly" id="edge39_Node000001_Node000028" title=" " alt="" coords="1736,19,2150,36,2423,53,2700,76,2759,83,2759,89,2700,81,2423,58,2150,41,1736,24"/>
+<area shape="rect" id="Node000029" href="$SymBCModel_8h.html" title="Symmetry boundary conditions model for plane symmetry constraints." alt="" coords="1691,86,1887,111"/>
+<area shape="poly" id="edge40_Node000001_Node000029" title=" " alt="" coords="1687,35,1771,83,1768,88,1684,40"/>
+<area shape="rect" id="Node000031" href="$ExplicitModule_8h.html" title="Base class for explicit time integration methods." alt="" coords="2947,174,3160,199"/>
+<area shape="poly" id="edge43_Node000001_Node000031" title=" " alt="" coords="1736,21,1973,39,2090,55,2137,65,2173,76,2189,86,2199,97,2209,107,2223,116,2947,174,2946,180,2222,121,2206,112,2195,101,2186,90,2171,81,2136,70,2089,60,1972,44,1736,26"/>
+<area shape="rect" id="Node000041" href="$GroupOutputModule_8h.html" title="Module for extracting and storing group&#45;based output data." alt="" coords="1912,86,2160,111"/>
+<area shape="poly" id="edge57_Node000001_Node000041" title=" " alt="" coords="1723,31,1981,83,1980,89,1722,36"/>
+<area shape="rect" id="Node000045" href="$ParaViewModule_8cpp.html" title="Implementation of ParaView export module." alt="" coords="2975,86,3215,111"/>
+<area shape="poly" id="edge64_Node000001_Node000045" title=" " alt="" coords="1736,18,1950,22,2254,32,2605,49,2963,76,3024,83,3023,89,2962,81,2605,54,2254,37,1950,27,1736,23"/>
+<area shape="rect" id="Node000046" href="$helpers_8cpp.html" title="file containing some basic helper functions" alt="" coords="3239,86,3391,111"/>
+<area shape="poly" id="edge65_Node000001_Node000046" title=" " alt="" coords="1736,18,2477,35,2910,52,3090,63,3227,76,3269,83,3268,89,3226,81,3090,69,2910,58,2477,40,1736,23"/>
+<area shape="rect" id="Node000005" href="$Line3D_8cpp.html" title="Implementation of shape functions for 1D line elements in 3D space." alt="" coords="773,174,925,199"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="969,121,871,176,868,171,967,116"/>
+<area shape="rect" id="Node000006" href="$RodContactModel_8h.html" title="Contact model for rod&#45;to&#45;rod interactions." alt="" coords="477,262,701,287"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="995,126,974,169,959,191,939,209,900,222,830,237,667,265,666,259,829,232,899,217,936,204,955,187,970,166,990,123"/>
+<area shape="poly" id="edge10_Node000004_Node000011" title=" " alt="" coords="1026,118,1081,164,1077,169,1022,122"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="561,297,474,352,472,347,558,293"/>
+<area shape="rect" id="Node000008" href="$__declareModels_8h.html" title="Model factory registration declarations." alt="" coords="1400,350,1611,375"/>
+<area shape="poly" id="edge7_Node000006_Node000008" title=" " alt="" coords="706,286,764,292,1319,340,1400,348,1399,353,1318,345,764,297,705,291"/>
+<area shape="rect" id="Node000009" href="$main_8cpp.html" title="Main entry point for the application." alt="" coords="2062,431,2167,456"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="1608,374,2062,433,2062,438,1607,380"/>
+<area shape="rect" id="Node000010" href="$__declareModels_8cpp.html" title="Implementation of model factory registration." alt="" coords="1392,431,1619,456"/>
+<area shape="poly" id="edge9_Node000008_Node000010" title=" " alt="" coords="1508,389,1508,430,1503,430,1503,389"/>
+<area shape="poly" id="edge19_Node000011_Node000006" title=" " alt="" coords="987,210,658,265,657,259,986,204"/>
+<area shape="poly" id="edge21_Node000011_Node000008" title=" " alt="" coords="1154,211,1228,252,1253,274,1279,292,1320,311,1363,326,1444,347,1443,353,1362,331,1318,316,1276,297,1250,278,1225,257,1152,215"/>
+<area shape="poly" id="edge11_Node000011_Node000012" title=" " alt="" coords="1039,214,901,264,899,259,1037,209"/>
+<area shape="rect" id="Node000014" href="$SpecialCosseratRodModel_8cpp.html" title="Implementation of SpecialCosseratRodModel class." alt="" coords="611,343,813,383"/>
+<area shape="poly" id="edge20_Node000011_Node000014" title=" " alt="" coords="987,211,844,238,765,257,747,276,734,299,718,344,713,342,729,297,743,273,763,252,843,233,986,206"/>
+<area shape="rect" id="Node000015" href="$JointContactModel_8h.html" title="Contact model for spherical joint interactions." alt="" coords="987,262,1215,287"/>
+<area shape="poly" id="edge15_Node000011_Node000015" title=" " alt="" coords="1104,221,1104,262,1099,262,1099,221"/>
+<area shape="poly" id="edge18_Node000011_Node000017" title=" " alt="" coords="1184,208,1373,259,1371,265,1182,213"/>
+<area shape="poly" id="edge14_Node000012_Node000008" title=" " alt="" coords="944,287,975,292,1204,324,1403,347,1402,353,1204,329,974,297,944,292"/>
+<area shape="rect" id="Node000013" href="$HingeModel_8cpp.html" title="Implementation of hinge model for rigid joints between Cosserat rod elements." alt="" coords="837,350,1040,375"/>
+<area shape="poly" id="edge12_Node000012_Node000013" title=" " alt="" coords="890,297,931,348,927,351,885,300"/>
+<area shape="poly" id="edge13_Node000012_Node000014" title=" " alt="" coords="837,296,748,345,745,340,835,292"/>
+<area shape="poly" id="edge17_Node000015_Node000008" title=" " alt="" coords="1169,288,1452,347,1451,353,1168,293"/>
+<area shape="rect" id="Node000016" href="$JointContactModel_8cpp.html" title="Implementation of contact model for spherical joint interactions." alt="" coords="1064,350,1307,375"/>
+<area shape="poly" id="edge16_Node000015_Node000016" title=" " alt="" coords="1124,295,1176,348,1172,351,1120,299"/>
+<area shape="poly" id="edge25_Node000019_Node000008" title=" " alt="" coords="1452,119,1418,139,1404,152,1393,168,1386,187,1393,205,1410,221,1428,228,1448,230,1469,228,1491,226,1512,228,1532,236,1550,253,1556,266,1558,280,1551,307,1535,332,1519,352,1515,348,1531,329,1546,305,1553,279,1551,267,1546,256,1529,240,1511,233,1491,232,1470,233,1448,235,1427,233,1407,225,1388,208,1381,187,1388,165,1400,149,1415,135,1449,115"/>
+<area shape="rect" id="Node000020" href="$FollowerLoadModel_8cpp.html" title="Implementation of follower load model for direction&#45;dependent loading." alt="" coords="1403,174,1653,199"/>
+<area shape="poly" id="edge24_Node000019_Node000020" title=" " alt="" coords="1510,123,1526,173,1521,174,1504,125"/>
+<area shape="poly" id="edge30_Node000022_Node000008" title=" " alt="" coords="1748,207,1701,230,1651,257,1588,301,1522,352,1518,348,1585,297,1648,252,1698,225,1746,202"/>
+<area shape="rect" id="Node000023" href="$PeriodicBCModel_8cpp.html" title="Implementation of PeriodicBCModel class." alt="" coords="1661,262,1896,287"/>
+<area shape="poly" id="edge29_Node000022_Node000023" title=" " alt="" coords="1787,213,1782,262,1777,261,1782,213"/>
+<area shape="rect" id="Node000024" href="$TangentOutputModule_8h.html" title="Module for calculating tangent elastic properties via homogenization." alt="" coords="1971,255,2171,295"/>
+<area shape="poly" id="edge31_Node000022_Node000024" title=" " alt="" coords="1839,201,2009,252,2007,257,1837,206"/>
+<area shape="rect" id="Node000025" href="$TangentOutputModule_8cpp.html" title="Implementation of tangent elastic property calculation module." alt="" coords="1971,343,2171,383"/>
+<area shape="poly" id="edge32_Node000024_Node000025" title=" " alt="" coords="2073,309,2073,342,2068,342,2068,309"/>
+<area shape="rect" id="Node000026" href="$__declareModules_8h.html" title="Module registration declarations for dynLattice." alt="" coords="2549,350,2776,375"/>
+<area shape="poly" id="edge33_Node000024_Node000026" title=" " alt="" coords="2184,292,2184,292,2538,340,2588,347,2587,353,2537,345,2184,297,2183,297"/>
+<area shape="poly" id="edge34_Node000026_Node000009" title=" " alt="" coords="2574,380,2538,385,2168,437,2167,432,2537,380,2574,375"/>
+<area shape="rect" id="Node000027" href="$__declareModules_8cpp.html" title="Implementation of module registration for dynLattice." alt="" coords="2541,431,2784,456"/>
+<area shape="poly" id="edge35_Node000026_Node000027" title=" " alt="" coords="2665,389,2665,430,2660,430,2660,389"/>
+<area shape="poly" id="edge42_Node000029_Node000008" title=" " alt="" coords="1846,114,1881,134,1898,148,1910,165,1928,200,1935,233,1930,264,1910,296,1890,312,1862,325,1786,344,1697,355,1611,361,1611,356,1697,350,1785,339,1860,320,1887,308,1906,293,1925,262,1930,233,1923,202,1906,168,1894,152,1878,139,1843,119"/>
+<area shape="rect" id="Node000030" href="$SymBCModel_8cpp.html" title="Implementation of SymBCModel class." alt="" coords="1971,174,2181,199"/>
+<area shape="poly" id="edge41_Node000029_Node000030" title=" " alt="" coords="1842,113,2038,171,2037,176,1840,118"/>
+<area shape="rect" id="Node000032" href="$EmbeddedRKModule_8h.html" title="Embedded Runge&#45;Kutta methods for explicit time integration." alt="" coords="2537,262,2789,287"/>
+<area shape="poly" id="edge44_Node000031_Node000032" title=" " alt="" coords="2988,205,2715,265,2714,259,2987,200"/>
+<area shape="rect" id="Node000034" href="$ExplicitModule_8cpp.html" title="Implementation of ExplicitModule class." alt="" coords="3062,262,3290,287"/>
+<area shape="poly" id="edge47_Node000031_Node000034" title=" " alt="" coords="3083,205,3161,260,3158,264,3080,210"/>
+<area shape="rect" id="Node000035" href="$ForceOutputModule_8h.html" title="Module for writing force vectors to output files." alt="" coords="3585,262,3829,287"/>
+<area shape="poly" id="edge48_Node000031_Node000035" title=" " alt="" coords="3159,198,3574,252,3627,259,3626,265,3573,257,3158,204"/>
+<area shape="rect" id="Node000037" href="$LeapFrogModule_8h.html" title="Leap&#45;frog time integration algorithm for explicit dynamics." alt="" coords="2813,262,3037,287"/>
+<area shape="poly" id="edge51_Node000031_Node000037" title=" " alt="" coords="3026,209,2944,264,2941,260,3023,205"/>
+<area shape="rect" id="Node000039" href="$MilneDeviceModule_8h.html" title="Milne device predictor&#45;corrector method for explicit time integration." alt="" coords="3314,262,3561,287"/>
+<area shape="poly" id="edge54_Node000031_Node000039" title=" " alt="" coords="3118,200,3387,259,3386,265,3117,205"/>
+<area shape="poly" id="edge46_Node000032_Node000026" title=" " alt="" coords="2665,301,2665,349,2660,349,2660,301"/>
+<area shape="rect" id="Node000033" href="$EmbeddedRKModule_8cpp.html" title="Implementation of EmbeddedRKModule class." alt="" coords="2259,350,2525,375"/>
+<area shape="poly" id="edge45_Node000032_Node000033" title=" " alt="" coords="2614,294,2429,352,2428,347,2612,289"/>
+<area shape="poly" id="edge50_Node000035_Node000026" title=" " alt="" coords="3620,292,3574,297,3355,315,3184,321,3014,328,2795,345,2736,353,2735,347,2794,340,3013,323,3184,316,3354,309,3573,292,3619,287"/>
+<area shape="rect" id="Node000036" href="$ForceOutputModule_8cpp.html" title="Implementation of ForceOutputModule class." alt="" coords="3584,350,3843,375"/>
+<area shape="poly" id="edge49_Node000035_Node000036" title=" " alt="" coords="3711,301,3715,349,3710,350,3706,301"/>
+<area shape="poly" id="edge53_Node000037_Node000026" title=" " alt="" coords="2878,294,2699,352,2697,347,2876,289"/>
+<area shape="rect" id="Node000038" href="$LeapFrogModule_8cpp.html" title="Implementation of leap&#45;frog time integration algorithm." alt="" coords="2806,350,3045,375"/>
+<area shape="poly" id="edge52_Node000037_Node000038" title=" " alt="" coords="2928,301,2928,349,2923,349,2923,301"/>
+<area shape="poly" id="edge56_Node000039_Node000026" title=" " alt="" coords="3347,292,3303,297,3049,321,2795,345,2739,353,2738,347,2794,340,3048,316,3302,292,3346,286"/>
+<area shape="rect" id="Node000040" href="$MilneDeviceModule_8cpp.html" title="Implementation of Milne device predictor&#45;corrector method." alt="" coords="3299,350,3560,375"/>
+<area shape="poly" id="edge55_Node000039_Node000040" title=" " alt="" coords="3438,301,3433,350,3428,349,3432,301"/>
+<area shape="poly" id="edge63_Node000041_Node000026" title=" " alt="" coords="2127,111,2318,141,2396,155,2434,164,2454,179,2467,194,2484,226,2499,260,2510,276,2527,293,2578,326,2629,347,2627,352,2576,330,2524,297,2506,279,2494,262,2479,229,2463,197,2450,183,2432,169,2395,160,2317,146,2126,116"/>
+<area shape="rect" id="Node000042" href="$GroupOutputModule_8cpp.html" title="Implementation of group&#45;based output data extraction module." alt="" coords="2537,174,2799,199"/>
+<area shape="poly" id="edge58_Node000041_Node000042" title=" " alt="" coords="2134,111,2584,171,2584,177,2134,116"/>
+<area shape="rect" id="Node000043" href="$PBCGroupOutputModule_8h.html" title="Specialized output module for periodic boundary condition analysis." alt="" coords="2206,167,2421,207"/>
+<area shape="poly" id="edge59_Node000041_Node000043" title=" " alt="" coords="2087,113,2253,164,2251,169,2086,118"/>
+<area shape="poly" id="edge61_Node000043_Node000024" title=" " alt="" coords="2248,214,2125,257,2123,252,2246,209"/>
+<area shape="poly" id="edge62_Node000043_Node000026" title=" " alt="" coords="2359,212,2424,252,2452,273,2481,292,2556,325,2623,347,2622,353,2554,330,2479,297,2449,278,2421,257,2356,216"/>
+<area shape="rect" id="Node000044" href="$PBCGroupOutputModule_8cpp.html" title="Implementation of PBC&#45;specialized output module." alt="" coords="2195,255,2410,295"/>
+<area shape="poly" id="edge60_Node000043_Node000044" title=" " alt="" coords="2312,221,2308,255,2302,254,2307,220"/>
 </map>

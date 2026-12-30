@@ -161,11 +161,8 @@ Static Public Attributes</h2></td></tr>
 <tr class="memitem:a6e9e2193e4bb42a53cf24ec5ca908ad8" id="r_a6e9e2193e4bb42a53cf24ec5ca908ad8"><td class="memItemLeft" align="right" valign="top">static const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classSpecialCosseratRodModel.html#a6e9e2193e4bb42a53cf24ec5ca908ad8">GIVEN_DIRS</a> = &quot;given_dir_dirs&quot;</td></tr>
 <tr class="memdesc:a6e9e2193e4bb42a53cf24ec5ca908ad8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Given directions property.  <br /></td></tr>
 <tr class="separator:a6e9e2193e4bb42a53cf24ec5ca908ad8"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ad7230b5c02f8f40c2bbfa4bbdafcf655" id="r_ad7230b5c02f8f40c2bbfa4bbdafcf655"><td class="memItemLeft" align="right" valign="top">static const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classSpecialCosseratRodModel.html#ad7230b5c02f8f40c2bbfa4bbdafcf655">LUMPED_MASS</a> = &quot;lumpedMass&quot;</td></tr>
-<tr class="memdesc:ad7230b5c02f8f40c2bbfa4bbdafcf655"><td class="mdescLeft">&#160;</td><td class="mdescRight">Lumped mass property.  <br /></td></tr>
-<tr class="separator:ad7230b5c02f8f40c2bbfa4bbdafcf655"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aec1ecfef93407d81962a9bdba0fc1b43" id="r_aec1ecfef93407d81962a9bdba0fc1b43"><td class="memItemLeft" align="right" valign="top">static const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classSpecialCosseratRodModel.html#aec1ecfef93407d81962a9bdba0fc1b43">HINGES</a> = &quot;hinges&quot;</td></tr>
-<tr class="memdesc:aec1ecfef93407d81962a9bdba0fc1b43"><td class="mdescLeft">&#160;</td><td class="mdescRight">Hinges property.  <br /></td></tr>
+<tr class="memdesc:aec1ecfef93407d81962a9bdba0fc1b43"><td class="mdescLeft">&#160;</td><td class="mdescRight">Hinges property (not implemented)  <br /></td></tr>
 <tr class="separator:aec1ecfef93407d81962a9bdba0fc1b43"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr><td colspan="2"><div class="groupHeader">DOF constants</div></td></tr>
 <tr class="memitem:a45ac3ed1b7a0683c5e697ff2b2770ab2" id="r_a45ac3ed1b7a0683c5e697ff2b2770ab2"><td class="memItemLeft" align="right" valign="top">static const idx_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classSpecialCosseratRodModel.html#a45ac3ed1b7a0683c5e697ff2b2770ab2">TRANS_DOF_COUNT</a> = 3</td></tr>
@@ -174,6 +171,12 @@ Static Public Attributes</h2></td></tr>
 <tr class="memitem:a1dc97f4994ea59c34ae0b2f71cfcd623" id="r_a1dc97f4994ea59c34ae0b2f71cfcd623"><td class="memItemLeft" align="right" valign="top">static const idx_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classSpecialCosseratRodModel.html#a1dc97f4994ea59c34ae0b2f71cfcd623">ROT_DOF_COUNT</a> = 3</td></tr>
 <tr class="memdesc:a1dc97f4994ea59c34ae0b2f71cfcd623"><td class="mdescLeft">&#160;</td><td class="mdescRight">Number of rotational DOFs.  <br /></td></tr>
 <tr class="separator:a1dc97f4994ea59c34ae0b2f71cfcd623"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:acca1b7d787e9e48dc8663f2f15fab669" id="r_acca1b7d787e9e48dc8663f2f15fab669"><td class="memItemLeft" align="right" valign="top">static const double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classSpecialCosseratRodModel.html#acca1b7d787e9e48dc8663f2f15fab669">TWIST_LIMIT</a> = 170.</td></tr>
+<tr class="memdesc:acca1b7d787e9e48dc8663f2f15fab669"><td class="mdescLeft">&#160;</td><td class="mdescRight">Warn above this rotation between the nodes of an element [degrees].  <br /></td></tr>
+<tr class="separator:acca1b7d787e9e48dc8663f2f15fab669"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ad54a45847b19a9aad56c99586403b852" id="r_ad54a45847b19a9aad56c99586403b852"><td class="memItemLeft" align="right" valign="top">static const double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classSpecialCosseratRodModel.html#ad54a45847b19a9aad56c99586403b852">Y_DIR_TOLERANCE</a> = 0.02</td></tr>
+<tr class="memdesc:ad54a45847b19a9aad56c99586403b852"><td class="mdescLeft">&#160;</td><td class="mdescRight">Allowed error of material_ey: of its length, and of the right angle to the rod (about 1 degree)  <br /></td></tr>
+<tr class="separator:ad54a45847b19a9aad56c99586403b852"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aa7e0a3fa34ad54b1fda6c1cde69ee3c3" id="r_aa7e0a3fa34ad54b1fda6c1cde69ee3c3"><td class="memItemLeft" align="right" valign="top">static const Slice&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classSpecialCosseratRodModel.html#aa7e0a3fa34ad54b1fda6c1cde69ee3c3">TRANS_PART</a> = jem::SliceFromTo(0, <a class="el" href="classSpecialCosseratRodModel.html#a45ac3ed1b7a0683c5e697ff2b2770ab2">TRANS_DOF_COUNT</a>)</td></tr>
 <tr class="memdesc:aa7e0a3fa34ad54b1fda6c1cde69ee3c3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Translational DOF slice.  <br /></td></tr>
 <tr class="separator:aa7e0a3fa34ad54b1fda6c1cde69ee3c3"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -187,17 +190,21 @@ Static Public Attributes</h2></td></tr>
 <li>Geometrically exact rod kinematics with 6 DOF per node</li>
 <li>Large deformation and rotation capabilities</li>
 <li><a class="el" href="classMaterial.html" title="Abstract base class for material models.">Material</a> integration with plasticity support</li>
-<li>Hinge connection modeling</li>
 <li>Gyroscopic effects for dynamic analysis</li>
 <li>Initial strain and rotation specification</li>
 <li>Energy calculation (potential and dissipated)</li>
 <li>Strain and stress output tables</li>
 </ul>
+<p>Structure: <a class="el" href="classLine3D.html" title="Shape function for 1D line elements in 3D space, with the rotation interpolation of the rod elements.">Line3D</a> interpolates; this class holds the rod theory (strains, Xi, Pi, tangent) and the assembly; the rod materials hold the constitutive law. Notation of SVQ (N_K, Xi, Pi = diag(Lambda, Lambda), c = Pi C Pi^T, r = (n, m)); Lambda_r, psi_K, It_K and the abbreviations SVQ, CJ, JC as in <a class="el" href="classLine3D.html" title="Shape function for 1D line elements in 3D space, with the rotation interpolation of the rod elements.">Line3D</a>.</p>
+<p>The functions pass data on through work arrays of the class, so their order matters: updNodeRotations_ before getDisplacements_, and getStrains_ (or getStresses_) of an element before its getStrainRates_ and its assembly.</p>
+<p>Kinematics: nodal rotation dofs are a rotation vector theta, Lambda = exp(theta) Lambda_N (Lambda_N: initial frame, material axis 3 along the rod); strains Gamma = Lambda^T phi' - Gamma_0, K = unskew(Lambda^T Lambda') - K_0 (CJ Eqs. 3.4, 3.5). Petrov-Galerkin element of JC: internal force with the test functions N_K (getXi_, JC Eq. 4.3), moments conjugate to spatial spins; tangent along the trial functions It_K (getXiTilde_, JC Eq. 4.7), rotation columns times T(theta) (<a class="el" href="namespacejive__helpers.html#a96355d47a035205d6c760b60491a84fb" title="tangent operator T(v) of the exponential map (left Jacobian of SO(3)); no heap allocation.">jive_helpers::expTangent</a>) because the nonlinear solvers add their increments to theta.</p>
 <dl class="section see"><dt>See also</dt><dd><a href="https://doi.org/10.1007/BF00946983">Reissner (1981)</a> </dd>
 <dd>
 <a href="https://doi.org/10.1016/0045-7825(86)90079-4">Simo, Vu-Quoc (1986)</a> </dd>
 <dd>
 <a href="https://doi.org/10.1098/rspa.1999.0352">Crisfield, Jelenić (1999)</a> </dd>
+<dd>
+<a href="https://doi.org/10.1016/S0045-7825(98)00249-7">Jelenić, Crisfield (1999)</a> </dd>
 <dd>
 <a href="https://doi.org/10.1007/0-387-27649-1">Antman (2005)</a> </dd>
 <dd>
@@ -462,28 +469,6 @@ Static Public Attributes</h2></td></tr>
 
 </div>
 </div>
-<a id="ad7230b5c02f8f40c2bbfa4bbdafcf655" name="ad7230b5c02f8f40c2bbfa4bbdafcf655"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad7230b5c02f8f40c2bbfa4bbdafcf655">&#9670;&#160;</a></span>LUMPED_MASS</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">const char * SpecialCosseratRodModel::LUMPED_MASS = &quot;lumpedMass&quot;</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">static</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-</div>
-</div>
 <a id="a931a4b0790496adcb3899d168df1c424" name="a931a4b0790496adcb3899d168df1c424"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a931a4b0790496adcb3899d168df1c424">&#9670;&#160;</a></span>MATERIAL_Y_DIR</h2>
 
@@ -704,6 +689,28 @@ Static Public Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="acca1b7d787e9e48dc8663f2f15fab669" name="acca1b7d787e9e48dc8663f2f15fab669"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acca1b7d787e9e48dc8663f2f15fab669">&#9670;&#160;</a></span>TWIST_LIMIT</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const double SpecialCosseratRodModel::TWIST_LIMIT = 170.</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
 <a id="abe5e6c7e36598b7c426ddd1b83fcfc28" name="abe5e6c7e36598b7c426ddd1b83fcfc28"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#abe5e6c7e36598b7c426ddd1b83fcfc28">&#9670;&#160;</a></span>TYPE_NAME</h2>
 
@@ -715,6 +722,28 @@ Static Public Attributes</h2></td></tr>
       <table class="memname">
         <tr>
           <td class="memname">const char * SpecialCosseratRodModel::TYPE_NAME = &quot;specialCosseratRod&quot;</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="ad54a45847b19a9aad56c99586403b852" name="ad54a45847b19a9aad56c99586403b852"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad54a45847b19a9aad56c99586403b852">&#9670;&#160;</a></span>Y_DIR_TOLERANCE</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const double SpecialCosseratRodModel::Y_DIR_TOLERANCE = 0.02</td>
         </tr>
       </table>
   </td>

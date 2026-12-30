@@ -91,90 +91,124 @@ $(function() {
 <tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>Solver.modules = [ "integrator" ];</code>   </td><td class="markdownTableBodyNone">defines the modules, that make up the solver. In our case it is only one, called <code>integrator</code>.    </td></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>Solver.integrator.type = "MilneDevice";</code>   </td><td class="markdownTableBodyNone">defines the type of the <code>integrator</code> module, in our case it's a <a class="el" href="classMilneDeviceModule.html" title="Module implementing Milne&#39;s device predictor-corrector method.">MilneDeviceModule</a> (this type needs to agree with the name it is declared under in the <a href="https://jive-manual.dynaflow.com/classjive_1_1app_1_1ModuleFactory.html">ModuleFactory</a>)    </td></tr>
+<td class="markdownTableBodyNone"><code>Solver.integrator.type = "LeapFrog";</code>   </td><td class="markdownTableBodyNone">use the explicit central difference (velocity Verlet) integrator, <a class="el" href="classLeapFrogModule.html" title="Module for leap-frog time integration.">LeapFrogModule</a> (the name must match the one declared in the <a href="https://jive-manual.dynaflow.com/classjive_1_1app_1_1ModuleFactory.html">ModuleFactory</a>). It chooses a stable time step itself, see <a class="el" href="prop1.html#integratordefaults">Time step and mass matrix</a>    </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>Solver.integrator.deltaTime = 5e-5;</code>   </td><td class="markdownTableBodyNone">set the starting time step size for the <code>integrator</code> to \(5 \times 10^{-5}\) seconds    </td></tr>
+<td class="markdownTableBodyNone"><code>Solver.integrator.dofs_SO3 = [ "rx", "ry", "rz" ];</code>   </td><td class="markdownTableBodyNone">rotation dofs, updated with the exponential map (on SO(3)). Default: the rotation dofs of the rod model; a different list is an error    </td></tr>
 <tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>Solver.integrator.updateWhen = false;</code>   </td><td class="markdownTableBodyNone">keep the mass matrix of the first step (default: rebuilt every step, so that the rotational inertia follows the rotations); same results in 2D, faster; keep the default in 3D    </td></tr>
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><b><a class="el" href="classMaterial.html" title="Abstract base class for material models.">Material</a> Properties</b>   </td><td class="markdownTableBodyNone"></td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>params.rod_details.material.type = "ElasticRod";</code>   </td><td class="markdownTableBodyNone">define the type of the material to be <a class="el" href="classElasticRodMaterial.html" title="Linear elastic rod material with configurable cross-sectional properties.">ElasticRodMaterial</a>    </td></tr>
-<tr class="markdownTableRowOdd">
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>params.rod_details.material.cross_section = "square";</code>   </td><td class="markdownTableBodyNone">define the rod to be of square cross-section    </td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>params.rod_details.material.side_length = "sqrt(12/2e3)";</code>   </td><td class="markdownTableBodyNone">define the sides to be \(\sqrt{12/2e3}\approx0.0775\) (meter) long    </td></tr>
-<tr class="markdownTableRowOdd">
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>params.rod_details.material.young = "5.6e10/12";</code>   </td><td class="markdownTableBodyNone">define the rods Young's modulus to be \(5.6e10/12\approx4.67e9\) (Pascal)    </td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>params.rod_details.material.shear_modulus = 2e9;</code>   </td><td class="markdownTableBodyNone">define the rods shear modulus to be \(2e9\) (Pascal)    </td></tr>
-<tr class="markdownTableRowOdd">
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>params.rod_details.material.density = 200.;</code>   </td><td class="markdownTableBodyNone">define the rod to have a density of \(200\) (kilogram/meter³)    </td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><b>File Includes</b>   </td><td class="markdownTableBodyNone"></td></tr>
-<tr class="markdownTableRowOdd">
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>include "input.pro";</code>   </td><td class="markdownTableBodyNone">include the <a class="el" href="prop1.html#input">input.pro</a> file defining input modules and geometry reading    </td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>include "model.pro";</code>   </td><td class="markdownTableBodyNone">include the <a class="el" href="prop1.html#model">model.pro</a> file defining the physical model    </td></tr>
-<tr class="markdownTableRowOdd">
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>include "output.pro";</code>   </td><td class="markdownTableBodyNone">include the <a class="el" href="prop1.html#output">output.pro</a> file defining output modules and data collection    </td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><b>Additional Settings</b>   </td><td class="markdownTableBodyNone"></td></tr>
-<tr class="markdownTableRowOdd">
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>Input.input.order = 2;</code>   </td><td class="markdownTableBodyNone">set the interpolation order for the input elements to 2 (quadratic elements)    </td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><b>Force Model Override</b>   </td><td class="markdownTableBodyNone"></td></tr>
-<tr class="markdownTableRowOdd">
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>model.model.force.type = "None";</code>   </td><td class="markdownTableBodyNone">override the force model from model.pro to have no applied forces    </td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><b>Displacement Boundary Conditions</b>   </td><td class="markdownTableBodyNone"></td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>model.model.disp.type = "LoadScale";</code>   </td><td class="markdownTableBodyNone">set the displacement boundary condition to use load scaling (<a href="https://jive-manual.dynaflow.com/classjive_1_1model_1_1LoadScaleModel.html">LoadScaleModel</a>) (in dynamic simulations displacement prescribtions are prescribing accelerations)    </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>model.model.disp.scaleFunc = "if (t&lt;15, 6/15 * (1 - cos(2*PI/15 * t)), 0)";</code>   </td><td class="markdownTableBodyNone">define a time-dependent scaling function: a single sinusoidal half-wave during the first 15s    </td></tr>
+<td class="markdownTableBodyNone"><code>model.model.disp.type = "LoadScale";</code>   </td><td class="markdownTableBodyNone">set the displacement boundary condition to use load scaling (<a href="https://jive-manual.dynaflow.com/classjive_1_1model_1_1LoadScaleModel.html">LoadScaleModel</a>) (in dynamic simulations prescribed displacements are applied as accelerations)    </td></tr>
 <tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>model.model.disp.scaleFunc = "if (t&lt;15, 6/15 * (1 - cos(2*PI/15 * t)), 0)";</code>   </td><td class="markdownTableBodyNone">define a time-dependent scaling function: the angular acceleration in rad/s², one full cosine wave from zero to zero during the first 15s, then zero    </td></tr>
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>model.model.disp.model.type = "Dirichlet";</code>   </td><td class="markdownTableBodyNone">specify that the displacement model uses Dirichlet boundary conditions (<a class="el" href="classDirichletModel.html" title="Model for applying Dirichlet boundary conditions with displacement control.">DirichletModel</a>) (they will apply to the acceleration in the dynamic solves)    </td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>model.model.disp.model.nodeGroups = [ "fixed" ];</code>   </td><td class="markdownTableBodyNone">apply the displacement (acceleration) boundary condition to the "fixed" node group    </td></tr>
-<tr class="markdownTableRowOdd">
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>model.model.disp.model.factors = [ 1. ];</code>   </td><td class="markdownTableBodyNone">set the scaling factor for the displacement (acceleration) to 1.0    </td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>model.model.disp.model.dofs = [ "rz" ];</code>   </td><td class="markdownTableBodyNone">apply the displacement (acceleration) boundary condition to the rz (rotation about z-axis) degree of freedom    </td></tr>
-<tr class="markdownTableRowOdd">
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><b>CSV Output Configuration</b>   </td><td class="markdownTableBodyNone"></td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>Output.disp.type = "Sample";</code>   </td><td class="markdownTableBodyNone">override the output type from output.pro to use sampling output (<a href="https://jive-manual.dynaflow.com/classjive_1_1app_1_1SampleModule.html">SampleModule</a>)    </td></tr>
-<tr class="markdownTableRowOdd">
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>Output.disp.file = "$(CASE_NAME)/disp.gz";</code>   </td><td class="markdownTableBodyNone">specify the output file path using the case name variable, compressed with gzip    </td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>Output.disp.dataSets = [ "free.disp.dx", "free.disp.dy", "free.disp.dz", "free.disp.rx", "free.disp.ry", "free.disp.rz" ];</code>   </td><td class="markdownTableBodyNone">define the datasets to output: all displacement and rotation components for the "free" node group    </td></tr>
-<tr class="markdownTableRowOdd">
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>Output.disp.dataSets += "fixed.disp.rz";</code>   </td><td class="markdownTableBodyNone">append the rz displacement of the "fixed" node group to the output datasets    </td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>Output.disp.dataSets += "t";</code>   </td><td class="markdownTableBodyNone">append the time variable to the output datasets    </td></tr>
-<tr class="markdownTableRowOdd">
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>Output.disp.separator = ",";</code>   </td><td class="markdownTableBodyNone">set the CSV separator character to comma    </td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><b>ParaView Visualization Output</b>   </td><td class="markdownTableBodyNone"></td></tr>
-<tr class="markdownTableRowOdd">
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>Output.modules += "paraview";</code>   </td><td class="markdownTableBodyNone">add a ParaView output module to the existing output modules    </td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>Output.paraview.type = "ParaView";</code>   </td><td class="markdownTableBodyNone">specify the module type as <a class="el" href="classParaViewModule.html" title="Module for exporting simulation data to ParaView format.">ParaViewModule</a> visualization output    </td></tr>
-<tr class="markdownTableRowOdd">
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>Output.paraview.output_format = "$(CASE_NAME)/visual/step%i";</code>   </td><td class="markdownTableBodyNone">set the output format with case name and step numbering    </td></tr>
-<tr class="markdownTableRowEven">
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>Output.paraview.groups = [ "beams" ];</code>   </td><td class="markdownTableBodyNone">define the groups to include in ParaView output (beams)    </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>Output.paraview.beams.shape = "Line3";</code>   </td><td class="markdownTableBodyNone">specify that beams should be visualized as 3D line elements    </td></tr>
 <tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>Output.paraview.beams.shape = "Line3";</code>   </td><td class="markdownTableBodyNone">visualize the (quadratic) rod elements as 3-node line segments    </td></tr>
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>Output.paraview.beams.disps = model.model.rodMesh.child.dofNamesTrans;</code>   </td><td class="markdownTableBodyNone">include translational displacement fields in the ParaView output    </td></tr>
-<tr class="markdownTableRowOdd">
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>Output.paraview.beams.otherDofs = model.model.rodMesh.child.dofNamesRot;</code>   </td><td class="markdownTableBodyNone">include rotational degree of freedom fields in the ParaView output    </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>Output.paraview.beams.node_data = ["fint", "fext", "fres"];</code>   </td><td class="markdownTableBodyNone">specify node data to output: internal forces, external forces, and residual forces    </td></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>Output.paraview.beams.el_data = ["strain", "stress", "mat_stress", "mat_strain"];</code>   </td><td class="markdownTableBodyNone">specify element data to output: strain, stress, material stress, and material strain    </td></tr>
+<td class="markdownTableBodyNone"><code>Output.paraview.beams.node_data = ["fint", "fext", "fres"];</code>   </td><td class="markdownTableBodyNone">specify node data to output: internal forces, external forces, and residual forces    </td></tr>
 <tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>Output.paraview.beams.el_data = ["strain", "stress", "mat_stress", "mat_strain"];</code>   </td><td class="markdownTableBodyNone">specify element data to output: strain, stress, material stress, and material strain    </td></tr>
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>Output.paraview.sampleWhen = "t % 0.1 &lt; deltaTime";</code>   </td><td class="markdownTableBodyNone">set the sampling condition: output when time modulo 0.1 is less than the time step size (every 0.1 seconds)   </td></tr>
 </table>
+<h1><a class="anchor" id="integratordefaults"></a>
+Time step and mass matrix</h1>
+<p>The input above relies on the defaults of the explicit integrators. This section explains them and how to change them.</p>
+<p><b>Time step.</b> <code>LeapFrog</code> uses a time step of 0.9 times the critical time step \(\Delta t_\mathrm{crit} = 2/\omega_\mathrm{max}\), where \(\omega_\mathrm{max}\) is the highest natural frequency of any single rod element. Both values are written to the log if it records info messages (<code>log.pattern = "*.info";</code>).</p>
+<p>The step is constant as long as nothing touches. Closed contacts make the system stiffer, so the step becomes shorter:</p>
+<ul>
+<li>\(\omega_\mathrm{max}^2\) is replaced by \(\omega_\mathrm{max}^2 + \omega_\mathrm{contact}^2\), where \(\omega_\mathrm{contact}^2\) is the largest ratio of contact stiffness to mass of a node.</li>
+<li>The step is at most \(0.4 \cdot 2/\omega_\mathrm{contact}\): about four steps per hit. With fewer steps a stiff contact would create energy.</li>
+<li>If a stiff contact closes during a step, this step is repeated with the shorter length.</li>
+<li>Afterwards the step grows back by at most 5 % per step.</li>
+</ul>
+<p>To change the time step:</p>
+<ul>
+<li>For another fraction of the critical step, set e.g. <code>Solver.integrator.cflFactor = 0.5;</code>.</li>
+<li>To give the time step in seconds, set e.g. <code>Solver.integrator.deltaTime = 1e-5;</code> and no <code>cflFactor</code>. This step stays constant, also with contact. A step above the critical one is unstable and causes a warning.</li>
+</ul>
+<p>Two things to watch in runs with contact:</p>
+<ul>
+<li><code>loadIncr</code> and <code>dispIncr</code> add a fixed amount every time step, not per second. Since contact shortens the step, a load or displacement ramped this way grows faster while rods touch.</li>
+<li><code>minDTime</code> also holds in contact. If a contact needs a shorter step than that, the run can become unstable; a warning says so the first time. Keep <code>minDTime</code> well below the free time step or leave it out.</li>
+</ul>
+<p>An explicit run stops with an error if it has diverged, i.e. if a displacement is not finite or larger than \(10^6\) times the size of the model. An adaptive run also stops if the error of a step is not a number, because the step was much too large.</p>
+<p><b>Adaptive integrators.</b> <code>"MilneDevice"</code> and <code>"EmbeddedRK"</code> (with <code>kind = "ode23"</code> or <code>"ode45"</code>) adjust the time step during the run, starting from <code>deltaTime</code>, so that the estimated error stays below <code>precision</code>. Displacement errors are measured relative to <code>lengthScale</code> (default \(10^{-3}\) m); rotation errors are first converted into displacements with the length <code>rotationScale</code> (default: equal to <code>lengthScale</code>). The time step also stays at or below <code>cflFactor</code> times the stability limit of the scheme, contact included.</p>
+<p><b>Mass matrix.</b> By default the translational mass is <em>lumped</em>: each node gets its share of the mass of the adjacent elements, so that the accelerations can be computed node by node, which is fast. <code>Solver.integrator.mass = "consistent";</code> uses the consistent mass matrix instead. Short waves travel slower than the exact wave speed with the lumped mass, and faster with the consistent mass; the difference vanishes as the mesh is refined.</p>
+<p><b>Damping.</b> There is no damping by default. It can be switched on for the rods and for the contact between them, and acts in explicit runs only:</p>
+<ul>
+<li><code>model.model.rodMesh.child.material.dampingTime = 1e-8;</code> adds the stress \(\tau\,\mathbf{C}\,\dot{\mathbf{E}}\) to all six section forces (Kelvin-Voigt damping, <a href="https://doi.org/10.5194/ms-4-79-2013">Linn et al. (2013)</a>), with the elastic stiffness \(\mathbf{C}\), the strain rate \(\dot{\mathbf{E}}\) and the damping time \(\tau\) in seconds. A vibration with the frequency \(\omega\) gets \(\omega\tau/2\) of critical damping.</li>
+<li><code>model.model.rodMesh.child.material.bulkViscosity = 0.06;</code> adds \(0.06\,l/c\) to \(\tau\) (element length \(l\), axial wave speed \(c\)). This smooths the numerical ringing of the mesh and vanishes as the mesh is refined. The value is the fraction of critical damping in the highest axial mode of an element.</li>
+<li><code>model.model.lattice.contact.damping = 0.05;</code> adds a dashpot to <code>RodContact</code>, as a fraction of critical damping for the (lumped) masses of the nodes in contact, from 0 to 0.15. The contact never pulls. Where two nodes inside rods meet, four element pairs share the contact and the damping is twice the input. The limit of 0.15 keeps the time step stable there, with the lumped mass and a <code>bulkViscosity</code> up to 0.06; stay below 0.07 with the consistent mass.</li>
+</ul>
+<p>The viscous stress acts on top of the yield stress, also while a rod yields, so large values make a plastic rod too strong. Damping shortens the time step. The energy lost is in <code>viscousEnergy</code> (rods and contact) and <code>contactDissipation</code> (the contact part of it), not in <code>dissipatedEnergy</code>. The stress output does not contain the viscous stress, but the nodal forces do; with <code>LeapFrog</code> they contain it for the velocity in the middle of the step, which the scheme uses, instead of the one at its end.</p>
+<dl class="section note"><dt>Note</dt><dd>With the lumped mass every node needs mass. A node that belongs to no rod element (e.g. the centre point of a gmsh <code>Circle</code>) must have all its degrees of freedom constrained, otherwise the run stops with an error.</dd></dl>
 <h1><a class="anchor" id="input"></a>
 input.pro</h1>
 <p>The <code>input.pro</code> file defines the input modules responsible for reading geometry and defining node groups. Here are the line-by-line explanations:</p>
@@ -324,7 +358,7 @@ output.pro</h1>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><b>Logging Configuration</b>   </td><td class="markdownTableBodyNone"></td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>log.pattern = "*";</code>   </td><td class="markdownTableBodyNone">set logging pattern to capture all log messages (wildcard pattern)    </td></tr>
+<td class="markdownTableBodyNone"><code>log.pattern = "*.warn";</code>   </td><td class="markdownTableBodyNone">log only warnings (<code>"*.info"</code>: information such as the time step, <code>"*"</code>: everything)    </td></tr>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>log.file = "-";</code>   </td><td class="markdownTableBodyNone">direct log output to standard output (console) using "-"   </td></tr>
 </table>

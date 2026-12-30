@@ -1,4 +1,5 @@
 var searchData=
 [
-  ['of_20conduct_0',['Code of Conduct',['../md_CODE__OF__CONDUCT.html',1,'']]]
+  ['installation_0',['Installation',['../install.html',1,'index']]],
+  ['integrator_20benchmarks_1',['Integrator Benchmarks',['../integratorbenchmarks.html',1,'benchmark']]]
 ];

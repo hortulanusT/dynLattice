@@ -1,11 +1,13 @@
 <map id="src/models/HingeModel.h" name="src/models/HingeModel.h">
-<area shape="rect" id="Node000001" title="Hinge model for rigid joints between Cosserat rod elements." alt="" coords="128,5,315,31"/>
-<area shape="rect" id="Node000002" href="$HingeModel_8cpp.html" title="Implementation of hinge model for rigid joints between Cosserat rod elements." alt="" coords="5,79,208,104"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="193,40,127,81,124,76,190,35"/>
-<area shape="rect" id="Node000003" href="$__declareModels_8h.html" title="Model factory registration declarations." alt="" coords="232,79,443,104"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="253,35,320,76,317,81,250,40"/>
-<area shape="rect" id="Node000004" href="$main_8cpp.html" title="Main entry point for the application." alt="" coords="189,152,294,177"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="312,114,259,154,255,150,309,110"/>
-<area shape="rect" id="Node000005" href="$__declareModels_8cpp.html" title="Implementation of model factory registration." alt="" coords="319,152,545,177"/>
-<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="365,110,418,150,415,154,362,114"/>
+<area shape="rect" id="Node000001" title="Hinge model for rigid joints between Cosserat rod elements." alt="" coords="240,5,427,31"/>
+<area shape="rect" id="Node000002" href="$HingeModel_8cpp.html" title="Implementation of hinge model for rigid joints between Cosserat rod elements." alt="" coords="5,86,208,111"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="288,38,141,88,139,83,287,33"/>
+<area shape="rect" id="Node000003" href="$SpecialCosseratRodModel_8cpp.html" title="Implementation of SpecialCosseratRodModel class." alt="" coords="233,79,434,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="336,44,336,79,331,79,331,44"/>
+<area shape="rect" id="Node000004" href="$__declareModels_8h.html" title="Model factory registration declarations." alt="" coords="459,86,669,111"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="381,33,531,83,530,89,379,38"/>
+<area shape="rect" id="Node000005" href="$main_8cpp.html" title="Main entry point for the application." alt="" coords="415,167,521,192"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="541,122,484,169,481,164,538,118"/>
+<area shape="rect" id="Node000006" href="$__declareModels_8cpp.html" title="Implementation of model factory registration." alt="" coords="545,167,772,192"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="590,118,646,164,643,169,587,122"/>
 </map>

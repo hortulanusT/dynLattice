@@ -1,0 +1,23 @@
+<map id="src/models/PlateContactModel.h" name="src/models/PlateContactModel.h">
+<area shape="rect" id="Node000001" title="Contact of rod nodes with rigid flat plates." alt="" coords="700,5,932,31"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,79,136,104"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="700,30,451,51,150,81,149,76,451,45,700,25"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="160,79,293,104"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="711,33,307,81,307,76,710,28"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="317,79,472,104"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="749,33,476,79,475,74,748,28"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="497,79,591,104"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="773,33,602,78,600,73,772,28"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="616,79,819,104"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="802,33,746,73,743,68,799,29"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="843,79,989,104"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="834,29,890,68,887,73,831,33"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="1013,79,1160,104"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="860,28,1030,73,1029,78,859,33"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="1185,79,1343,104"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="888,28,1179,74,1178,79,888,33"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="1367,79,1529,104"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="923,28,1354,76,1354,81,923,33"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="1553,79,1703,104"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="933,24,1205,45,1540,76,1539,81,1205,50,932,30"/>
+</map>

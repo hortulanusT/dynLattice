@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['usage_0',['Usage',['../usage.html',1,'index']]]
+  ['of_20conduct_0',['Code of Conduct',['../md_CODE__OF__CONDUCT.html',1,'']]]
 ];

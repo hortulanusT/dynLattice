@@ -1,11 +1,13 @@
 <map id="src/materials/ElasticRodMaterial.h" name="src/materials/ElasticRodMaterial.h">
-<area shape="rect" id="Node000001" title="Linear elastic rod material implementation with cross&#45;sectional properties." alt="" coords="216,5,395,45"/>
+<area shape="rect" id="Node000001" title="Linear elastic rod material implementation with cross&#45;sectional properties." alt="" coords="283,5,461,45"/>
 <area shape="rect" id="Node000002" href="$ElasticRodMaterial_8cpp.html" title="Implementation of linear elastic rod material with cross&#45;sectional properties." alt="" coords="5,93,184,133"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="248,53,142,96,140,91,246,48"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="299,52,156,96,155,91,298,47"/>
 <area shape="rect" id="Node000003" href="$ElastoPlasticRodMaterial_8h.html" title="Elasto&#45;plastic rod material with yield conditions and hardening." alt="" coords="208,93,403,133"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="308,59,308,93,303,93,303,59"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="351,58,322,95,318,91,347,55"/>
 <area shape="rect" id="Node000005" href="$__declareMaterials_8h.html" title="Material registration utility for factory initialization." alt="" coords="321,189,559,214"/>
-<area shape="poly" id="edge7_Node000001_Node000005" title=" " alt="" coords="366,50,394,68,417,92,430,117,438,144,443,188,437,189,433,145,425,119,413,95,390,72,363,54"/>
+<area shape="poly" id="edge7_Node000001_Node000005" title=" " alt="" coords="397,55,417,92,433,145,441,188,436,189,428,146,412,94,392,58"/>
+<area shape="rect" id="Node000008" href="$LatticeModel_8cpp.html" title="Implementation of lattice model for managing collections of rod elements." alt="" coords="477,101,685,126"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="432,48,554,98,552,103,430,53"/>
 <area shape="rect" id="Node000004" href="$ElastoPlasticRodMaterial_8cpp.html" title="Implementation of elasto&#45;plastic rod material with yield conditions and hardening." alt="" coords="101,181,296,221"/>
 <area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="273,144,224,183,221,179,269,140"/>
 <area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="348,139,423,186,420,191,345,143"/>

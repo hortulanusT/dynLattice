@@ -79,12 +79,12 @@ $(function() {
   <div class="headertitle"><div class="title">Contributing to dynLattice</div></div>
 </div><!--header-->
 <div class="contents">
-<div class="textblock"><p><a class="anchor" id="autotoc_md1"></a> Thank you for your interest in contributing to dynLattice! This guide will help you get started with development.</p>
-<h1><a class="anchor" id="autotoc_md2"></a>
+<div class="textblock"><p><a class="anchor" id="autotoc_md8"></a> Thank you for your interest in contributing to dynLattice! This guide will help you get started with development.</p>
+<h1><a class="anchor" id="autotoc_md9"></a>
 Development Setup</h1>
 <ol type="1">
 <li><b>Fork and clone</b> the repository from GitHub<ul>
-<li>set up LFS to download the <code>.sif</code> file with the repository</li>
+<li>set up LFS to download the <code>.sif</code> file with the repository (without LFS you only get a small text file in its place)</li>
 <li>otherwise simply download the <code>.sif</code> file directly from the <a href="https://github.com/hortulanusT/dynLattice/blob/main/jive.sif">original repository</a></li>
 <li>alternatively build the <code>.sif</code> file yourself using the <code>.def</code> file and the additional dependencies listed in the <a class="el" href="install_8md.html">documentation</a></li>
 </ul>
@@ -93,10 +93,10 @@ Development Setup</h1>
 </div><!-- fragment --></li>
 <li><b>Create a feature branch:</b> <div class="fragment"><div class="line">git checkout -b feature/your-feature-name</div>
 </div><!-- fragment --></li>
-<li><b>Build and test:</b> <div class="fragment"><div class="line">jive make tests</div>
+<li><b>Build and test:</b> <div class="fragment"><div class="line">jive make check</div>
 </div><!-- fragment --></li>
 </ol>
-<h1><a class="anchor" id="autotoc_md3"></a>
+<h1><a class="anchor" id="autotoc_md10"></a>
 Development Workflow</h1>
 <ul>
 <li>Create feature branches</li>
@@ -104,9 +104,10 @@ Development Workflow</h1>
 <li>Update documentation as needed</li>
 <li>Submit pull requests</li>
 </ul>
-<h1><a class="anchor" id="autotoc_md4"></a>
+<p>Please also read the <a class="el" href="md_AGENTS.html">rules for contributors and coding agents</a>. They say how changes of results, reference data and tests are handled.</p>
+<h1><a class="anchor" id="autotoc_md11"></a>
 Coding Standards</h1>
-<h2><a class="anchor" id="autotoc_md5"></a>
+<h2><a class="anchor" id="autotoc_md12"></a>
 Style Guidelines</h2>
 <ul>
 <li>Use <code>#pragma once</code> for headers</li>
@@ -114,26 +115,29 @@ Style Guidelines</h2>
 <li><code>PascalCase</code> for classes and types</li>
 <li><code>camelCase</code> for functions and variables</li>
 <li><code>camelCase_</code> for private/protected functions and variables</li>
-<li><code>UPPER_CASE</code> for constants</li>
+<li><code>UPPER_CASE</code> for constants and enum values (enums are unscoped)</li>
 </ul>
 </li>
-<li>C++ is formatted using <code>clang-format</code>(see also <code>.clang-format</code>)</li>
+<li>Argument lists put outputs before inputs</li>
+<li>Comments are short and plain, with about one literature reference per feature</li>
+<li>Python has 2-space indent</li>
+<li>C++ is formatted using <code>clang-format</code> (see also <code>.clang-format</code>)</li>
 <li>Document public interfaces with <a href="https://doxygen.nl/">Doxygen</a> style comments<ul>
 <li>Use <code>///</code> (and <code>///&lt;</code> for trailing member documentation)</li>
 <li>Use <code>/** ... */</code> only for the <code>@file</code> header at the top of a file</li>
 </ul>
 </li>
 </ul>
-<h2><a class="anchor" id="autotoc_md6"></a>
+<h2><a class="anchor" id="autotoc_md13"></a>
 Documentation Example</h2>
 <div class="fragment"><div class="line"> </div>
 <div class="line"><span class="keyword">virtual</span> <span class="keywordtype">bool</span> takeAction</div>
 <div class="line">    (<span class="keyword">const</span> String &amp;action,</div>
 <div class="line">     <span class="keyword">const</span> Properties &amp;params,</div>
 <div class="line">     <span class="keyword">const</span> Properties &amp;globdat) <span class="keyword">override</span>;</div>
-</div><!-- fragment --><h1><a class="anchor" id="autotoc_md7"></a>
+</div><!-- fragment --><h1><a class="anchor" id="autotoc_md14"></a>
 Adding New Components</h1>
-<h2><a class="anchor" id="autotoc_md8"></a>
+<h2><a class="anchor" id="autotoc_md15"></a>
 Materials (Rod Constitutive Models)</h2>
 <ol type="1">
 <li>Create <code>src/materials/YourMaterial.h</code> and <code>src/materials/YourMaterial.cpp</code></li>
@@ -141,7 +145,7 @@ Materials (Rod Constitutive Models)</h2>
 <li>Implement required virtual methods for stress-strain relationships</li>
 <li>Register in <code><a class="el" href="__declareMaterials_8cpp.html" title="Implementation of material registration utility for factory initialization.">_declareMaterials.cpp</a></code></li>
 </ol>
-<h2><a class="anchor" id="autotoc_md9"></a>
+<h2><a class="anchor" id="autotoc_md16"></a>
 Models (Boundary Conditions, Constraints, etc.)</h2>
 <ol type="1">
 <li>Create <code>src/models/YourModel.h</code> and <code>src/models/YourModel.cpp</code></li>
@@ -149,7 +153,7 @@ Models (Boundary Conditions, Constraints, etc.)</h2>
 <li>Implement <code>takeAction()</code> for relevant solver actions</li>
 <li>Register in <code><a class="el" href="__declareModels_8cpp.html" title="Implementation of model factory registration.">_declareModels.cpp</a></code></li>
 </ol>
-<h2><a class="anchor" id="autotoc_md10"></a>
+<h2><a class="anchor" id="autotoc_md17"></a>
 Modules (Time Integration, I/O, etc.)</h2>
 <ol type="1">
 <li>Create <code>src/modules/YourModule.h</code> and <code>src/modules/YourModule.cpp</code></li>
@@ -157,23 +161,23 @@ Modules (Time Integration, I/O, etc.)</h2>
 <li>Implement required module interface methods</li>
 <li>Register in <code><a class="el" href="__declareModules_8cpp.html" title="Implementation of module registration for dynLattice.">_declareModules.cpp</a></code></li>
 </ol>
-<h2><a class="anchor" id="autotoc_md11"></a>
+<h2><a class="anchor" id="autotoc_md18"></a>
 Validation Tests</h2>
 <ol type="1">
-<li>Create a new directory in <code>tests/</code> (e.g., <code>tests/your_test/</code>)</li>
-<li>Add required files:<ul>
-<li><code>.geo</code> file for geometry definition (GMSH format)</li>
-<li><code>.pro</code> file for problem configuration</li>
-<li>Input/model/output configuration files</li>
-<li><code>.py</code> for the post-processing</li>
+<li>Choose the group in <code>tests/</code> (<code>beam</code>, <code>transient</code>, <code>plastic</code>, <code>contact</code> or <code>integrator</code>)</li>
+<li>Add the required files there:<ul>
+<li><code>testN.geo</code> for the geometry (GMSH format)</li>
+<li><code>testN.pro</code> for the problem; it can include the <code>input.pro</code>, <code>model.pro</code> and <code>output.pro</code> of the group</li>
+<li><code>testN.py</code> for the check and the figures</li>
+<li>reference data, if needed, in <code>ref_data/</code></li>
 </ul>
 </li>
-<li>Update <code>tests/testing.mk</code> to include your test</li>
-<li>Document expected behavior and reference solutions</li>
+<li>Add the number of your test to the list of the group in <code>tests/testing.mk</code></li>
+<li>Describe the test and its reference solution in the <code>...<a class="el" href="Benchmarks_8md.html">Benchmarks.md</a></code> file of the group</li>
 </ol>
-<h1><a class="anchor" id="autotoc_md12"></a>
+<h1><a class="anchor" id="autotoc_md19"></a>
 Build Commands</h1>
-<h2><a class="anchor" id="autotoc_md13"></a>
+<h2><a class="anchor" id="autotoc_md20"></a>
 Development Builds</h2>
 <div class="fragment"><div class="line"># Debug build with symbols</div>
 <div class="line">jive make debug</div>
@@ -186,9 +190,13 @@ Development Builds</h2>
 <div class="line"> </div>
 <div class="line"># Clean build artifacts</div>
 <div class="line">jive make clean</div>
-</div><!-- fragment --><h2><a class="anchor" id="autotoc_md14"></a>
+</div><!-- fragment --><h2><a class="anchor" id="autotoc_md21"></a>
 Testing</h2>
-<div class="fragment"><div class="line"># Run all validation tests</div>
+<div class="fragment"><div class="line"># Quick check for every change, about a minute on 6 cores:</div>
+<div class="line"># clean build without warnings, then the short tests</div>
+<div class="line">jive make check</div>
+<div class="line"> </div>
+<div class="line"># Run all validation tests</div>
 <div class="line">jive make tests</div>
 <div class="line"> </div>
 <div class="line"># Run specific test category</div>
@@ -196,10 +204,14 @@ Testing</h2>
 <div class="line">jive make contact-tests</div>
 <div class="line">jive make plastic-tests</div>
 <div class="line">jive make transient-tests</div>
-</div><!-- fragment --><h1><a class="anchor" id="autotoc_md15"></a>
+<div class="line">jive make integrator-tests</div>
+<div class="line"> </div>
+<div class="line"># Run a single test</div>
+<div class="line">jive make tests/beam/test1/result.pdf</div>
+</div><!-- fragment --><h1><a class="anchor" id="autotoc_md22"></a>
 CI Checks</h1>
-<p>On every push and every pull request targeting <code>main</code>, two checks run in CI:</p>
-<p><b>Numerical regression tests</b> — <code>make tests</code> runs validation benchmarks. For the single benchmarks, the output is compared against reference data stored in <code>tests\&lt;...&gt;\ref_data</code>.</p>
+<p>On every pull request targeting <code>main</code>, two checks run in CI:</p>
+<p><b>Numerical regression tests</b> — <code>make tests</code> runs the validation benchmarks. Each compares its output with an exact solution, a conserved quantity or the reference data in <code>tests/&lt;...&gt;/ref_data</code>.</p>
 <p><b>Hygienic build</b> — New code in <code>src/</code> <b>should</b> compile without warnings with additional flags enabled:</p>
 <table class="markdownTable">
 <tr class="markdownTableHead">
@@ -231,28 +243,23 @@ CI Checks</h1>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>-Wfloat-equal</code>   </td><td class="markdownTableBodyNone">Direct <code>==</code> / <code>!=</code> comparisons of floating-point values   </td></tr>
 </table>
-<p>You can run both checks locally:</p>
-<div class="fragment"><div class="line"># Run all regression tests</div>
-<div class="line">jive make tests</div>
-<div class="line"> </div>
-<div class="line"># Build with stricter warning flags</div>
-<div class="line">jive make HYGIENE=1</div>
-</div><!-- fragment --><p>CI fails if any benchmark exits non-zero, or if any warning originates from project sources (<code>src/</code>). Third-party or library headers are not checked.</p>
-<h2><a class="anchor" id="autotoc_md16"></a>
+<p>Locally, <code>jive make check</code> runs the hygienic build and the short tests, <code>jive make tests</code> all tests.</p>
+<p>CI fails if any benchmark exits non-zero, or if any warning originates from project sources (<code>src/</code>). Third-party or library headers are not checked.</p>
+<h2><a class="anchor" id="autotoc_md23"></a>
 Documentation</h2>
 <div class="fragment"><div class="line"># Generate API documentation</div>
 <div class="line">jive make docs</div>
 <div class="line"> </div>
 <div class="line"># Open documentation in browser</div>
 <div class="line">firefox doc/html/index.html</div>
-</div><!-- fragment --><h2><a class="anchor" id="autotoc_md17"></a>
+</div><!-- fragment --><h2><a class="anchor" id="autotoc_md24"></a>
 Debugging</h2>
 <div class="fragment"><div class="line"># Debug with GDB</div>
 <div class="line">jive gdb bin/dynLattice-dbg</div>
 <div class="line"> </div>
 <div class="line"># Within GDB, print JEM/JIVE variables</div>
 <div class="line">(gdb) call dprint(&amp;variable_name)</div>
-</div><!-- fragment --><h1><a class="anchor" id="autotoc_md18"></a>
+</div><!-- fragment --><h1><a class="anchor" id="autotoc_md25"></a>
 Submitting Changes</h1>
 <ol type="1">
 <li>Push your feature branch to your fork</li>
@@ -260,7 +267,7 @@ Submitting Changes</h1>
 <li>Provide a clear description of changes</li>
 <li>Include relevant publications</li>
 </ol>
-<h1><a class="anchor" id="autotoc_md19"></a>
+<h1><a class="anchor" id="autotoc_md26"></a>
 Getting Help</h1>
 <ul>
 <li><b>Issues</b>: Check <a href="https://github.com/hortulanusT/dynLattice/issues">existing issues</a> first</li>

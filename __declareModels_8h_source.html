@@ -105,26 +105,28 @@ $(document).ready(function() { init_codefold(0); });
 <div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span><span class="preprocessor">#include &quot;<a class="code" href="MassModel_8h.html">models/MassModel.h</a>&quot;</span></div>
 <div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span><span class="preprocessor">#include &quot;<a class="code" href="NeumannModel_8h.html">models/NeumannModel.h</a>&quot;</span></div>
 <div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span><span class="preprocessor">#include &quot;<a class="code" href="PeriodicBCModel_8h.html">models/PeriodicBCModel.h</a>&quot;</span></div>
-<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span><span class="preprocessor">#include &quot;<a class="code" href="RodContactModel_8h.html">models/RodContactModel.h</a>&quot;</span></div>
-<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span><span class="preprocessor">#include &quot;<a class="code" href="SpecialCosseratRodModel_8h.html">models/SpecialCosseratRodModel.h</a>&quot;</span></div>
-<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span><span class="preprocessor">#include &quot;<a class="code" href="SpringMassModel_8h.html">models/SpringMassModel.h</a>&quot;</span></div>
-<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span><span class="preprocessor">#include &quot;<a class="code" href="SymBCModel_8h.html">models/SymBCModel.h</a>&quot;</span></div>
-<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span> </div>
-<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span><span class="comment">//-----------------------------------------------------------------------</span></div>
-<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span><span class="comment">//   declareModels</span></div>
-<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span><span class="comment">//-----------------------------------------------------------------------</span></div>
-<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span> </div>
-<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span><span class="keywordtype">void</span> <a class="code hl_function" href="__declareModels_8h.html#aed222682373b505e96db376f01afde21">declareModels</a>();</div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span><span class="preprocessor">#include &quot;<a class="code" href="PlateContactModel_8h.html">models/PlateContactModel.h</a>&quot;</span></div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span><span class="preprocessor">#include &quot;<a class="code" href="RodContactModel_8h.html">models/RodContactModel.h</a>&quot;</span></div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span><span class="preprocessor">#include &quot;<a class="code" href="SpecialCosseratRodModel_8h.html">models/SpecialCosseratRodModel.h</a>&quot;</span></div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span><span class="preprocessor">#include &quot;<a class="code" href="SpringMassModel_8h.html">models/SpringMassModel.h</a>&quot;</span></div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span><span class="preprocessor">#include &quot;<a class="code" href="SymBCModel_8h.html">models/SymBCModel.h</a>&quot;</span></div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span> </div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span><span class="comment">//-----------------------------------------------------------------------</span></div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span><span class="comment">//   declareModels</span></div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span><span class="comment">//-----------------------------------------------------------------------</span></div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span> </div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span><span class="keywordtype">void</span> <a class="code hl_function" href="__declareModels_8h.html#aed222682373b505e96db376f01afde21">declareModels</a>();</div>
 <div class="ttc" id="aDirichletModel_8h_html"><div class="ttname"><a href="DirichletModel_8h.html">DirichletModel.h</a></div><div class="ttdoc">Dirichlet boundary condition model for displacement control.</div></div>
 <div class="ttc" id="aFollowerLoadModel_8h_html"><div class="ttname"><a href="FollowerLoadModel_8h.html">FollowerLoadModel.h</a></div><div class="ttdoc">Follower load model for direction-dependent loading.</div></div>
 <div class="ttc" id="aHingeModel_8h_html"><div class="ttname"><a href="HingeModel_8h.html">HingeModel.h</a></div><div class="ttdoc">Hinge model for rigid joints between Cosserat rod elements.</div></div>
-<div class="ttc" id="aImpactModel_8h_html"><div class="ttname"><a href="ImpactModel_8h.html">ImpactModel.h</a></div><div class="ttdoc">Impact model for updating acceleration based on response forces and impactor weights.</div></div>
+<div class="ttc" id="aImpactModel_8h_html"><div class="ttname"><a href="ImpactModel_8h.html">ImpactModel.h</a></div><div class="ttdoc">Rigid bodies that hit a lattice.</div></div>
 <div class="ttc" id="aInitLoadModel_8h_html"><div class="ttname"><a href="InitLoadModel_8h.html">InitLoadModel.h</a></div><div class="ttdoc">Initial loading model for setting displacement and velocity conditions.</div></div>
 <div class="ttc" id="aJointContactModel_8h_html"><div class="ttname"><a href="JointContactModel_8h.html">JointContactModel.h</a></div><div class="ttdoc">Contact model for spherical joint interactions.</div></div>
 <div class="ttc" id="aLatticeModel_8h_html"><div class="ttname"><a href="LatticeModel_8h.html">LatticeModel.h</a></div><div class="ttdoc">Lattice model for managing collections of rod elements.</div></div>
 <div class="ttc" id="aMassModel_8h_html"><div class="ttname"><a href="MassModel_8h.html">MassModel.h</a></div><div class="ttdoc">Mass model for adding concentrated masses to node groups.</div></div>
 <div class="ttc" id="aNeumannModel_8h_html"><div class="ttname"><a href="NeumannModel_8h.html">NeumannModel.h</a></div><div class="ttdoc">Neumann boundary conditions model for applying loads on node groups.</div></div>
 <div class="ttc" id="aPeriodicBCModel_8h_html"><div class="ttname"><a href="PeriodicBCModel_8h.html">PeriodicBCModel.h</a></div><div class="ttdoc">Periodic boundary conditions model for rectangular unit cells.</div></div>
+<div class="ttc" id="aPlateContactModel_8h_html"><div class="ttname"><a href="PlateContactModel_8h.html">PlateContactModel.h</a></div><div class="ttdoc">Contact of rod nodes with rigid flat plates.</div></div>
 <div class="ttc" id="aRodContactModel_8h_html"><div class="ttname"><a href="RodContactModel_8h.html">RodContactModel.h</a></div><div class="ttdoc">Contact model for rod-to-rod interactions.</div></div>
 <div class="ttc" id="aSpecialCosseratRodModel_8h_html"><div class="ttname"><a href="SpecialCosseratRodModel_8h.html">SpecialCosseratRodModel.h</a></div><div class="ttdoc">Special Cosserat rod model implementation.</div></div>
 <div class="ttc" id="aSpringMassModel_8h_html"><div class="ttname"><a href="SpringMassModel_8h.html">SpringMassModel.h</a></div><div class="ttdoc">Spring-mass system model for boundary conditions.</div></div>

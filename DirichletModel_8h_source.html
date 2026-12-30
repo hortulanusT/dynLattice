@@ -212,24 +212,22 @@ $(document).ready(function() { init_codefold(0); });
 <div class="line"><a id="l00174" name="l00174"></a><span class="lineno">  174</span>  Assignable&lt;NodeSet&gt; nodes_; </div>
 <div class="line"><a id="l00176" name="l00176"></a><span class="lineno">  176</span> </div>
 <div class="line"><a id="l00179" name="l00179"></a><span class="lineno">  179</span>  idx_t ngroups_;   </div>
-<div class="line"><a id="l00180" name="l00180"></a><span class="lineno">  180</span>  IdxVector idofs_; </div>
-<div class="line"><a id="l00182" name="l00182"></a><span class="lineno">  182</span> </div>
-<div class="line"><a id="l00185" name="l00185"></a><span class="lineno">  185</span>  <span class="keywordtype">double</span> dispScale0_; </div>
-<div class="line"><a id="l00186" name="l00186"></a><span class="lineno">  186</span>  <span class="keywordtype">double</span> dispScale_;  </div>
-<div class="line"><a id="l00187" name="l00187"></a><span class="lineno">  187</span>  <span class="keywordtype">double</span> dispIncr_;   </div>
-<div class="line"><a id="l00188" name="l00188"></a><span class="lineno">  188</span>  <span class="keywordtype">double</span> dispRate_;   </div>
-<div class="line"><a id="l00189" name="l00189"></a><span class="lineno">  189</span>  <a class="code hl_enumeration" href="classDirichletModel.html#a4a6c60da882726b4a6ec34225cccfe17">Method</a> method_;     </div>
-<div class="line"><a id="l00191" name="l00191"></a><span class="lineno">  191</span> </div>
-<div class="line"><a id="l00194" name="l00194"></a><span class="lineno">  194</span>  StringVector nodeGroups_; </div>
-<div class="line"><a id="l00195" name="l00195"></a><span class="lineno">  195</span>  StringVector dofTypes_;   </div>
-<div class="line"><a id="l00196" name="l00196"></a><span class="lineno">  196</span>  Vector factors_;          </div>
-<div class="line"><a id="l00198" name="l00198"></a><span class="lineno">  198</span> </div>
-<div class="line"><a id="l00201" name="l00201"></a><span class="lineno">  201</span>  <span class="keywordtype">double</span> dispIncr0_;    </div>
-<div class="line"><a id="l00202" name="l00202"></a><span class="lineno">  202</span>  <span class="keywordtype">double</span> maxDispVal_;   </div>
-<div class="line"><a id="l00203" name="l00203"></a><span class="lineno">  203</span>  <span class="keywordtype">double</span> initDisp_;     </div>
-<div class="line"><a id="l00204" name="l00204"></a><span class="lineno">  204</span>  Properties lbcProps_; </div>
-<div class="line"><a id="l00205" name="l00205"></a><span class="lineno">  205</span>  String varName_;      </div>
-<div class="line"><a id="l00207" name="l00207"></a><span class="lineno">  207</span>};</div>
+<div class="line"><a id="l00181" name="l00181"></a><span class="lineno">  181</span> </div>
+<div class="line"><a id="l00184" name="l00184"></a><span class="lineno">  184</span>  <span class="keywordtype">double</span> dispScale0_; </div>
+<div class="line"><a id="l00185" name="l00185"></a><span class="lineno">  185</span>  <span class="keywordtype">double</span> dispScale_;  </div>
+<div class="line"><a id="l00186" name="l00186"></a><span class="lineno">  186</span>  <span class="keywordtype">double</span> dispIncr_;   </div>
+<div class="line"><a id="l00187" name="l00187"></a><span class="lineno">  187</span>  <span class="keywordtype">double</span> dispRate_;   </div>
+<div class="line"><a id="l00188" name="l00188"></a><span class="lineno">  188</span>  <a class="code hl_enumeration" href="classDirichletModel.html#a4a6c60da882726b4a6ec34225cccfe17">Method</a> method_;     </div>
+<div class="line"><a id="l00190" name="l00190"></a><span class="lineno">  190</span> </div>
+<div class="line"><a id="l00193" name="l00193"></a><span class="lineno">  193</span>  StringVector nodeGroups_; </div>
+<div class="line"><a id="l00194" name="l00194"></a><span class="lineno">  194</span>  StringVector dofTypes_;   </div>
+<div class="line"><a id="l00195" name="l00195"></a><span class="lineno">  195</span>  Vector factors_;          </div>
+<div class="line"><a id="l00197" name="l00197"></a><span class="lineno">  197</span> </div>
+<div class="line"><a id="l00200" name="l00200"></a><span class="lineno">  200</span>  <span class="keywordtype">double</span> dispIncr0_;    </div>
+<div class="line"><a id="l00201" name="l00201"></a><span class="lineno">  201</span>  <span class="keywordtype">double</span> maxDispVal_;   </div>
+<div class="line"><a id="l00202" name="l00202"></a><span class="lineno">  202</span>  <span class="keywordtype">double</span> initDisp_;     </div>
+<div class="line"><a id="l00203" name="l00203"></a><span class="lineno">  203</span>  String varName_;      </div>
+<div class="line"><a id="l00205" name="l00205"></a><span class="lineno">  205</span>};</div>
 </div>
 <div class="ttc" id="aclassDirichletModel_html"><div class="ttname"><a href="classDirichletModel.html">DirichletModel</a></div><div class="ttdoc">Model for applying Dirichlet boundary conditions with displacement control.</div><div class="ttdef"><b>Definition</b> DirichletModel.h:50</div></div>
 <div class="ttc" id="aclassDirichletModel_html_a13c4dbc619647b8cf951961a48400958"><div class="ttname"><a href="classDirichletModel.html#a13c4dbc619647b8cf951961a48400958">DirichletModel::TYPE_NAME</a></div><div class="ttdeci">static const char * TYPE_NAME</div><div class="ttdef"><b>Definition</b> DirichletModel.h:62</div></div>

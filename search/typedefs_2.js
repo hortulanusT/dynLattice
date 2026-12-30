@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['quadix_0',['Quadix',['../namespacejive__helpers.html#a93805f7b6a667d06c3f465fdce86bd99',1,'jive_helpers']]]
+  ['mat3_0',['Mat3',['../ExplicitModule_8cpp.html#ad8b2b15406b3f35bc16bce5bae011711',1,'ExplicitModule.cpp']]]
 ];

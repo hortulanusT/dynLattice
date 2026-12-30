@@ -1,5 +1,5 @@
 <map id="src/models/ImpactModel.h" name="src/models/ImpactModel.h">
-<area shape="rect" id="Node000001" title="Impact model for updating acceleration based on response forces and impactor weights." alt="" coords="130,5,325,31"/>
+<area shape="rect" id="Node000001" title="Rigid bodies that hit a lattice." alt="" coords="130,5,325,31"/>
 <area shape="rect" id="Node000002" href="$ImpactModel_8cpp.html" title="Implementation of impact model." alt="" coords="5,79,215,104"/>
 <area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="198,40,131,81,128,76,195,35"/>
 <area shape="rect" id="Node000003" href="$__declareModels_8h.html" title="Model factory registration declarations." alt="" coords="239,79,450,104"/>
